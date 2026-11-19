@@ -1,0 +1,150 @@
+<view class="page-wrap">
+
+  <!-- 周切换 -->
+  <scroll-view scroll-x class="week-strip" enable-flex>
+    <view wx:for="{{weeks}}" wx:key="index"
+          class="week-chip {{index === currentIdx ? 'active' : ''}}"
+          data-i="{{index}}" bindtap="selectWeek">
+      <view class="tiny mute">W{{item.index}} · {{item.startShort}}</view>
+      <view class="wk mono">{{item.plannedKm}}<text class="tiny mute"> km</text></view>
+      <view class="tiny up">{{item.phase}}{{item.isRaceWeek ? ' · 比赛' : ''}}</view>
+    </view>
+  </scroll-view>
+
+  <!-- 周汇总 -->
+  <view class="card">
+    <view class="row-between" style="gap:10rpx">
+      <view>
+        <view class="tiny mute">计划跑量</view>
+        <view class="mono small">{{summary.plannedKm}} km</view>
+      </view>
+      <view>
+        <view class="tiny mute">课时合计</view>
+        <view class="mono small">{{summary.actualKm}} km</view>
+      </view>
+      <view>
+        <view class="tiny mute">MP 剂量</view>
+        <view class="mono small">{{summary.mpTotal}} km</view>
+      </view>
+      <view>
+        <view class="tiny mute">已记录</view>
+        <view class="mono small">{{summary.logged}}/{{summary.trainCount}}</view>
+      </view>
+      <view>
+        <view class="tiny mute">周评分</view>
+        <view class="mono small {{summary.scoreCls}}">{{summary.score === null ? '—' : summary.score}}</view>
+      </view>
+    </view>
+    <block wx:if="{{summary.dims.length}}">
+      <view class="divider"></view>
+      <view class="row wrap" style="gap:20rpx">
+        <view wx:for="{{summary.dims}}" wx:key="k" class="tiny mute">
+          {{item.k}} <text class="mono" style="color:var(--text)">{{item.v}}</text>
+        </view>
+      </view>
+    </block>
+  </view>
+
+  <!-- 逐日 -->
+  <view wx:for="{{days}}" wx:key="date"
+        class="day {{item.type === 'REST' ? 'rest' : ''}} {{item.isToday ? 'is-today' : ''}}">
+    <view class="day-head">
+      <view class="d-when">
+        <view class="small bold">{{item.dow}}</view>
+        <view class="tiny mute mono">{{item.dateShort}}</view>
+      </view>
+      <view class="flex1">
+        <view class="row gap-6">
+          <view class="tag {{item.badge}}">{{item.label}}</view>
+          <text class="mono" style="font-size:27rpx">{{item.distText}}</text>
+          <text wx:if="{{item.durationText}}" class="tiny mute">{{item.durationText}}</text>
+        </view>
+        <view wx:if="{{item.paceText}}" class="tiny dim" style="margin-top:8rpx">
+          配速 <text class="mono" style="color:var(--text)">{{item.paceText}}</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 分段 -->
+    <view wx:if="{{item.sets.length}}" class="sets">
+      <view wx:for="{{item.sets}}" wx:for-item="st" wx:key="label" class="set-chip">
+        <text>{{st.label}}</text>
+        <text wx:if="{{st.paceText}}" class="mono" style="margin-left:8rpx">{{st.paceText}}</text>
+        <text wx:if="{{st.rest}}" class="tiny mute" style="margin-left:8rpx">/{{st.rest}}</text>
+      </view>
+    </view>
+
+    <!-- 选鞋 -->
+    <view wx:if="{{item.shoes.length}}" class="shoes">
+      <view class="tiny mute" style="margin-bottom:8rpx">选鞋</view>
+      <view wx:for="{{item.shoes}}" wx:for-item="sk" wx:key="rank" class="shoe-row">
+        <text class="tiny mono mute" style="width:30rpx">{{sk.rank}}</text>
+        <text class="cat cat-{{sk.cat}}">{{sk.cat}}</text>
+        <text class="small" style="margin-left:10rpx;flex:1">{{sk.name}}</text>
+        <text class="tiny mono mute">{{sk.score}}</text>
+      </view>
+      <view wx:if="{{item.shoes[0].why}}" class="tiny mute" style="margin-top:4rpx">{{item.shoes[0].why}}</view>
+    </view>
+
+    <!-- 备注 -->
+    <view wx:if="{{item.notes.length}}" class="notes">
+      <view wx:for="{{item.notes}}" wx:for-item="n" wx:key="*this" class="tiny mute">· {{n}}</view>
+    </view>
+
+    <!-- 记录 -->
+    <view wx:if="{{item.type !== 'REST'}}" class="row-between" style="margin-top:14rpx">
+      <view class="tiny mute">{{item.purpose}}</view>
+      <view class="btn btn-sm btn-ghost" data-date="{{item.date}}" bindtap="openLog">
+        {{item.hasLog ? item.logText : '记录执行'}}
+      </view>
+    </view>
+  </view>
+
+  <!-- 配速对照 -->
+  <view class="card" style="margin-top:20rpx">
+    <view class="card-title">配速区间</view>
+    <view wx:for="{{paces}}" wx:key="label" class="pace-row">
+      <view class="small flex1">
+        {{item.label}}
+        <text wx:if="{{item.source}}" class="tag t-st" style="margin-left:8rpx;font-size:18rpx">{{item.source}}</text>
+      </view>
+      <view class="mono small" style="width:150rpx;text-align:right">{{item.pace}}</view>
+      <view class="mono tiny dim" style="width:120rpx;text-align:right">{{item.hr}}</view>
+    </view>
+  </view>
+
+</view>
+
+<!-- 记录浮层 -->
+<view wx:if="{{logOpen}}" class="overlay" bindtap="closeLog">
+  <view class="sheet" catchtap="noop">
+    <view class="sheet-title">{{logDate}} 执行记录</view>
+    <view class="tiny mute" style="margin-bottom:20rpx">计划：{{logPlanText}}</view>
+
+    <view class="field">
+      <view class="field-lab">实际距离 km</view>
+      <input class="field-input" type="digit" value="{{log.distance}}" data-field="distance" bindinput="onInput" placeholder="10.2" />
+    </view>
+    <view class="field">
+      <view class="field-lab">平均配速</view>
+      <input class="field-input" value="{{log.pace}}" data-field="pace" bindinput="onInput" placeholder="5:12" />
+    </view>
+    <view class="field">
+      <view class="field-lab">平均心率</view>
+      <input class="field-input" type="number" value="{{log.hr}}" data-field="hr" bindinput="onInput" placeholder="142" />
+    </view>
+    <view class="field row-between">
+      <view class="field-lab" style="margin:0">用心率带</view>
+      <switch checked="{{log.belt}}" color="#4a9eff" bindchange="onBeltChange" />
+    </view>
+    <view class="field">
+      <view class="field-lab">备注</view>
+      <input class="field-input" value="{{log.note}}" data-field="note" bindinput="onInput" placeholder="选填" />
+    </view>
+
+    <view class="row gap-8" style="margin-top:24rpx">
+      <view class="btn btn-ghost flex1" bindtap="closeLog">取消</view>
+      <view class="btn btn-primary flex1" bindtap="saveLog">保存</view>
+    </view>
+  </view>
+</view>

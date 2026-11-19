@@ -1,0 +1,128 @@
+.week-strip {
+  white-space: nowrap;
+  margin-bottom: 20rpx;
+}
+.week-chip {
+  display: inline-block;
+  width: 168rpx;
+  padding: 16rpx 18rpx;
+  margin-right: 14rpx;
+  border-radius: 14rpx;
+  background: var(--bg-elev);
+  border: 1rpx solid var(--line);
+  vertical-align: top;
+}
+.week-chip.active {
+  border-color: var(--accent);
+  background: rgba(74, 158, 255, 0.08);
+}
+.week-chip .wk {
+  font-size: 32rpx;
+  font-weight: 650;
+  margin: 4rpx 0;
+}
+.week-chip .up {
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 1rpx;
+}
+
+.day {
+  background: var(--bg-elev);
+  border: 1rpx solid var(--line);
+  border-radius: 16rpx;
+  padding: 20rpx 22rpx;
+  margin-bottom: 14rpx;
+}
+.day.rest { opacity: 0.55; }
+.day.is-today {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 1rpx rgba(74, 158, 255, 0.18);
+}
+
+.day-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+}
+.d-when { width: 92rpx; }
+
+.sets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  margin-top: 14rpx;
+}
+.set-chip {
+  background: var(--bg-soft);
+  border: 1rpx solid var(--line-soft);
+  border-radius: 8rpx;
+  padding: 4rpx 12rpx;
+  font-size: 21rpx;
+  color: var(--text-dim);
+}
+
+.shoes {
+  margin-top: 16rpx;
+  padding-top: 14rpx;
+  border-top: 1rpx solid var(--line-soft);
+}
+.shoe-row {
+  display: flex;
+  align-items: center;
+  margin-bottom: 8rpx;
+}
+
+.notes {
+  margin-top: 12rpx;
+  line-height: 1.7;
+}
+
+.pace-row {
+  display: flex;
+  align-items: center;
+  padding: 12rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
+}
+.pace-row:last-child { border-bottom: none; }
+
+/* 浮层 */
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.62);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+}
+.sheet {
+  width: 100%;
+  background: var(--bg-elev);
+  border-radius: 24rpx 24rpx 0 0;
+  padding: 32rpx 30rpx calc(32rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid var(--line);
+}
+.sheet-title {
+  font-size: 30rpx;
+  font-weight: 620;
+  margin-bottom: 8rpx;
+}
+
+.field {
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
+}
+.field-lab {
+  font-size: 23rpx;
+  color: var(--text-mute);
+  margin-bottom: 8rpx;
+}
+.field-input {
+  font-size: 30rpx;
+  color: var(--text);
+  font-family: "SF Mono", Menlo, monospace;
+  min-height: 56rpx;
+}

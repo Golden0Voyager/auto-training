@@ -1,0 +1,99 @@
+<view class="page-wrap">
+
+  <!-- 头部 -->
+  <view class="head">
+    <view class="h1">{{raceName}}</view>
+    <view class="sub">{{raceDate}} · {{distLabel}} · 目标 {{targetTime}}</view>
+    <view class="sub">距比赛 <text class="mono accent">{{weeksToRace}}</text> 周</view>
+  </view>
+
+  <!-- 今日 / 下一课 -->
+  <view wx:if="{{todayCard}}" class="card today-card" bindtap="goPlan">
+    <view class="card-head">
+      <view class="card-title">{{todayCard.title}}</view>
+      <view class="tiny mute">{{todayCard.dateShort}}</view>
+    </view>
+    <view class="row gap-8" style="margin-bottom:14rpx">
+      <view class="tag {{todayCard.badge}}">{{todayCard.label}}</view>
+      <text class="mono" style="font-size:32rpx">{{todayCard.distText}}</text>
+      <text wx:if="{{todayCard.durationText}}" class="tiny mute">{{todayCard.durationText}}</text>
+    </view>
+    <view wx:if="{{todayCard.paceText}}" class="small dim">
+      配速 <text class="mono" style="color:var(--text)">{{todayCard.paceText}}</text>
+    </view>
+    <view wx:if="{{todayCard.shoes.length}}" class="today-shoe">
+      <view class="tiny mute" style="margin-bottom:8rpx">今日选鞋</view>
+      <view wx:for="{{todayCard.shoes}}" wx:key="rank" class="shoe-line">
+        <text class="tiny mono mute" style="width:34rpx">{{item.rank}}</text>
+        <text class="cat cat-{{item.cat}}">{{item.cat}}</text>
+        <text class="small" style="margin-left:10rpx">{{item.name}}</text>
+        <text class="tiny mono mute" style="margin-left:auto">{{item.score}}</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- KPI -->
+  <view class="kpi-grid">
+    <view class="kpi" wx:for="{{kpis}}" wx:key="lab">
+      <view class="lab">{{item.lab}}</view>
+      <view class="val {{item.valClass}}">{{item.val}}<text class="unit">{{item.unit}}</text></view>
+      <view class="hint">{{item.hint}}</view>
+    </view>
+  </view>
+
+  <!-- 目标可行性 -->
+  <view wx:if="{{goal}}" class="card">
+    <view class="card-head">
+      <view class="card-title">目标可行性</view>
+      <view class="tag {{goal.tag}}">{{goal.verdict}}</view>
+    </view>
+    <view wx:for="{{goal.rows}}" wx:key="label" class="goal-row">
+      <view class="small dim flex1">{{item.label}}</view>
+      <view class="mono small" style="width:150rpx;text-align:right">{{item.time}}</view>
+      <view class="mono small {{item.cls}}" style="width:110rpx;text-align:right">{{item.gap}}</view>
+    </view>
+    <view class="callout {{goal.conflict ? 'bad' : 'info'}}" style="margin-top:16rpx">{{goal.advice}}</view>
+  </view>
+
+  <!-- 恢复门禁 -->
+  <view class="card">
+    <view class="card-head">
+      <view class="card-title">恢复门禁</view>
+      <view class="tag {{gate.tag}}">{{gate.level}}</view>
+    </view>
+    <view class="row gap-8">
+      <view class="gate-score {{gate.cls}}">{{gate.score}}</view>
+      <view class="flex1">
+        <view class="bar">
+          <view class="bar-fill {{gate.barCls}}" style="width:{{gate.score}}%"></view>
+        </view>
+        <view class="tiny mute" style="margin-top:12rpx">{{gate.action}}</view>
+      </view>
+    </view>
+    <block wx:if="{{gate.reasons.length}}">
+      <view class="divider"></view>
+      <view wx:for="{{gate.reasons}}" wx:key="*this" class="tiny dim" style="margin-top:8rpx">· {{item}}</view>
+    </block>
+  </view>
+
+  <!-- 本周 -->
+  <view class="card">
+    <view class="card-head">
+      <view class="card-title">本周 W{{week.index}} · {{week.phase}}</view>
+      <view class="tiny mute mono">{{week.plannedKm}} km</view>
+    </view>
+    <view wx:for="{{week.rows}}" wx:key="date" class="wrow {{item.isToday ? 'today' : ''}}">
+      <view class="wdate">
+        <view class="small">{{item.dow}}</view>
+        <view class="tiny mute mono">{{item.dateShort}}</view>
+      </view>
+      <view class="flex1">
+        <view class="tag {{item.badge}}">{{item.label}}</view>
+      </view>
+      <view class="mono small" style="width:110rpx;text-align:right">{{item.distText}}</view>
+      <view class="mono tiny dim" style="width:150rpx;text-align:right">{{item.paceText}}</view>
+    </view>
+    <view class="btn btn-block btn-ghost btn-sm" style="margin-top:16rpx" bindtap="goPlan">查看完整课表</view>
+  </view>
+
+</view>

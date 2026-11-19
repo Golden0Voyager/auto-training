@@ -9,11 +9,14 @@
  *
  * 配速字段全为「秒/公里」。traits 为 1–5 分主观评级。
  * ========================================================================== */
-(function (root) {
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.Seed = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
   'use strict';
   const P = (s) => { const m = s.split(':'); return +m[0] * 60 + +m[1]; };
 
-  root.Seed = {
+  return {
     version: 3,
 
     profile: {
@@ -241,4 +244,4 @@
       },
     ],
   };
-})(typeof window !== 'undefined' ? window : globalThis);
+});
