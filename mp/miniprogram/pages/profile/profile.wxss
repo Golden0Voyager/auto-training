@@ -1,0 +1,65 @@
+.head { padding: 8rpx 4rpx 22rpx; }
+.h1 { font-size: 38rpx; font-weight: 650; letter-spacing: -0.5rpx; }
+.sub { font-size: 24rpx; color: var(--text-mute); margin-top: 6rpx; }
+
+.grid2 {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28rpx;
+}
+.grid2 .field { width: calc(50% - 14rpx); }
+
+.field {
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
+}
+.field-lab {
+  font-size: 23rpx;
+  color: var(--text-mute);
+  margin-bottom: 6rpx;
+}
+.field-input {
+  font-size: 29rpx;
+  color: var(--text);
+  font-family: "SF Mono", Menlo, monospace;
+  min-height: 54rpx;
+  line-height: 54rpx;
+}
+
+.pb-row {
+  display: flex;
+  align-items: center;
+  padding: 14rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
+}
+.pb-row:last-child { border-bottom: none; }
+
+.foot {
+  text-align: center;
+  padding: 24rpx 0 10rpx;
+  line-height: 1.7;
+}
+
+.overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: rgba(0, 0, 0, 0.62);
+  z-index: 100;
+  display: flex;
+  align-items: flex-end;
+}
+.sheet {
+  width: 100%;
+  background: var(--bg-elev);
+  border-radius: 24rpx 24rpx 0 0;
+  padding: 32rpx 30rpx calc(32rpx + env(safe-area-inset-bottom));
+  border-top: 1rpx solid var(--line);
+}
+.sheet-title {
+  font-size: 30rpx;
+  font-weight: 620;
+  margin-bottom: 16rpx;
+}

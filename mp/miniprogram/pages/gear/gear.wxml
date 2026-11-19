@@ -1,0 +1,79 @@
+<view class="page-wrap">
+
+  <view class="head">
+    <view class="h1">装备库</view>
+    <view class="sub">{{activeCount}} 双在役 · 累计 {{totalKm}} km</view>
+  </view>
+
+  <!-- 筛选 -->
+  <view class="filters">
+    <view class="fbtn {{filter === 'all' ? 'on' : ''}}" data-f="all" bindtap="setFilter">在役</view>
+    <view class="fbtn {{filter === 'road' ? 'on' : ''}}" data-f="road" bindtap="setFilter">路跑</view>
+    <view class="fbtn {{filter === 'trail' ? 'on' : ''}}" data-f="trail" bindtap="setFilter">越野</view>
+    <view class="fbtn {{filter === 'retired' ? 'on' : ''}}" data-f="retired" bindtap="setFilter">已退役</view>
+  </view>
+
+  <view wx:if="{{!list.length}}" class="empty">这个分类下没有鞋</view>
+
+  <!-- 鞋卡 -->
+  <view wx:for="{{list}}" wx:key="id" class="gear {{item.retired ? 'dead' : ''}} {{item.wearPct > 75 ? 'worn' : ''}}">
+    <view class="row-between" style="align-items:flex-start">
+      <view class="flex1">
+        <view class="gname">{{item.name}}</view>
+        <view class="tiny mute">{{item.brand}} · {{item.size}} 码</view>
+      </view>
+      <view class="cat cat-{{item.cat}}">{{item.cat}}</view>
+    </view>
+
+    <view class="spec">
+      <text>甜区 <text class="mono">{{item.sweetText}}</text></text>
+      <text wx:if="{{item.dropText}}">落差 <text class="mono">{{item.dropText}}</text></text>
+      <text wx:if="{{item.weightText}}">重 <text class="mono">{{item.weightText}}</text></text>
+    </view>
+
+    <view class="wear-line">
+      <text class="mono {{item.wearPct > 75 ? 'bad' : item.wearPct > 55 ? 'warn' : 'dim'}}" style="width:70rpx">
+        {{item.wearPct}}%
+      </text>
+      <view class="bar flex1">
+        <view class="bar-fill {{item.wearClass}}" style="width:{{item.wearPct > 100 ? 100 : item.wearPct}}%"></view>
+      </view>
+      <text class="mono tiny mute" style="width:120rpx;text-align:right">剩 {{item.remaining}}km</text>
+    </view>
+
+    <view class="traits">
+      <text wx:for="{{item.traits}}" wx:for-item="tr" wx:key="name" class="trait">{{tr.name}} {{tr.value}}</text>
+    </view>
+
+    <view wx:if="{{item.note}}" class="tiny mute note">{{item.note}}</view>
+
+    <view class="row gap-6" style="margin-top:16rpx">
+      <view class="btn btn-sm btn-ghost" data-id="{{item.id}}" bindtap="addMileage">+ 里程</view>
+      <view class="btn btn-sm btn-ghost" data-id="{{item.id}}" bindtap="toggleRetire">
+        {{item.retired ? '恢复在役' : '退役'}}
+      </view>
+      <view class="tiny mute" style="margin-left:auto">单次 ≤ {{item.maxDistText}}</view>
+    </view>
+  </view>
+
+  <!-- 磨损推演 -->
+  <view wx:if="{{projection.length}}" class="card" style="margin-top:20rpx">
+    <view class="card-title">本周期鞋耗推演</view>
+    <view class="tiny mute" style="margin-bottom:14rpx">按当前课表逐课匹配后的累计，不含你手动加的里程</view>
+    <view class="prow prow-head">
+      <text class="flex1">鞋款</text>
+      <text style="width:110rpx;text-align:right">本轮</text>
+      <text style="width:80rpx;text-align:right">次数</text>
+      <text style="width:100rpx;text-align:right">用量</text>
+      <text style="width:110rpx;text-align:right">剩余</text>
+    </view>
+    <view wx:for="{{projection}}" wx:key="name" class="prow">
+      <text class="flex1 small">{{item.name}}</text>
+      <text class="mono tiny" style="width:110rpx;text-align:right">{{item.usedKm}}</text>
+      <text class="mono tiny dim" style="width:80rpx;text-align:right">{{item.uses}}</text>
+      <text class="mono tiny {{item.wearCls}}" style="width:100rpx;text-align:right">{{item.wearPct}}%</text>
+      <text class="mono tiny dim" style="width:110rpx;text-align:right">{{item.remaining}}</text>
+    </view>
+  </view>
+
+</view>

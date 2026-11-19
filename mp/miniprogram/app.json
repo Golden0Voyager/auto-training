@@ -1,0 +1,35 @@
+{
+  "pages": [
+    "pages/index/index",
+    "pages/plan/plan",
+    "pages/gear/gear",
+    "pages/profile/profile"
+  ],
+  "window": {
+    "backgroundColor": "#0d0f14",
+    "backgroundColorTop": "#0d0f14",
+    "backgroundColorBottom": "#0d0f14",
+    "backgroundTextStyle": "dark",
+    "navigationBarBackgroundColor": "#0d0f14",
+    "navigationBarTitleText": "训练",
+    "navigationBarTextStyle": "white",
+    "navigationStyle": "default"
+  },
+  "tabBar": {
+    "color": "#6b7488",
+    "selectedColor": "#4a9eff",
+    "backgroundColor": "#14181f",
+    "borderStyle": "black",
+    "list": [
+      { "pagePath": "pages/index/index", "text": "概览" },
+      { "pagePath": "pages/plan/plan", "text": "课表" },
+      { "pagePath": "pages/gear/gear", "text": "装备" },
+      { "pagePath": "pages/profile/profile", "text": "档案" }
+    ]
+  },
+  "style": "v2",
+  "sitemapLocation": "sitemap.json",
+  "lazyCodeLoading": "requiredComponents",
+  "permission": {},
+  "requiredPrivateInfos": []
+}

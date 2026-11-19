@@ -151,23 +151,61 @@ VDOT 是人群平均模型。当个体耐力曲线偏离标准时，它会同时
 ## 文件
 
 ```
-index.html          入口
-assets/engine.js    算法引擎（纯函数，Node 可单测）
-assets/seed.js      种子数据
-assets/store.js     状态与持久化
-assets/ai.js        AI 层（云端 + 本地降级）
-assets/ui.js        渲染与交互
-assets/app.css      样式
+index.html          网页版入口（双击即用）
+assets/
+  engine.js         算法引擎（纯函数，Node 可单测）
+  seed.js           种子数据（UMD，网页与小程序共用）
+  store.js          状态与持久化（localStorage）
+  ai.js             AI 层（云端 + 本地降级）
+  ui.js             渲染与交互
+  app.css           样式
 test/engine.test.js 引擎单测（node test/engine.test.js）
+mp/                 微信小程序工程
+  miniprogram/      小程序源码
+  project.config.json
+  test/store.test.js 数据层冒烟测试（node mp/test/store.test.js）
+docs/
+  个体工商户上架流程.md
+scripts/sync-shared.sh  把 engine.js / seed.js 同步到小程序
 ```
+
+算法层与数据在两端共用：`engine.js` 和 `seed.js` 是 UMD，网页用 `<script>` 引入，
+小程序用 `require`。改完源文件跑一次 `./scripts/sync-shared.sh`，不要直接改 `mp/` 下的副本。
+
+---
+
+## 小程序
+
+需要**微信开发者工具 Nightly ≥ 2.02.2608312**（[下载](https://developers.weixin.qq.com/miniprogram/dev/devtools/nightly.html)）。
+
+1. 打开工具 → 导入项目 → 目录选 `mp/`
+2. AppID 处填自己的 AppID；没有就点「测试号」，能预览但**不能云开发和发布**
+3. 编译即可看到四个 tab：概览 / 课表 / 装备 / 档案
+
+上架流程（主体、类目、备案、隐私）见 [`docs/个体工商户上架流程.md`](docs/个体工商户上架流程.md)。
+
+### 小程序与网页版的差异
+
+| | 网页版 | 小程序 |
+|---|---|---|
+| 存储 | localStorage | `wx.setStorageSync`（同一份数据结构） |
+| AI 分析 | 可选云端 / 本地规则 | 首版只有本地规则（云端需企业主体 + 算法备案） |
+| Garmin 数据 | 手动录入 | 同样手动录入（Garmin API 不对个人开放） |
+| 训练门禁 | 可直接接 HRV | 需手动填 HRV |
+
+---
+
+## 引擎单测
 
 引擎是纯函数，不碰 DOM，所以能直接跑单测验证数值：
 
 ```bash
-node test/engine.test.js
+node test/engine.test.js      # 34 项，覆盖算法
+node mp/test/store.test.js    # 18 项，覆盖小程序数据层
 ```
 
 34 项断言覆盖 VDOT 反算（对 Daniels 表）、配速区间、PB 加权、锚点校准、目标可行性、课表结构硬约束、选鞋排序、磨损推演、门禁、单课评分。
+18 项冒烟覆盖小程序端 derive / 选鞋 / 记录写入 / 导出链路。
 
 ---
 

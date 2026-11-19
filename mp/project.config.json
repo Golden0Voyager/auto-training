@@ -1,0 +1,41 @@
+{
+  "appid": "touristappid",
+  "projectname": "auto_training",
+  "description": "马拉松训练：能力校准 / 周期化课表 / 选鞋匹配",
+  "miniprogramRoot": "miniprogram/",
+  "cloudfunctionRoot": "cloudfunctions/",
+  "compileType": "miniprogram",
+  "libVersion": "3.6.4",
+  "setting": {
+    "urlCheck": true,
+    "es6": true,
+    "enhance": true,
+    "postcss": true,
+    "minified": true,
+    "newFeature": true,
+    "coverView": true,
+    "nodeModules": false,
+    "autoAudits": false,
+    "showShadowRootInWxmlPanel": true,
+    "scopeDataCheck": false,
+    "checkInvalidKey": true,
+    "checkSiteMap": true,
+    "uploadWithSourceMap": true,
+    "babelSetting": {
+      "ignore": [],
+      "disablePlugins": [],
+      "outputPath": ""
+    },
+    "useCompilerPlugins": false
+  },
+  "condition": {
+    "miniprogram": {
+      "list": [
+        { "name": "概览", "pathName": "pages/index/index", "query": "", "scene": null },
+        { "name": "课表", "pathName": "pages/plan/plan", "query": "", "scene": null },
+        { "name": "装备", "pathName": "pages/gear/gear", "query": "", "scene": null },
+        { "name": "档案", "pathName": "pages/profile/profile", "query": "", "scene": null }
+      ]
+    }
+  }
+}
