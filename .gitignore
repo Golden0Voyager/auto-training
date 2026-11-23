@@ -1,4 +1,5 @@
 # macOS / 编辑器
+.worktrees/
 .DS_Store
 .vscode/
 .idea/
