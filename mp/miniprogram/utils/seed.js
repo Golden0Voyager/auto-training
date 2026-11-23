@@ -4,7 +4,7 @@
  * 来源：
  *   档案/体成分 —— archive/InBody-20261117.csv（InBody 260S，2026-11-16）
  *   PB —— Garmin personal_records（2026-11-18 拉取）
- *   鞋库 —— S26-27_跑鞋装备知识库.md + Garmin gear 实测里程（2026-11-18）
+ *   鞋库 —— S26-27_跑鞋装备知识库.md + Garmin gear 实测里程（2026-11-23）
  *   恢复 —— Garmin training_status（2026-11-18）
  *   锚点 —— S26-27_南宁马拉松训练执行台账.md W1（11.15 24km 渐速跑末段）
  *
@@ -139,7 +139,7 @@
       {
         id: 'paoba3', name: '跑吧 3.0', brand: 'Do-win', category: 'B', surface: 'road',
         size: 42, price: 152, rating: 4, weightG: 207, drop: 8, stackF: 26, stackR: 34,
-        mileage: 157.2, lifeKm: 643, effectiveLifeKm: null,
+        mileage: 183.2, lifeKm: 643, effectiveLifeKm: null,
         paceSweet: { fast: P('4:00'), slow: P('5:00') },
         paceUsable: { fast: P('3:55'), slow: P('5:20') },
         maxDistanceKm: 21, minCadence: null,
@@ -172,7 +172,7 @@
       {
         id: 'ct7', name: '李宁赤兔 7', brand: 'Li-Ning', category: 'C', surface: 'road',
         size: 42, price: 127, rating: 3, weightG: 255, drop: 6, stackF: 18, stackR: 26,
-        mileage: 298.3, lifeKm: 643, effectiveLifeKm: null,
+        mileage: 306.8, lifeKm: 643, effectiveLifeKm: null,
         paceSweet: { fast: P('4:30'), slow: P('6:30') },
         paceUsable: { fast: P('4:20'), slow: P('6:45') },
         maxDistanceKm: 15, minCadence: null,
@@ -183,13 +183,13 @@
       {
         id: 'qf3tr', name: '强风3 TR', brand: 'Qiaodan', category: 'C', surface: 'road',
         size: 42.5, price: 136, rating: 4, weightG: 250, drop: 6, stackF: 23, stackR: 31,
-        mileage: 433.3, lifeKm: 643, effectiveLifeKm: null,
+        mileage: 442.6, lifeKm: 643, effectiveLifeKm: null,
         paceSweet: { fast: P('5:30'), slow: P('7:00') },
         paceUsable: { fast: P('5:10'), slow: P('7:30') },
         maxDistanceKm: 10, minCadence: null,
         traits: { cushion: 4, stability: 2, propulsion: 1, responsiveness: 2, durability: 3, weight: 3 },
         notFor: [],
-        note: '⚠️ 已 67% 磨损，超期服役。稳定性是最大短板（软泡棉+内侧偏置）。社区共识「10km 以内最可靠」，建议降级通勤。',
+        note: '⚠️ 已 68.8% 磨损，超期服役。稳定性是最大短板（软泡棉+内侧偏置）。社区共识「10km 以内最可靠」，建议降级通勤。',
       },
       {
         id: 'bylb2', name: '柏油路霸 2', brand: 'Anta', category: 'D', surface: 'road',
