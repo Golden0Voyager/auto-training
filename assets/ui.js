@@ -80,6 +80,7 @@
       if (this.view === 'dash') this.renderDash(d);
       else if (this.view === 'plan') this.renderPlan(d);
       else if (this.view === 'matcher') this.renderMatcher(d);
+      else if (this.view === 'outfit') this.renderOutfit(d);
       else if (this.view === 'gear') this.renderGear(d);
       else if (this.view === 'ai') this.renderAI(d);
       else if (this.view === 'profile') this.renderProfile(d);
@@ -89,6 +90,7 @@
       const s = S.state;
       const nav = [
         ['dash', '◉', '概览'], ['plan', '▤', '课表'], ['matcher', '◈', '选鞋'],
+        ['outfit', '◷', '今日装备'],
         ['gear', '▦', '装备库'], ['ai', '✦', '诊断'], ['profile', '☰', '档案'],
       ];
       const navHtml = nav.map(([k, ico, label]) =>
@@ -528,6 +530,57 @@
           + projRows + '</tbody></table>'
           : '<div class="mute">课表中没有可匹配的鞋。</div>')
         + '</div>';
+    },
+
+    /* ---------------------------------------------------------- 今日装备 */
+
+    renderOutfit(d) {
+      const main = document.getElementById('main');
+      const data = root.OUTFIT_TODAY;
+      if (!data) {
+        main.innerHTML = '<div class="view-head"><div><h1>今日装备</h1>'
+          + '<div class="sub">未找到 outfit-today.js</div></div></div>'
+          + '<div class="card"><div class="mute">运行 docs/running/scripts/export_auto_training_outfit.py 生成数据。</div></div>';
+        return;
+      }
+      if (data.rest_day) {
+        main.innerHTML = '<div class="view-head"><div><h1>今日装备</h1>'
+          + '<div class="sub">' + esc(data.summary || '休息日') + '</div></div></div>'
+          + '<div class="card"><div class="outfit-empty">休息日，不需要跑步装备。</div></div>';
+        return;
+      }
+
+      const labels = {
+        upper_base: '上装', mid_layer: '中层', outer: '外层', insulation: '保暖',
+        lower: '下装', lower_outer: '外层裤', socks: '袜子',
+      };
+      const itemCard = (item) => item
+        ? '<div class="outfit-item">'
+          + '<div class="outfit-item-name">' + esc(item.name) + '</div>'
+          + '<div class="outfit-item-brand">' + esc(item.brand || '—') + '</div>'
+          + '<div class="outfit-item-reason">' + esc(item.reason || '') + '</div>'
+          + '</div>'
+        : '';
+      const col = (kind) => Object.keys(labels).map(k => {
+        const slot = (data.items || {})[k] || {};
+        const item = slot[kind];
+        if (!item) return '';
+        return '<div class="outfit-row"><div class="outfit-label">' + labels[k] + '</div>'
+          + itemCard(item) + '</div>';
+      }).join('');
+      const acc = ((data.items || {}).accessories || []).map(itemCard).join('');
+
+      main.innerHTML = ''
+        + '<div class="view-head"><div><h1>今日装备</h1>'
+        + '<div class="sub">' + esc(data.summary || '') + '</div>'
+        + '<div class="mute" style="font-size:11.5px">' + esc(data.date || '') + ' · 数据由 docs/running 生成</div></div></div>'
+        + '<div class="outfit-grid">'
+        + '<div class="outfit-col"><div class="outfit-col-head">最合适</div>' + col('best') + '</div>'
+        + '<div class="outfit-col"><div class="outfit-col-head">先用旧</div>' + col('use_old') + '</div>'
+        + '</div>'
+        + (acc ? '<div class="card" style="margin-top:14px"><div class="card-head"><h2>配件</h2></div>'
+          + '<div class="outfit-acc">' + acc + '</div></div>' : '')
+        + '<div class="mute" style="margin-top:12px;font-size:11.5px">鞋子沿用现有 Garmin 选鞋逻辑；本页只覆盖服装与配件。</div>';
     },
 
     /* ---------------------------------------------------------- 诊断 */
