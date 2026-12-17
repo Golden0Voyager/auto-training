@@ -1,0 +1,51 @@
+[
+  {
+    "id": "race",
+    "name": "Race Carbon",
+    "brand": "Test",
+    "category": "A",
+    "surface": "road",
+    "mileage": 20,
+    "lifeKm": 650,
+    "effectiveLifeKm": null,
+    "paceSweet": { "fast": 210, "slow": 270 },
+    "paceUsable": { "fast": 205, "slow": 285 },
+    "maxDistanceKm": 42,
+    "minCadence": 185,
+    "traits": { "cushion": 4, "stability": 3, "propulsion": 5, "responsiveness": 5, "durability": 4, "weight": 5 },
+    "notFor": [],
+    "rating": 5
+  },
+  {
+    "id": "daily",
+    "name": "Daily Trainer",
+    "brand": "Test",
+    "category": "C",
+    "surface": "road",
+    "mileage": 200,
+    "lifeKm": 800,
+    "effectiveLifeKm": null,
+    "paceSweet": { "fast": 300, "slow": 360 },
+    "paceUsable": { "fast": 290, "slow": 380 },
+    "maxDistanceKm": 30,
+    "traits": { "cushion": 4, "stability": 4, "propulsion": 2, "responsiveness": 2, "durability": 5, "weight": 3 },
+    "notFor": ["RACE"],
+    "rating": 4
+  },
+  {
+    "id": "old",
+    "name": "Old Daily",
+    "brand": "Test",
+    "category": "C",
+    "surface": "road",
+    "mileage": 790,
+    "lifeKm": 800,
+    "effectiveLifeKm": null,
+    "paceSweet": { "fast": 300, "slow": 360 },
+    "paceUsable": { "fast": 290, "slow": 380 },
+    "maxDistanceKm": 30,
+    "traits": { "cushion": 4, "stability": 4, "propulsion": 2, "responsiveness": 2, "durability": 5, "weight": 3 },
+    "notFor": ["RACE"],
+    "rating": 3
+  }
+]
