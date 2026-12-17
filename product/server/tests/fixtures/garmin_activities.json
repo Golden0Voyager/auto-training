@@ -1,0 +1,28 @@
+[
+  {
+    "activityId": 123456789,
+    "startTimeLocal": "2026-12-16 06:30:00",
+    "activityType": {"typeKey": "running"},
+    "activityName": "E 10 km",
+    "distance": 10000.0,
+    "duration": 3120.0,
+    "averageSpeed": 3.205,
+    "averageHR": 142,
+    "maxHR": 155,
+    "elevationGain": 30,
+    "calories": 620,
+    "activityTrainingLoad": 78,
+    "trainingEffect": 3.1,
+    "anaerobicTrainingEffect": 0.0,
+    "averageRunningCadenceInStepsPerMinute": 181
+  },
+  {
+    "activityId": 123456790,
+    "startTimeLocal": "2026-12-15 19:10:00",
+    "activityType": {"typeKey": "running"},
+    "activityName": "Recovery 5 km",
+    "distance": 0,
+    "duration": 0,
+    "averageHR": null
+  }
+]
