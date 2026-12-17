@@ -1,0 +1,20 @@
+[
+  {
+    "uuid": "shoe-uuid-1",
+    "customMakeModel": "飞影 PB 4.0",
+    "gearTypeName": "Shoes",
+    "maximumMeters": 650000,
+    "retired": false,
+    "defaultGear": false,
+    "totalDistance": 178600
+  },
+  {
+    "uuid": "shoe-uuid-2",
+    "customMakeModel": "赤兔 7",
+    "gearTypeName": "Shoes",
+    "maximumMeters": 800000,
+    "retired": false,
+    "defaultGear": true,
+    "totalDistance": 100000
+  }
+]
