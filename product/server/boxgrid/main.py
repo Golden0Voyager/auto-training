@@ -1,6 +1,8 @@
 from fastapi import FastAPI
+from fastapi.responses import FileResponse
+from fastapi.staticfiles import StaticFiles
 
-from . import config, db
+from . import api, config, db
 
 
 def create_app() -> FastAPI:
@@ -11,11 +13,23 @@ def create_app() -> FastAPI:
     app = FastAPI(title="BoxGrid")
     app.state.db = conn
     app.state.settings = settings
+    app.include_router(api.router)
 
     @app.get("/api/health")
     def health() -> dict:
         conn.execute("SELECT 1").fetchone()
         return {"status": "ok", "db": "ok"}
+
+    @app.get("/js/engine.js")
+    def engine_js() -> FileResponse:
+        return FileResponse(
+            config.REPO_ROOT / "assets" / "engine.js",
+            media_type="application/javascript",
+        )
+
+    web_dir = config.PRODUCT_ROOT / "web"
+    if web_dir.exists():
+        app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
 
     return app
 
