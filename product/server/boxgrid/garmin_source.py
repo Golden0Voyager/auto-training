@@ -1,0 +1,92 @@
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+from garminconnect import (
+    Garmin,
+    GarminConnectAuthenticationError,
+    GarminConnectConnectionError,
+    GarminConnectTooManyRequestsError,
+)
+
+
+class SyncAuthError(RuntimeError):
+    """Garmin session is missing or expired; the user needs to log in again."""
+
+
+def load_garmin_client(token_dir: Path, is_cn: bool) -> Garmin:
+    token_file = token_dir / "garmin_tokens.json"
+    if not token_file.exists():
+        raise SyncAuthError(
+            f"Garmin token not found at {token_file}. Run garmin-mcp-lite-login first."
+        )
+
+    client = Garmin(is_cn=is_cn)
+    try:
+        client.login(str(token_dir))
+    except GarminConnectAuthenticationError as exc:
+        raise SyncAuthError(
+            f"Garmin token expired or authentication failed ({exc}). Run garmin-mcp-lite-login again."
+        ) from exc
+    except GarminConnectTooManyRequestsError as exc:
+        raise SyncAuthError("Garmin rate-limited the request. Try again later.") from exc
+    except GarminConnectConnectionError as exc:
+        raise SyncAuthError(f"Garmin connection error: {exc}") from exc
+    return client
+
+
+class GarminSource:
+    def __init__(self, client: Garmin) -> None:
+        self.client = client
+
+    def fetch_activities(self, start_date: str, end_date: str) -> list[dict]:
+        return self.client.get_activities_by_date(start_date, end_date) or []
+
+    def fetch_activity_detail(self, activity_id: str) -> dict:
+        raw = self.client.get_activity(str(activity_id))
+        summary = dict(raw.get("summaryDTO") or {})
+        summary["activityName"] = raw.get("activityName")
+        summary["activityType"] = raw.get("activityTypeDTO")
+        summary["startTimeLocal"] = summary.get("startTimeLocal") or (
+            (raw.get("metadataDTO") or {}).get("startTimeLocal")
+        )
+        try:
+            splits = self.client.get_activity_splits(str(activity_id))
+        except Exception:
+            splits = []
+        return {"summary": summary, "splits": splits}
+
+    def fetch_activity_gear(self, activity_id: str) -> list[dict]:
+        return self.client.get_activity_gear_v2(str(activity_id)) or []
+
+    def fetch_gear(self) -> list[dict]:
+        profile = self.client.get_user_profile()
+        user_profile_number = profile.get("id")
+        gear = self.client.get_gear(str(user_profile_number)) or []
+
+        items: list[dict[str, Any]] = []
+        for item in gear:
+            uuid = item.get("uuid")
+            distance_m = 0
+            if uuid:
+                try:
+                    stats = self.client.get_gear_stats(uuid)
+                    distance_m = stats.get("totalDistance", 0) or 0
+                except Exception:
+                    distance_m = 0
+            items.append({
+                "uuid": uuid,
+                "name": item.get("customMakeModel") or item.get("gearMakeName") or "未知",
+                "type": item.get("gearTypeName"),
+                "distance_km": round(distance_m / 1000, 1),
+                "max_distance_km": (
+                    round(item.get("maximumMeters", 0) / 1000, 1)
+                    if item.get("maximumMeters")
+                    else None
+                ),
+                "retired": bool(item.get("retired", False)),
+                "default": bool(item.get("defaultGear", False)),
+                "raw": item,
+            })
+        return items
