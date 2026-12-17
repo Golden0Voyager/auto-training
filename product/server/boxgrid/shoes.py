@@ -1,0 +1,142 @@
+from __future__ import annotations
+
+import sqlite3
+from datetime import datetime, timezone
+from typing import Any
+
+
+DEFAULT_LIFE_KM = 650.0
+UPDATABLE_FIELDS = {
+    "nickname",
+    "purchase_date",
+    "initial_km",
+    "life_km",
+    "status",
+    "rating",
+    "notes",
+}
+
+
+def _now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+def import_gear(conn: sqlite3.Connection, user_id: str) -> int:
+    rows = conn.execute(
+        "SELECT * FROM gear_items "
+        "WHERE user_id = ? AND source = 'garmin' AND LOWER(COALESCE(type, '')) LIKE '%shoe%'",
+        (user_id,),
+    ).fetchall()
+
+    count = 0
+    now = _now()
+    with conn:
+        for row in rows:
+            external_id = row["external_id"]
+            shoe_id = f"shoe_{external_id}"
+            life_km = row["max_distance_km"] or DEFAULT_LIFE_KM
+            status = "retired" if row["retired"] else "active"
+            existing = conn.execute(
+                "SELECT id FROM user_shoes WHERE id = ?", (shoe_id,)
+            ).fetchone()
+
+            if existing:
+                conn.execute(
+                    "UPDATE user_shoes SET gear_id = ?, nickname = ?, provider_km = ?, "
+                    "life_km = ?, status = ?, updated_at = ? WHERE id = ?",
+                    (
+                        row["id"],
+                        row["name"],
+                        row["distance_km"],
+                        life_km,
+                        status,
+                        now,
+                        shoe_id,
+                    ),
+                )
+            else:
+                conn.execute(
+                    "INSERT INTO user_shoes ("
+                    "id, user_id, gear_id, nickname, initial_km, provider_km, computed_km, "
+                    "life_km, status, rating, created_at, updated_at"
+                    ") VALUES (?, ?, ?, ?, 0, ?, 0, ?, ?, 3, ?, ?)",
+                    (
+                        shoe_id,
+                        user_id,
+                        row["id"],
+                        row["name"],
+                        row["distance_km"],
+                        life_km,
+                        status,
+                        now,
+                        now,
+                    ),
+                )
+            count += 1
+    return count
+
+
+def recompute_mileage(conn: sqlite3.Connection, user_id: str) -> None:
+    shoes = conn.execute(
+        "SELECT id, initial_km FROM user_shoes WHERE user_id = ?", (user_id,)
+    ).fetchall()
+
+    with conn:
+        for shoe in shoes:
+            row = conn.execute(
+                "SELECT COALESCE(SUM(a.distance_m), 0) AS distance_m "
+                "FROM activities a JOIN shoe_assignments s ON s.activity_id = a.id "
+                "WHERE s.user_shoe_id = ? AND a.user_id = ?",
+                (shoe["id"], user_id),
+            ).fetchone()
+            computed_km = (shoe["initial_km"] or 0) + (row["distance_m"] or 0) / 1000
+            conn.execute(
+                "UPDATE user_shoes SET computed_km = ? WHERE id = ?",
+                (computed_km, shoe["id"]),
+            )
+
+
+def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
+    shoe = dict(row)
+    provider_km = shoe.get("provider_km")
+    computed_km = shoe.get("computed_km") or 0.0
+    life_km = shoe.get("life_km") or DEFAULT_LIFE_KM
+    display_km = provider_km if provider_km is not None else computed_km
+    delta = (computed_km - provider_km) if provider_km is not None else None
+    conflict = (
+        provider_km is not None
+        and abs(delta) > max(5.0, provider_km * 0.05)
+    )
+    shoe["display_km"] = round(display_km, 1)
+    shoe["remaining_km"] = round(max(0.0, life_km - display_km), 1)
+    shoe["mileage_delta_km"] = round(delta, 1) if delta is not None else None
+    shoe["mileage_conflict"] = conflict
+    return shoe
+
+
+def list_shoes(conn: sqlite3.Connection, user_id: str) -> list[dict[str, Any]]:
+    rows = conn.execute(
+        "SELECT * FROM user_shoes WHERE user_id = ? ORDER BY status = 'retired', nickname",
+        (user_id,),
+    ).fetchall()
+    return [_to_dict(row) for row in rows]
+
+
+def update_shoe(
+    conn: sqlite3.Connection, user_id: str, shoe_id: str, fields: dict[str, Any]
+) -> dict[str, Any]:
+    updates = {key: value for key, value in fields.items() if key in UPDATABLE_FIELDS}
+    if updates:
+        assignments = ", ".join(f"{key} = ?" for key in updates)
+        conn.execute(
+            f"UPDATE user_shoes SET {assignments}, updated_at = ? WHERE id = ? AND user_id = ?",
+            (*updates.values(), _now(), shoe_id, user_id),
+        )
+        conn.commit()
+
+    row = conn.execute(
+        "SELECT * FROM user_shoes WHERE id = ? AND user_id = ?", (shoe_id, user_id)
+    ).fetchone()
+    if row is None:
+        raise KeyError(shoe_id)
+    return _to_dict(row)
