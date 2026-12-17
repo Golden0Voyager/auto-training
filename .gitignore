@@ -19,3 +19,9 @@ __pycache__/
 
 # 应用产物
 .wbapp_*.genie
+
+# 盒练产品
+product/var/
+product/server/.venv/
+product/server/.pytest_cache/
+*.db

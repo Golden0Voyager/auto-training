@@ -1,0 +1,100 @@
+PRAGMA foreign_keys = ON;
+
+CREATE TABLE IF NOT EXISTS users (
+  id TEXT PRIMARY KEY,
+  email TEXT UNIQUE,
+  created_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS connections (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  provider TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'active',
+  token_dir TEXT,
+  last_sync_at TEXT,
+  UNIQUE(user_id, provider)
+);
+
+CREATE TABLE IF NOT EXISTS activities (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  source TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  started_at TEXT NOT NULL,
+  sport TEXT NOT NULL,
+  name TEXT,
+  distance_m REAL,
+  duration_s REAL,
+  avg_pace_s_per_km REAL,
+  avg_hr INTEGER,
+  max_hr INTEGER,
+  elevation_gain_m REAL,
+  calories INTEGER,
+  training_load REAL,
+  aerobic_te REAL,
+  anaerobic_te REAL,
+  cadence INTEGER,
+  raw_hash TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL,
+  UNIQUE(user_id, source, external_id)
+);
+
+CREATE TABLE IF NOT EXISTS activity_splits (
+  activity_id INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+  idx INTEGER NOT NULL,
+  distance_m REAL,
+  pace_s_per_km REAL,
+  avg_hr INTEGER,
+  PRIMARY KEY(activity_id, idx)
+);
+
+CREATE TABLE IF NOT EXISTS activity_gear (
+  activity_id INTEGER NOT NULL REFERENCES activities(id) ON DELETE CASCADE,
+  gear_external_id TEXT NOT NULL,
+  is_primary INTEGER NOT NULL DEFAULT 0,
+  PRIMARY KEY(activity_id, gear_external_id)
+);
+
+CREATE TABLE IF NOT EXISTS gear_items (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  source TEXT NOT NULL,
+  external_id TEXT NOT NULL,
+  name TEXT NOT NULL,
+  type TEXT,
+  distance_km REAL,
+  max_distance_km REAL,
+  retired INTEGER NOT NULL DEFAULT 0,
+  is_default INTEGER NOT NULL DEFAULT 0,
+  raw_json TEXT,
+  updated_at TEXT NOT NULL,
+  UNIQUE(user_id, source, external_id)
+);
+
+CREATE TABLE IF NOT EXISTS user_shoes (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  gear_id TEXT REFERENCES gear_items(id),
+  nickname TEXT NOT NULL,
+  purchase_date TEXT,
+  initial_km REAL NOT NULL DEFAULT 0,
+  provider_km REAL,
+  computed_km REAL NOT NULL DEFAULT 0,
+  life_km REAL,
+  status TEXT NOT NULL DEFAULT 'active',
+  rating INTEGER NOT NULL DEFAULT 3,
+  notes TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS shoe_assignments (
+  activity_id INTEGER PRIMARY KEY REFERENCES activities(id) ON DELETE CASCADE,
+  user_shoe_id TEXT NOT NULL REFERENCES user_shoes(id),
+  method TEXT NOT NULL,
+  confidence REAL NOT NULL DEFAULT 1.0,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
