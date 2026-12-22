@@ -56,6 +56,14 @@ test('adapter falls back to conservative defaults for unknown shoes', () => {
   assert.equal(shoe.traits.cushion, 3);
 });
 
+test('catalog life wins unless the user manually overrode life', () => {
+  const fromCatalog = Adapter.toEngineShoe(apiShoe({ life_km: 1000, life_km_manual: 0 }), catalog);
+  assert.equal(fromCatalog.lifeKm, 650);
+
+  const manual = Adapter.toEngineShoe(apiShoe({ life_km: 1000, life_km_manual: 1 }), catalog);
+  assert.equal(manual.lifeKm, 1000);
+});
+
 test('retired API shoe is excluded by the real matrix path', () => {
   const profile = { paces: Matrix.defaultPaces(), cadence: 181, overpronation: false };
   const engineShoes = Adapter.toEngineShoes([apiShoe({ status: 'retired' })], catalog);
