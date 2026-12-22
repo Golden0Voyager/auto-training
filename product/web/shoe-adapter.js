@@ -32,6 +32,10 @@
       ? apiShoe.display_km
       : (apiShoe.computed_km || 0);
 
+    const lifeKm = apiShoe.life_km_manual
+      ? apiShoe.life_km
+      : (spec.lifeKm || apiShoe.life_km || 650);
+
     return {
       id: apiShoe.id,
       name: apiShoe.nickname,
@@ -40,7 +44,7 @@
       category: spec.category || 'C',
       surface: spec.surface || 'road',
       mileage: mileage,
-      lifeKm: apiShoe.life_km || spec.lifeKm || 650,
+      lifeKm: lifeKm,
       effectiveLifeKm: spec.effectiveLifeKm || null,
       paceSweet: spec.paceSweet || DEFAULT_SWEET,
       paceUsable: spec.paceUsable || DEFAULT_USABLE,
