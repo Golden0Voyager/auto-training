@@ -1,0 +1,74 @@
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.BoxGridShoeAdapter = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const DEFAULT_TRAITS = {
+    cushion: 3, stability: 3, propulsion: 2, responsiveness: 2, durability: 3, weight: 3,
+  };
+  const DEFAULT_SWEET = { fast: 300, slow: 360 };
+  const DEFAULT_USABLE = { fast: 290, slow: 380 };
+
+  function normalizeName(value) {
+    return String(value == null ? '' : value).replace(/\s+/g, '').toLowerCase();
+  }
+
+  function findSpec(nickname, catalog) {
+    const name = normalizeName(nickname);
+    if (!name) return null;
+    const list = catalog || [];
+    const exact = list.find(function (spec) { return normalizeName(spec.name) === name; });
+    if (exact) return exact;
+    return list.find(function (spec) {
+      const candidate = normalizeName(spec.name);
+      return candidate && (candidate.includes(name) || name.includes(candidate));
+    }) || null;
+  }
+
+  function toEngineShoe(apiShoe, catalog) {
+    const spec = findSpec(apiShoe.nickname, catalog) || {};
+    const mileage = apiShoe.display_km != null
+      ? apiShoe.display_km
+      : (apiShoe.computed_km || 0);
+
+    return {
+      id: apiShoe.id,
+      name: apiShoe.nickname,
+      nickname: apiShoe.nickname,
+      brand: spec.brand || '',
+      category: spec.category || 'C',
+      surface: spec.surface || 'road',
+      mileage: mileage,
+      lifeKm: apiShoe.life_km || spec.lifeKm || 650,
+      effectiveLifeKm: spec.effectiveLifeKm || null,
+      paceSweet: spec.paceSweet || DEFAULT_SWEET,
+      paceUsable: spec.paceUsable || DEFAULT_USABLE,
+      maxDistanceKm: spec.maxDistanceKm || 42,
+      minCadence: spec.minCadence || null,
+      traits: spec.traits || DEFAULT_TRAITS,
+      notFor: spec.notFor || [],
+      rating: apiShoe.rating || spec.rating || 3,
+      retired: apiShoe.status === 'retired',
+      display_km: apiShoe.display_km,
+      computed_km: apiShoe.computed_km,
+      provider_km: apiShoe.provider_km,
+      mileage_delta_km: apiShoe.mileage_delta_km,
+      mileage_conflict: apiShoe.mileage_conflict,
+      remaining_km: apiShoe.remaining_km,
+      life_km: apiShoe.life_km,
+      status: apiShoe.status,
+    };
+  }
+
+  function toEngineShoes(apiShoes, catalog) {
+    return (apiShoes || []).map(function (shoe) {
+      return toEngineShoe(shoe, catalog);
+    });
+  }
+
+  return {
+    toEngineShoe: toEngineShoe,
+    toEngineShoes: toEngineShoes,
+  };
+});

@@ -74,11 +74,36 @@
       const conflict = shoe.mileage_conflict
         ? '<span class="tag tag--warn">里程不一致</span>'
         : '';
+      const conflictDetail = shoe.mileage_conflict
+        ? '<div class="shoe__conflict">Garmin 记 ' + esc(shoe.provider_km) +
+          ' km，已归属活动算 ' + esc(shoe.computed_km) +
+          ' km（差 ' + esc(shoe.mileage_delta_km) + ' km）。M0 以 Garmin 为准；可在下面改寿命。</div>'
+        : '';
+      const retired = shoe.status === 'retired';
+      const edit =
+        '<details class="shoe__edit">' +
+          '<summary>改鞋</summary>' +
+          '<label class="shoe__field">寿命 km ' +
+            '<input class="js-life" type="number" min="1" step="10" value="' +
+              esc(shoe.life_km == null ? '' : shoe.life_km) + '">' +
+          '</label>' +
+          '<div class="shoe__actions">' +
+            '<button type="button" class="btn btn--small js-save-shoe">保存</button>' +
+            '<button type="button" class="btn btn--small btn--ghost js-retire-shoe">' +
+              (retired ? '启用' : '退役') +
+            '</button>' +
+          '</div>' +
+        '</details>';
+
       return (
-        '<li class="shoe">' +
-          '<div class="shoe__name">' + esc(shoe.nickname) + conflict + '</div>' +
+        '<li class="shoe" data-shoe="' + esc(shoe.id) + '" data-status="' + esc(shoe.status) + '">' +
+          '<div class="shoe__name">' + esc(shoe.nickname) + conflict +
+            (retired ? '<span class="tag">已退役</span>' : '') +
+          '</div>' +
           '<div class="shoe__meta">已用 ' + esc(shoe.display_km == null ? '-' : shoe.display_km) +
             ' km · 剩余 ' + esc(shoe.remaining_km == null ? '-' : shoe.remaining_km) + ' km</div>' +
+          conflictDetail +
+          edit +
         '</li>'
       );
     }).join('');

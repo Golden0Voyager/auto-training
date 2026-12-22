@@ -41,6 +41,26 @@ test('shoes render without undefined', () => {
   assert.ok(!html.includes('undefined'));
 });
 
+test('shoe conflict shows provider, computed and delta plus edit controls', () => {
+  const html = V.renderShoes([{
+    id: 'shoe_1',
+    nickname: '飞影 PB 4.0',
+    status: 'active',
+    display_km: 178.6,
+    computed_km: 10,
+    provider_km: 178.6,
+    mileage_delta_km: -168.6,
+    mileage_conflict: true,
+    life_km: 650,
+    remaining_km: 471.4,
+  }]);
+  assert.ok(html.includes('178.6'));
+  assert.ok(html.includes('10'));
+  assert.ok(html.includes('差 -168.6'));
+  assert.ok(html.includes('js-save-shoe'));
+  assert.ok(html.includes('js-retire-shoe'));
+});
+
 test('recommendation renders primary pick and reasons', () => {
   const html = V.renderRecommendation({
     picks: [{ shoe: { nickname: '赤兔 7' }, score: 82, reasons: ['配速甜区完全覆盖'] }],

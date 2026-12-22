@@ -5,7 +5,7 @@ import sqlite3
 from datetime import datetime, timezone
 
 from .activities import normalize_garmin_activity, upsert_activities
-from .garmin_source import GarminSource, SyncAuthError
+from .garmin_source import GarminSource, SyncAuthError, normalize_gear_id
 
 
 def _now() -> str:
@@ -20,8 +20,8 @@ def _merge_activity_gear(record, gear_rows: list[dict]) -> None:
         external_id = item.get("uuid") or item.get("gearId")
         if not external_id:
             continue
-        external_id = str(external_id)
-        if external_id in seen:
+        external_id = normalize_gear_id(external_id)
+        if not external_id or external_id in seen:
             continue
         record.gear_external_ids.append((external_id, bool(item.get("primary", False))))
         seen.add(external_id)
@@ -42,19 +42,30 @@ def sync_garmin(
         activity_id = summary.get("activityId")
         detail = None
         gear_rows: list[dict] = []
+        detail_ok = False
+        gear_ok = False
 
         if activity_id is not None:
             try:
                 detail = source.fetch_activity_detail(str(activity_id))
+                detail_ok = True
             except Exception as exc:
                 errors.append(f"{activity_id}: detail {exc}")
             try:
                 gear_rows = source.fetch_activity_gear(str(activity_id)) or []
+                gear_ok = True
             except Exception as exc:
                 errors.append(f"{activity_id}: gear {exc}")
 
-        record = normalize_garmin_activity(summary, detail)
+        try:
+            record = normalize_garmin_activity(summary, detail)
+        except ValueError as exc:
+            errors.append(f"{activity_id}: malformed activity ({exc})")
+            continue
+
+        record.splits_fetched = detail_ok and detail is not None and detail.get("splits") is not None
         _merge_activity_gear(record, gear_rows)
+        record.gear_fetched = gear_ok or record.gear_fetched
         records.append(record)
 
     upsert_activities(conn, user_id, records)
@@ -63,7 +74,7 @@ def sync_garmin(
     now = _now()
     with conn:
         for item in gear_items:
-            external_id = item.get("uuid")
+            external_id = normalize_gear_id(item.get("uuid"))
             if not external_id:
                 continue
             conn.execute(

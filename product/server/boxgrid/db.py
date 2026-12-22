@@ -18,6 +18,7 @@ def connect(path: Path) -> sqlite3.Connection:
 
 def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
+    _ensure_columns(conn)
     now = datetime.now(timezone.utc).isoformat()
     conn.execute(
         "INSERT OR IGNORE INTO users (id, email, created_at) VALUES (?, ?, ?)",
@@ -28,3 +29,16 @@ def init_db(conn: sqlite3.Connection) -> None:
         ("conn_local_garmin", "u_local", "garmin", "active"),
     )
     conn.commit()
+
+
+def _ensure_columns(conn: sqlite3.Connection) -> None:
+    """M0 has no migration framework; add columns that older local DBs miss."""
+    columns = {row["name"] for row in conn.execute("PRAGMA table_info(user_shoes)")}
+    additions = {
+        "nickname_manual": "nickname_manual INTEGER NOT NULL DEFAULT 0",
+        "life_km_manual": "life_km_manual INTEGER NOT NULL DEFAULT 0",
+        "status_manual": "status_manual INTEGER NOT NULL DEFAULT 0",
+    }
+    for name, ddl in additions.items():
+        if name not in columns:
+            conn.execute(f"ALTER TABLE user_shoes ADD COLUMN {ddl}")

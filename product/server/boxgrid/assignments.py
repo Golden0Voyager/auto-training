@@ -4,6 +4,7 @@ import sqlite3
 from datetime import datetime, timezone
 from typing import Any
 
+from .garmin_source import normalize_gear_id
 from .shoes import recompute_mileage
 
 
@@ -22,6 +23,16 @@ def assign_from_garmin_gear(conn: sqlite3.Connection, user_id: str) -> int:
         (user_id,),
     ).fetchall()
 
+    shoe_rows = conn.execute(
+        "SELECT us.id, gi.external_id "
+        "FROM user_shoes us JOIN gear_items gi ON gi.id = us.gear_id "
+        "WHERE us.user_id = ?",
+        (user_id,),
+    ).fetchall()
+    shoes_by_gear = {
+        normalize_gear_id(row["external_id"]): row["id"] for row in shoe_rows
+    }
+
     assigned = 0
     seen_activities: set[int] = set()
     now = _now()
@@ -30,17 +41,14 @@ def assign_from_garmin_gear(conn: sqlite3.Connection, user_id: str) -> int:
             activity_id = row["activity_id"]
             if activity_id in seen_activities:
                 continue
-            shoe = conn.execute(
-                "SELECT id FROM user_shoes WHERE user_id = ? AND gear_id = ?",
-                (user_id, f"garmin:{row['gear_external_id']}"),
-            ).fetchone()
-            if shoe is None:
+            shoe_id = shoes_by_gear.get(normalize_gear_id(row["gear_external_id"]))
+            if shoe_id is None:
                 continue
             conn.execute(
                 "INSERT INTO shoe_assignments "
                 "(activity_id, user_shoe_id, method, confidence, created_at, updated_at) "
                 "VALUES (?, ?, 'garmin_gear', 1.0, ?, ?)",
-                (activity_id, shoe["id"], now, now),
+                (activity_id, shoe_id, now, now),
             )
             seen_activities.add(activity_id)
             assigned += 1

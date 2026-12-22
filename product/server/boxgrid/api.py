@@ -8,7 +8,7 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
-from . import assignments, config
+from . import assignments, config, db
 from . import shoes as shoes_service
 from .activities import list_activities
 from .garmin_source import GarminSource, SyncAuthError, load_garmin_client
@@ -42,13 +42,22 @@ class ShoePatch(BaseModel):
 
 
 def get_conn(request: Request):
-    return request.app.state.db
+    settings = request.app.state.settings
+    conn = db.connect(settings.db_path)
+    try:
+        yield conn
+    finally:
+        conn.close()
 
 
 def get_source(request: Request) -> GarminSource:
     settings = request.app.state.settings
     is_cn = os.environ.get("GARMIN_IS_CN", "").lower() in ("1", "true", "yes")
-    return GarminSource(load_garmin_client(settings.garmin_token_dir, is_cn))
+    try:
+        client = load_garmin_client(settings.garmin_token_dir, is_cn)
+    except SyncAuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    return GarminSource(client)
 
 
 def load_profile() -> dict[str, Any]:

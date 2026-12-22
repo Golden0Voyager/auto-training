@@ -86,6 +86,9 @@ CREATE TABLE IF NOT EXISTS user_shoes (
   status TEXT NOT NULL DEFAULT 'active',
   rating INTEGER NOT NULL DEFAULT 3,
   notes TEXT,
+  nickname_manual INTEGER NOT NULL DEFAULT 0,
+  life_km_manual INTEGER NOT NULL DEFAULT 0,
+  status_manual INTEGER NOT NULL DEFAULT 0,
   created_at TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );

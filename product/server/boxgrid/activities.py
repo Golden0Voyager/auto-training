@@ -29,6 +29,8 @@ class ActivityRecord:
     raw_hash: str
     splits: list[dict[str, Any]] = field(default_factory=list)
     gear_external_ids: list[tuple[str, bool]] = field(default_factory=list)
+    splits_fetched: bool = False
+    gear_fetched: bool = False
     source: str = "garmin"
 
 
@@ -140,9 +142,13 @@ def normalize_garmin_activity(summary: dict, detail: dict | None = None) -> Acti
     if external_id is None:
         raise ValueError("Garmin activity is missing activityId")
 
+    started_at = _normalize_time(summary.get("startTimeLocal") or summary.get("startTime"))
+    if not started_at:
+        raise ValueError(f"Garmin activity {external_id} is missing startTimeLocal")
+
     return ActivityRecord(
         external_id=str(external_id),
-        started_at=_normalize_time(summary.get("startTimeLocal") or summary.get("startTime")),
+        started_at=started_at,
         sport=_sport_from(activity_type),
         name=summary.get("activityName"),
         distance_m=distance,
@@ -159,6 +165,8 @@ def normalize_garmin_activity(summary: dict, detail: dict | None = None) -> Acti
         raw_hash=_hash(summary),
         splits=_parse_splits(detail),
         gear_external_ids=_parse_gear(detail),
+        splits_fetched=detail is not None and detail.get("splits") is not None,
+        gear_fetched=detail is not None and detail.get("gear") is not None,
     )
 
 
@@ -223,21 +231,23 @@ def upsert_activities(
                 )
                 activity_id = cursor.lastrowid
 
-            conn.execute("DELETE FROM activity_splits WHERE activity_id = ?", (activity_id,))
-            for split in record.splits:
-                conn.execute(
-                    "INSERT INTO activity_splits (activity_id, idx, distance_m, pace_s_per_km, avg_hr) "
-                    "VALUES (?, ?, ?, ?, ?)",
-                    (activity_id, split["index"], split["distance_m"], split["pace_s_per_km"], split["avg_hr"]),
-                )
+            if record.splits_fetched:
+                conn.execute("DELETE FROM activity_splits WHERE activity_id = ?", (activity_id,))
+                for split in record.splits:
+                    conn.execute(
+                        "INSERT INTO activity_splits (activity_id, idx, distance_m, pace_s_per_km, avg_hr) "
+                        "VALUES (?, ?, ?, ?, ?)",
+                        (activity_id, split["index"], split["distance_m"], split["pace_s_per_km"], split["avg_hr"]),
+                    )
 
-            conn.execute("DELETE FROM activity_gear WHERE activity_id = ?", (activity_id,))
-            for gear_external_id, is_primary in record.gear_external_ids:
-                conn.execute(
-                    "INSERT OR IGNORE INTO activity_gear (activity_id, gear_external_id, is_primary) "
-                    "VALUES (?, ?, ?)",
-                    (activity_id, gear_external_id, 1 if is_primary else 0),
-                )
+            if record.gear_fetched:
+                conn.execute("DELETE FROM activity_gear WHERE activity_id = ?", (activity_id,))
+                for gear_external_id, is_primary in record.gear_external_ids:
+                    conn.execute(
+                        "INSERT OR IGNORE INTO activity_gear (activity_id, gear_external_id, is_primary) "
+                        "VALUES (?, ?, ?)",
+                        (activity_id, gear_external_id, 1 if is_primary else 0),
+                    )
 
     return {"inserted": inserted, "updated": updated}
 

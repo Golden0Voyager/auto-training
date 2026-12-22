@@ -30,5 +30,12 @@
         body: JSON.stringify({ shoe_id: shoeId }),
       });
     },
+    patchShoe: function (shoeId, fields) {
+      return request('/api/shoes/' + encodeURIComponent(shoeId), {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fields),
+      });
+    },
   };
 })(self);

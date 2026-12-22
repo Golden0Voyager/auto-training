@@ -16,4 +16,17 @@ class FakeGarminSource:
         return [{"uuid": "shoe-uuid-1", "name": "飞影 PB 4.0", "gearType": "Shoes", "primary": True}]
 
     def fetch_gear(self):
-        return json.loads((FIX / "garmin_gear.json").read_text())
+        raw = json.loads((FIX / "garmin_gear.json").read_text())
+        return [
+            {
+                "uuid": item["uuid"],
+                "name": item["customMakeModel"],
+                "type": item["gearTypeName"],
+                "distance_km": round(item["totalDistance"] / 1000, 1),
+                "max_distance_km": round(item["maximumMeters"] / 1000, 1),
+                "retired": item["retired"],
+                "default": item["defaultGear"],
+                "raw": item,
+            }
+            for item in raw
+        ]
