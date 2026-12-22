@@ -4,6 +4,7 @@
   const API = window.BoxGridAPI;
   const View = window.BoxGridView;
   const Matrix = window.BoxGridMatrix;
+  const Adapter = window.BoxGridShoeAdapter;
 
   const state = {
     data: null,
@@ -24,7 +25,11 @@
   function render() {
     if (!state.data) return;
 
-    state.matrix = Matrix.buildMatrix(state.data.shoes, state.data.profile);
+    state.engineShoes = Adapter.toEngineShoes(
+      state.data.shoes,
+      window.Seed ? window.Seed.shoes : []
+    );
+    state.matrix = Matrix.buildMatrix(state.engineShoes, state.data.profile);
     el('matrix').innerHTML = View.renderMatrix(state.matrix);
     el('shoes').innerHTML = View.renderShoes(state.data.shoes);
     el('unassigned').innerHTML = View.renderUnassigned(state.data.unassigned, state.data.shoes);
@@ -39,7 +44,7 @@
   function renderRecommendation() {
     if (!state.data) return;
     try {
-      const result = Matrix.recommendForSession(state.role, state.data.shoes, state.data.profile);
+      const result = Matrix.recommendForSession(state.role, state.engineShoes, state.data.profile);
       el('recommendation').innerHTML = View.renderRecommendation(result);
     } catch (error) {
       el('recommendation').innerHTML = '<p class="muted">这个训练类型暂时算不出来。</p>';
@@ -83,6 +88,16 @@
     }
   }
 
+  async function patchShoe(shoeId, fields) {
+    setStatus('正在保存鞋…');
+    try {
+      await API.patchShoe(shoeId, fields);
+      await load();
+    } catch (error) {
+      setStatus(error.message, 'error');
+    }
+  }
+
   el('sync').addEventListener('click', syncGarmin);
 
   el('role-tabs').addEventListener('click', function (event) {
@@ -102,6 +117,27 @@
     const select = item && item.querySelector('.unassigned__select');
     if (!item || !select || !select.value) return;
     assign(item.dataset.activity, select.value);
+  });
+
+  el('shoes').addEventListener('click', function (event) {
+    const item = event.target.closest('[data-shoe]');
+    if (!item) return;
+
+    if (event.target.closest('.js-save-shoe')) {
+      const input = item.querySelector('.js-life');
+      const value = Number(input && input.value);
+      if (!Number.isFinite(value) || value <= 0) {
+        setStatus('寿命要填一个正数。', 'error');
+        return;
+      }
+      patchShoe(item.dataset.shoe, { life_km: value });
+      return;
+    }
+
+    if (event.target.closest('.js-retire-shoe')) {
+      const next = item.dataset.status === 'retired' ? 'active' : 'retired';
+      patchShoe(item.dataset.shoe, { status: next });
+    }
   });
 
   load();

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from pathlib import Path
 from typing import Any
 
@@ -13,6 +14,11 @@ from garminconnect import (
 
 class SyncAuthError(RuntimeError):
     """Garmin session is missing or expired; the user needs to log in again."""
+
+
+def normalize_gear_id(value: Any) -> str:
+    """Garmin gear IDs appear with and without dashes across endpoints."""
+    return re.sub(r"[^0-9a-zA-Z]", "", str(value or "")).lower()
 
 
 def load_garmin_client(token_dir: Path, is_cn: bool) -> Garmin:
@@ -54,7 +60,7 @@ class GarminSource:
         try:
             splits = self.client.get_activity_splits(str(activity_id))
         except Exception:
-            splits = []
+            splits = None
         return {"summary": summary, "splits": splits}
 
     def fetch_activity_gear(self, activity_id: str) -> list[dict]:

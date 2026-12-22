@@ -27,6 +27,13 @@ def create_app() -> FastAPI:
             media_type="application/javascript",
         )
 
+    @app.get("/js/seed.js")
+    def seed_js() -> FileResponse:
+        return FileResponse(
+            config.REPO_ROOT / "assets" / "seed.js",
+            media_type="application/javascript",
+        )
+
     web_dir = config.PRODUCT_ROOT / "web"
     if web_dir.exists():
         app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")

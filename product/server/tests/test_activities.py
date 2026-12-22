@@ -1,5 +1,8 @@
 import json
 import pathlib
+from dataclasses import replace
+
+import pytest
 
 from boxgrid.activities import normalize_garmin_activity, upsert_activities
 
@@ -32,6 +35,29 @@ def test_start_time_is_not_shifted_across_month_boundary():
         "duration": 300,
     })
     assert rec.started_at == "2026-12-31T23:59:59"
+
+
+def test_missing_start_time_is_rejected():
+    with pytest.raises(ValueError):
+        normalize_garmin_activity({"activityId": 999, "distance": 1000})
+
+
+def test_upsert_preserves_splits_and_gear_when_fetch_failed(conn):
+    summary = json.loads((FIX / "garmin_activities.json").read_text())[0]
+    detail = json.loads((FIX / "garmin_activity_detail.json").read_text())
+    rec = normalize_garmin_activity(summary, detail)
+    upsert_activities(conn, "u_local", [rec])
+
+    splits_before = conn.execute("SELECT COUNT(*) FROM activity_splits").fetchone()[0]
+    gear_before = conn.execute("SELECT COUNT(*) FROM activity_gear").fetchone()[0]
+    assert splits_before > 0
+    assert gear_before > 0
+
+    failed = replace(rec, splits_fetched=False, gear_fetched=False, splits=[], gear_external_ids=[])
+    upsert_activities(conn, "u_local", [failed])
+
+    assert conn.execute("SELECT COUNT(*) FROM activity_splits").fetchone()[0] == splits_before
+    assert conn.execute("SELECT COUNT(*) FROM activity_gear").fetchone()[0] == gear_before
 
 
 def test_upsert_is_idempotent(conn):

@@ -6,6 +6,7 @@ from typing import Any
 
 
 DEFAULT_LIFE_KM = 650.0
+NON_RUNNING_KEYWORDS = ("羽毛球", "登山", "徒步", "训练鞋", "篮球", "足球", "网球", "靴")
 UPDATABLE_FIELDS = {
     "nickname",
     "purchase_date",
@@ -33,6 +34,9 @@ def import_gear(conn: sqlite3.Connection, user_id: str) -> int:
     with conn:
         for row in rows:
             external_id = row["external_id"]
+            name = row["name"] or ""
+            if any(keyword in name for keyword in NON_RUNNING_KEYWORDS):
+                continue
             shoe_id = f"shoe_{external_id}"
             life_km = row["max_distance_km"] or DEFAULT_LIFE_KM
             status = "retired" if row["retired"] else "active"
@@ -42,12 +46,16 @@ def import_gear(conn: sqlite3.Connection, user_id: str) -> int:
 
             if existing:
                 conn.execute(
-                    "UPDATE user_shoes SET gear_id = ?, nickname = ?, provider_km = ?, "
-                    "life_km = ?, status = ?, updated_at = ? WHERE id = ?",
+                    "UPDATE user_shoes SET "
+                    "gear_id = ?, provider_km = ?, "
+                    "nickname = CASE WHEN nickname_manual THEN nickname ELSE ? END, "
+                    "life_km = CASE WHEN life_km_manual THEN life_km ELSE ? END, "
+                    "status = CASE WHEN status_manual THEN status ELSE ? END, "
+                    "updated_at = ? WHERE id = ?",
                     (
                         row["id"],
-                        row["name"],
                         row["distance_km"],
+                        row["name"],
                         life_km,
                         status,
                         now,
@@ -73,6 +81,13 @@ def import_gear(conn: sqlite3.Connection, user_id: str) -> int:
                     ),
                 )
             count += 1
+
+        for keyword in NON_RUNNING_KEYWORDS:
+            conn.execute(
+                "UPDATE user_shoes SET status = 'retired', updated_at = ? "
+                "WHERE user_id = ? AND status != 'retired' AND nickname LIKE ?",
+                (now, user_id, f"%{keyword}%"),
+            )
     return count
 
 
@@ -99,7 +114,7 @@ def recompute_mileage(conn: sqlite3.Connection, user_id: str) -> None:
 def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
     shoe = dict(row)
     provider_km = shoe.get("provider_km")
-    computed_km = shoe.get("computed_km") or 0.0
+    computed_km = round(shoe.get("computed_km") or 0.0, 1)
     life_km = shoe.get("life_km") or DEFAULT_LIFE_KM
     display_km = provider_km if provider_km is not None else computed_km
     delta = (computed_km - provider_km) if provider_km is not None else None
@@ -128,6 +143,15 @@ def update_shoe(
     updates = {key: value for key, value in fields.items() if key in UPDATABLE_FIELDS}
     if updates:
         assignments = ", ".join(f"{key} = ?" for key in updates)
+        manual_flags = []
+        if "nickname" in updates:
+            manual_flags.append("nickname_manual = 1")
+        if "life_km" in updates:
+            manual_flags.append("life_km_manual = 1")
+        if "status" in updates:
+            manual_flags.append("status_manual = 1")
+        if manual_flags:
+            assignments += ", " + ", ".join(manual_flags)
         conn.execute(
             f"UPDATE user_shoes SET {assignments}, updated_at = ? WHERE id = ? AND user_id = ?",
             (*updates.values(), _now(), shoe_id, user_id),
