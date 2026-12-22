@@ -49,6 +49,13 @@ test('adapter matches a shortened Garmin name against the catalog', () => {
   assert.equal(shoe.paceSweet.slow, 360);
 });
 
+test('adapter matches brand-prefixed and version-punctuated Garmin names', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({ nickname: 'Li-Ning 赤兔 v7.0', life_km: 1000 }), catalog);
+  assert.equal(shoe.category, 'C');
+  assert.equal(shoe.maxDistanceKm, 30);
+  assert.equal(shoe.lifeKm, 800);
+});
+
 test('adapter falls back to conservative defaults for unknown shoes', () => {
   const shoe = Adapter.toEngineShoe(apiShoe({ nickname: '未知品牌 1 代' }), catalog);
   assert.equal(shoe.category, 'C');

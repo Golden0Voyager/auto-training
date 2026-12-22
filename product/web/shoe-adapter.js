@@ -10,8 +10,21 @@
   const DEFAULT_SWEET = { fast: 300, slow: 360 };
   const DEFAULT_USABLE = { fast: 290, slow: 380 };
 
+  const BRAND_WORDS = [
+    '李宁', 'li-ning', 'lining', 'qiaodan', '乔丹', 'qiandan', 'anta', '安踏',
+    'do-win', '多威', 'xtep', '特步', 'nike', 'puma', 'asics', '亚瑟士',
+    '361°', '361º', '361', 'jordan', 'adidas', 'hoka', 'saucony', 'brooks',
+  ];
+
   function normalizeName(value) {
-    return String(value == null ? '' : value).replace(/\s+/g, '').toLowerCase();
+    let text = String(value == null ? '' : value).toLowerCase();
+    BRAND_WORDS.forEach(function (brand) {
+      text = text.split(brand).join('');
+    });
+    return text
+      .replace(/v(?=\d)/g, '')
+      .replace(/\.0/g, '')
+      .replace(/[^0-9a-z\u4e00-\u9fa5]/g, '');
   }
 
   function findSpec(nickname, catalog) {
