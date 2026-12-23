@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import re
+import tempfile
 from pathlib import Path
 from typing import Any
 
@@ -39,6 +40,25 @@ def load_garmin_client(token_dir: Path, is_cn: bool) -> Garmin:
         raise SyncAuthError("Garmin rate-limited the request. Try again later.") from exc
     except GarminConnectConnectionError as exc:
         raise SyncAuthError(f"Garmin connection error: {exc}") from exc
+    return client
+
+
+def load_garmin_client_from_token(token_json: str, is_cn: bool) -> Garmin:
+    with tempfile.TemporaryDirectory() as tmp:
+        token_file = Path(tmp) / "garmin_tokens.json"
+        token_file.write_text(token_json, encoding="utf-8")
+        client = Garmin(is_cn=is_cn)
+        try:
+            client.login(tmp)
+        except GarminConnectAuthenticationError as exc:
+            raise SyncAuthError(
+                f"Garmin token expired or authentication failed ({exc}). "
+                "请重新粘贴 garmin_tokens.json 内容。"
+            ) from exc
+        except GarminConnectTooManyRequestsError as exc:
+            raise SyncAuthError("Garmin rate-limited the request. Try again later.") from exc
+        except GarminConnectConnectionError as exc:
+            raise SyncAuthError(f"Garmin connection error: {exc}") from exc
     return client
 
 

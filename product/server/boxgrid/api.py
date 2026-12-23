@@ -8,12 +8,14 @@ from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
+from cryptography.fernet import InvalidToken
 
 from . import assignments, auth
 from . import shoes as shoes_service
 from .activities import list_activities
 from .deps import current_user, get_conn
-from .garmin_source import GarminSource, SyncAuthError, load_garmin_client
+from .garmin_source import GarminSource, SyncAuthError, load_garmin_client_from_token
+from .security import decrypt_secret, encrypt_secret
 from .sync import sync_garmin
 
 
@@ -53,11 +55,31 @@ class ProfileBody(BaseModel):
     profile: dict[str, Any]
 
 
-def get_source(request: Request) -> GarminSource:
-    settings = request.app.state.settings
+class GarminTokenBody(BaseModel):
+    token: str
+
+
+def get_source(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> GarminSource:
+    row = conn.execute(
+        "SELECT encrypted_token, status FROM connections "
+        "WHERE user_id = ? AND provider = 'garmin'",
+        (user["id"],),
+    ).fetchone()
+    if not row or not row["encrypted_token"] or row["status"] != "active":
+        raise HTTPException(status_code=400, detail="先连接 Garmin")
+
+    try:
+        token_json = decrypt_secret(row["encrypted_token"])
+    except InvalidToken as exc:
+        raise HTTPException(
+            status_code=400, detail="Garmin 连接已失效，请重新粘贴 token"
+        ) from exc
+
     is_cn = os.environ.get("GARMIN_IS_CN", "").lower() in ("1", "true", "yes")
     try:
-        client = load_garmin_client(settings.garmin_token_dir, is_cn)
+        client = load_garmin_client_from_token(token_json, is_cn)
     except SyncAuthError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
     return GarminSource(client)
@@ -105,6 +127,58 @@ def auth_logout(request: Request, conn=Depends(get_conn)) -> JSONResponse:
 @router.get("/me")
 def me(user: dict = Depends(current_user)) -> dict:
     return {"user": user}
+
+
+@router.get("/connections")
+def list_connections(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    rows = conn.execute(
+        "SELECT provider, status, last_sync_at FROM connections WHERE user_id = ? ORDER BY provider",
+        (user["id"],),
+    ).fetchall()
+    return {
+        "connections": [
+            {
+                "provider": row["provider"],
+                "status": row["status"],
+                "last_sync_at": row["last_sync_at"],
+            }
+            for row in rows
+        ]
+    }
+
+
+@router.post("/connections/garmin/token")
+def save_garmin_token(
+    body: GarminTokenBody,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    if not body.token.strip():
+        raise HTTPException(status_code=400, detail="token 不能为空")
+    conn.execute(
+        "INSERT INTO connections (id, user_id, provider, status, encrypted_token) "
+        "VALUES (?, ?, 'garmin', 'active', ?) "
+        "ON CONFLICT(user_id, provider) DO UPDATE SET "
+        "encrypted_token = excluded.encrypted_token, status = 'active'",
+        (f"conn_{user['id']}_garmin", user["id"], encrypt_secret(body.token)),
+    )
+    conn.commit()
+    return {"provider": "garmin", "status": "active"}
+
+
+@router.delete("/connections/garmin")
+def delete_garmin_connection(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    conn.execute(
+        "UPDATE connections SET encrypted_token = NULL, status = 'disconnected' "
+        "WHERE user_id = ? AND provider = 'garmin'",
+        (user["id"],),
+    )
+    conn.commit()
+    return {"provider": "garmin", "status": "disconnected"}
 
 
 @router.get("/profile")

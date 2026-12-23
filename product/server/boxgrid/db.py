@@ -43,6 +43,9 @@ def _ensure_columns(conn: sqlite3.Connection) -> None:
             "life_km_manual": "life_km_manual INTEGER NOT NULL DEFAULT 0",
             "status_manual": "status_manual INTEGER NOT NULL DEFAULT 0",
         },
+        "connections": {
+            "encrypted_token": "encrypted_token TEXT",
+        },
     }
     for table, columns in additions.items():
         existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}

@@ -14,6 +14,7 @@ CREATE TABLE IF NOT EXISTS connections (
   provider TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'active',
   token_dir TEXT,
+  encrypted_token TEXT,
   last_sync_at TEXT,
   UNIQUE(user_id, provider)
 );
