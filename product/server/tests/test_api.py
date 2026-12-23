@@ -26,10 +26,14 @@ def test_sync_endpoint_uses_fake_source(client):
 def test_sync_auth_error_returns_401(client, monkeypatch):
     import boxgrid.api as api
 
+    assert client.post(
+        "/api/connections/garmin/token", json={"token": "{}"}
+    ).status_code == 200
+
     def boom(*args, **kwargs):
         raise api.SyncAuthError("token expired")
 
-    monkeypatch.setattr(api, "load_garmin_client", boom)
+    monkeypatch.setattr(api, "load_garmin_client_from_token", boom)
     r = client.post("/api/sync/garmin")
     assert r.status_code == 401
     assert "token expired" in r.json()["detail"]
