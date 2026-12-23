@@ -2,16 +2,17 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
-from . import assignments, auth, config, db
+from . import assignments, auth
 from . import shoes as shoes_service
 from .activities import list_activities
+from .deps import current_user, get_conn
 from .garmin_source import GarminSource, SyncAuthError, load_garmin_client
 from .sync import sync_garmin
 
@@ -48,13 +49,8 @@ class ShoePatch(BaseModel):
     nickname: str | None = None
 
 
-def get_conn(request: Request):
-    settings = request.app.state.settings
-    conn = db.connect(settings.db_path)
-    try:
-        yield conn
-    finally:
-        conn.close()
+class ProfileBody(BaseModel):
+    profile: dict[str, Any]
 
 
 def get_source(request: Request) -> GarminSource:
@@ -67,10 +63,12 @@ def get_source(request: Request) -> GarminSource:
     return GarminSource(client)
 
 
-def load_profile() -> dict[str, Any]:
-    path = config.PRODUCT_ROOT / "config" / "profile.json"
-    if path.exists():
-        return json.loads(path.read_text(encoding="utf-8"))
+def load_profile(conn, user_id: str) -> dict[str, Any]:
+    row = conn.execute(
+        "SELECT profile_json FROM user_profiles WHERE user_id = ?", (user_id,)
+    ).fetchone()
+    if row:
+        return json.loads(row["profile_json"])
     return dict(DEFAULT_PROFILE)
 
 
@@ -105,11 +103,31 @@ def auth_logout(request: Request, conn=Depends(get_conn)) -> JSONResponse:
 
 
 @router.get("/me")
-def me(request: Request, conn=Depends(get_conn)) -> dict:
-    user = auth.session_user(conn, request.cookies.get(auth.SESSION_COOKIE))
-    if not user:
-        raise HTTPException(status_code=401, detail="login required")
+def me(user: dict = Depends(current_user)) -> dict:
     return {"user": user}
+
+
+@router.get("/profile")
+def get_profile(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    return {"profile": load_profile(conn, user["id"])}
+
+
+@router.put("/profile")
+def put_profile(
+    body: ProfileBody,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    now = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        "INSERT INTO user_profiles (user_id, profile_json, updated_at) VALUES (?, ?, ?) "
+        "ON CONFLICT(user_id) DO UPDATE SET profile_json = excluded.profile_json, updated_at = excluded.updated_at",
+        (user["id"], json.dumps(body.profile, ensure_ascii=False), now),
+    )
+    conn.commit()
+    return {"profile": body.profile}
 
 
 @auth_router.get("/auth/verify")
@@ -126,10 +144,12 @@ def verify_magic_link_route(
 
 
 @router.get("/bootstrap")
-def bootstrap(request: Request, conn=Depends(get_conn)) -> dict:
-    user_id = request.app.state.settings.default_user_id
+def bootstrap(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    user_id = user["id"]
     return {
-        "profile": load_profile(),
+        "profile": load_profile(conn, user_id),
         "shoes": shoes_service.list_shoes(conn, user_id),
         "activities": list_activities(conn, user_id, limit=50),
         "unassigned": assignments.list_unassigned(conn, user_id),
@@ -139,11 +159,11 @@ def bootstrap(request: Request, conn=Depends(get_conn)) -> dict:
 
 @router.post("/sync/garmin")
 def sync_garmin_endpoint(
-    request: Request,
     source: GarminSource = Depends(get_source),
+    user: dict = Depends(current_user),
     conn=Depends(get_conn),
 ) -> dict:
-    user_id = request.app.state.settings.default_user_id
+    user_id = user["id"]
     until = date.today().isoformat()
     since = (date.today() - timedelta(days=90)).isoformat()
 
@@ -159,25 +179,31 @@ def sync_garmin_endpoint(
 
 
 @router.get("/activities")
-def get_activities(request: Request, limit: int = 50, conn=Depends(get_conn)) -> dict:
-    user_id = request.app.state.settings.default_user_id
-    return {"activities": list_activities(conn, user_id, limit=limit)}
+def get_activities(
+    limit: int = 50,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    return {"activities": list_activities(conn, user["id"], limit=limit)}
 
 
 @router.get("/shoes")
-def get_shoes(request: Request, conn=Depends(get_conn)) -> dict:
-    user_id = request.app.state.settings.default_user_id
-    return {"shoes": shoes_service.list_shoes(conn, user_id)}
+def get_shoes(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    return {"shoes": shoes_service.list_shoes(conn, user["id"])}
 
 
 @router.patch("/shoes/{shoe_id}")
 def patch_shoe(
-    shoe_id: str, body: ShoePatch, request: Request, conn=Depends(get_conn)
+    shoe_id: str,
+    body: ShoePatch,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
 ) -> dict:
-    user_id = request.app.state.settings.default_user_id
     try:
         shoe = shoes_service.update_shoe(
-            conn, user_id, shoe_id, body.model_dump(exclude_none=True)
+            conn, user["id"], shoe_id, body.model_dump(exclude_none=True)
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="shoe not found") from exc
@@ -186,9 +212,12 @@ def patch_shoe(
 
 @router.post("/activities/{activity_id}/assign")
 def assign_activity(
-    activity_id: int, body: AssignBody, request: Request, conn=Depends(get_conn)
+    activity_id: int,
+    body: AssignBody,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
 ) -> dict:
-    user_id = request.app.state.settings.default_user_id
+    user_id = user["id"]
     try:
         assignment = assignments.assign_manual(conn, user_id, activity_id, body.shoe_id)
     except KeyError as exc:

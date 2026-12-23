@@ -1,7 +1,7 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from boxgrid import db
+from boxgrid import auth, db
 from boxgrid.main import create_app
 
 
@@ -10,6 +10,14 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("BOXGRID_DB", str(tmp_path / "test.db"))
     app = create_app()
     with TestClient(app) as c:
+        conn = db.connect(app.state.settings.db_path)
+        conn.execute(
+            "INSERT OR IGNORE INTO users (id, email, created_at, email_verified_at) "
+            "VALUES ('u_local', 'local@example.com', '2026-12-22T00:00:00+00:00', '2026-12-22T00:00:00+00:00')"
+        )
+        raw = auth.create_session(conn, "u_local")
+        conn.close()
+        c.cookies.set(auth.SESSION_COOKIE, raw)
         yield c
 
 
