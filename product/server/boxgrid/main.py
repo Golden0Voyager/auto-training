@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import api, config, db
+from . import api, config, db, email
 
 
 def create_app() -> FastAPI:
@@ -13,7 +13,9 @@ def create_app() -> FastAPI:
     app = FastAPI(title="BoxGrid")
     app.state.db = conn
     app.state.settings = settings
+    app.state.email_sender = email.build_sender(settings)
     app.include_router(api.router)
+    app.include_router(api.auth_router)
 
     @app.get("/api/health")
     def health() -> dict:
