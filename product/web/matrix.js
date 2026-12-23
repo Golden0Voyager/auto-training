@@ -6,10 +6,10 @@
 
   const ROLE_DEFS = [
     { key: 'RACE', label: '比赛', type: 'RACE', distanceKm: 42.195, paceKey: 'M' },
-    { key: 'SPEED', label: '速度', type: 'I', distanceKm: 8, paceKey: 'I' },
+    { key: 'SPEED', label: '速度', type: 'T', distanceKm: 8, paceKey: 'T' },
     { key: 'LONG', label: '长距离', type: 'LONG', distanceKm: 24, paceKey: 'E' },
     { key: 'DAILY', label: '日常', type: 'E', distanceKm: 10, paceKey: 'E' },
-    { key: 'RECOVERY', label: '恢复', type: 'E', distanceKm: 6, paceKey: 'E' },
+    { key: 'RECOVERY', label: '恢复', type: 'R', distanceKm: 6, paceKey: 'E' },
   ];
 
   function defaultPaces() {

@@ -9,6 +9,8 @@ test('buildRoleSessions returns five roles', () => {
   const s = M.buildRoleSessions(profile);
   assert.deepEqual(Object.keys(s), ['RACE', 'SPEED', 'LONG', 'DAILY', 'RECOVERY']);
   assert.equal(s.RACE.distance, 42.195);
+  assert.equal(s.SPEED.type, 'T');
+  assert.equal(s.RECOVERY.type, 'R');
   assert.equal(s.RECOVERY.distance, 6);
 });
 
