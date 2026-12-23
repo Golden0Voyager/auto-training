@@ -6,9 +6,10 @@ from datetime import date, timedelta
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 
-from . import assignments, config, db
+from . import assignments, auth, config, db
 from . import shoes as shoes_service
 from .activities import list_activities
 from .garmin_source import GarminSource, SyncAuthError, load_garmin_client
@@ -16,6 +17,7 @@ from .sync import sync_garmin
 
 
 router = APIRouter(prefix="/api")
+auth_router = APIRouter()
 
 
 DEFAULT_PROFILE: dict[str, Any] = {
@@ -33,6 +35,11 @@ DEFAULT_PROFILE: dict[str, Any] = {
 
 class AssignBody(BaseModel):
     shoe_id: str
+
+
+class AuthRequest(BaseModel):
+    email: str
+    invite_code: str | None = None
 
 
 class ShoePatch(BaseModel):
@@ -73,6 +80,49 @@ def _last_sync(conn, user_id: str) -> str | None:
         (user_id,),
     ).fetchone()
     return row["last_sync_at"] if row else None
+
+
+@router.post("/auth/request", status_code=202)
+def auth_request(
+    body: AuthRequest, request: Request, conn=Depends(get_conn)
+) -> dict:
+    auth.request_magic_link(
+        conn,
+        body.email,
+        body.invite_code,
+        request.app.state.email_sender,
+        request.app.state.settings.base_url,
+    )
+    return {"status": "sent"}
+
+
+@router.post("/auth/logout")
+def auth_logout(request: Request, conn=Depends(get_conn)) -> JSONResponse:
+    auth.logout(conn, request.cookies.get(auth.SESSION_COOKIE))
+    response = JSONResponse({"status": "ok"})
+    auth.clear_session_cookie(response)
+    return response
+
+
+@router.get("/me")
+def me(request: Request, conn=Depends(get_conn)) -> dict:
+    user = auth.session_user(conn, request.cookies.get(auth.SESSION_COOKIE))
+    if not user:
+        raise HTTPException(status_code=401, detail="login required")
+    return {"user": user}
+
+
+@auth_router.get("/auth/verify")
+def verify_magic_link_route(
+    token: str, request: Request, conn=Depends(get_conn)
+):
+    user_id = auth.verify_magic_link(conn, token)
+    if not user_id:
+        return RedirectResponse("/login?error=invalid", status_code=302)
+    raw = auth.create_session(conn, user_id)
+    response = RedirectResponse("/", status_code=302)
+    auth.set_session_cookie(response, raw, request.app.state.settings.base_url)
+    return response
 
 
 @router.get("/bootstrap")

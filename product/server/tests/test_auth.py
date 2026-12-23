@@ -1,0 +1,46 @@
+from boxgrid.auth import (
+    create_session,
+    logout,
+    request_magic_link,
+    session_user,
+    verify_magic_link,
+)
+from boxgrid.email import LogEmailSender
+from boxgrid.invites import create_invite
+
+
+def test_magic_link_creates_user_and_verifies_once(conn, tmp_path):
+    invite = create_invite(conn, "runner@example.com")
+    outbox = tmp_path / "outbox.log"
+    request_magic_link(
+        conn,
+        "runner@example.com",
+        invite["code"],
+        LogEmailSender(outbox),
+        "http://test",
+    )
+    text = outbox.read_text(encoding="utf-8")
+    raw = text.split("token=")[1].split()[0]
+    user_id = verify_magic_link(conn, raw)
+    assert user_id
+    assert verify_magic_link(conn, raw) is None
+    row = conn.execute("SELECT email_verified_at FROM users WHERE id = ?", (user_id,)).fetchone()
+    assert row["email_verified_at"]
+
+
+def test_session_roundtrip_and_logout(conn):
+    conn.execute(
+        "INSERT INTO users (id, email, created_at) VALUES ('u1', 'a@b.c', 'now')"
+    )
+    raw = create_session(conn, "u1")
+    assert session_user(conn, raw)["id"] == "u1"
+    logout(conn, raw)
+    assert session_user(conn, raw) is None
+
+
+def test_invalid_invite_still_returns_202(client):
+    r = client.post(
+        "/api/auth/request",
+        json={"email": "none@example.com", "invite_code": "bad"},
+    )
+    assert r.status_code == 202
