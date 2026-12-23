@@ -38,6 +38,10 @@ def create_app() -> FastAPI:
 
     web_dir = config.PRODUCT_ROOT / "web"
     if web_dir.exists():
+        @app.get("/login")
+        def login_page() -> FileResponse:
+            return FileResponse(web_dir / "login.html", media_type="text/html")
+
         app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
 
     return app

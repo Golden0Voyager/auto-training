@@ -171,3 +171,33 @@ button, select { font: inherit; }
   .matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .role:last-child { grid-column: span 2; }
 }
+
+.topbar__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.btn--ghost { background: transparent; color: var(--text); border-color: var(--line); }
+.btn--danger { background: transparent; color: var(--bad); border-color: var(--bad); }
+
+[hidden] { display: none !important; }
+.settings-panel { margin: 16px auto 0; max-width: 728px; }
+.settings { padding: 16px; display: grid; gap: 10px; }
+.settings__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.settings__head h2 { margin: 0; font-size: 18px; }
+.settings h3 { margin: 10px 0 0; font-size: 15px; }
+.settings p { margin: 0; }
+.settings__paces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.settings__row { display: flex; justify-content: space-between; gap: 8px; border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; color: var(--muted); }
+.settings__row strong { color: var(--text); font-weight: 600; }
+.settings textarea { width: 100%; resize: vertical; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.settings__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+.muted { color: var(--muted); }
+
+.login-page { min-height: 100vh; display: grid; place-items: center; padding: 24px; }
+.login { width: 100%; max-width: 380px; display: grid; gap: 16px; }
+.login__brand { text-align: center; }
+.login__brand .brand__tagline { width: auto; margin: 4px 0 0; }
+.login__card { background: var(--panel); border: 1px solid var(--line); border-radius: 16px; padding: 20px; display: grid; gap: 12px; }
+.login__card h1 { margin: 0; font-size: 22px; }
+.login__card form { display: grid; gap: 12px; }
+.field { display: grid; gap: 6px; font-size: 13px; color: var(--muted); }
+.field input { width: 100%; background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 10px; padding: 11px 12px; font: inherit; }
+.field input:focus, .settings textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
