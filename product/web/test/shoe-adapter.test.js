@@ -17,6 +17,40 @@ const catalog = [
     maxDistanceKm: 30,
     traits: { cushion: 4, stability: 4, propulsion: 2, responsiveness: 2, durability: 5, weight: 3 },
   },
+  {
+    id: 'c202v6', name: 'C202 6代', category: 'B', surface: 'road',
+    lifeKm: 650, paceSweet: { fast: 270, slow: 330 }, paceUsable: { fast: 240, slow: 360 },
+    maxDistanceKm: 42,
+    traits: { cushion: 4, stability: 5, propulsion: 3, responsiveness: 3, durability: 3, weight: 4 },
+  },
+  {
+    id: 'xk2000', name: '2000公里 2代', category: 'E', surface: 'road',
+    lifeKm: 1000, paceSweet: { fast: 270, slow: 390 }, paceUsable: { fast: 260, slow: 405 },
+    maxDistanceKm: 20,
+    traits: { cushion: 2, stability: 3, propulsion: 1, responsiveness: 2, durability: 5, weight: 3 },
+    notFor: ['R'],
+  },
+  {
+    id: 'qf3tr', name: '强风3 TR', category: 'C', surface: 'road',
+    lifeKm: 643, paceSweet: { fast: 330, slow: 420 }, paceUsable: { fast: 310, slow: 450 },
+    maxDistanceKm: 10,
+    traits: { cushion: 4, stability: 2, propulsion: 1, responsiveness: 2, durability: 3, weight: 3 },
+    notFor: [],
+  },
+  {
+    id: 'qf2pro', name: '强风2 PRO', category: 'B', surface: 'road',
+    lifeKm: 643, paceSweet: { fast: 270, slow: 330 }, paceUsable: { fast: 210, slow: 420 },
+    maxDistanceKm: 21,
+    traits: { cushion: 2, stability: 5, propulsion: 3, responsiveness: 3, durability: 4, weight: 4 },
+    notFor: [],
+  },
+  {
+    id: 'yttc3', name: '一体成型 3代', category: 'C', surface: 'road',
+    lifeKm: 800, paceSweet: { fast: 270, slow: 390 }, paceUsable: { fast: 260, slow: 405 },
+    maxDistanceKm: 25,
+    traits: { cushion: 3, stability: 3, propulsion: 2, responsiveness: 3, durability: 2, weight: 4 },
+    notFor: [],
+  },
 ];
 
 function apiShoe(overrides) {
@@ -54,6 +88,25 @@ test('adapter matches brand-prefixed and version-punctuated Garmin names', () =>
   assert.equal(shoe.category, 'C');
   assert.equal(shoe.maxDistanceKm, 30);
   assert.equal(shoe.lifeKm, 800);
+});
+
+test('prefix matching attaches C202 and 2000km specs', () => {
+  const c202 = Adapter.toEngineShoe(apiShoe({ nickname: 'Anta C 202 V6 涅槃色 43' }), catalog);
+  assert.equal(c202.category, 'B');
+  assert.ok(c202.preferredFor.includes('LONG'));
+
+  const xk = Adapter.toEngineShoe(apiShoe({ nickname: 'Xtep 特步 2000km V2 亮蓝 42' }), catalog);
+  assert.equal(xk.category, 'E');
+  assert.ok(xk.notFor.includes('R'));
+
+  const qf = Adapter.toEngineShoe(apiShoe({ nickname: 'Qiandan 强风 3.0 TR 樱花粉 42.5' }), catalog);
+  assert.ok(qf.preferredFor.includes('RECOVERY'));
+
+  const qf2 = Adapter.toEngineShoe(apiShoe({ nickname: 'Qiandan 强风 2.0 PRO 白/荧光亮黄 42.5' }), catalog);
+  assert.ok(qf2.notFor.includes('LONG'));
+
+  const yt = Adapter.toEngineShoe(apiShoe({ nickname: 'Xtep 特步 一体成型 V3 势如破竹 42' }), catalog);
+  assert.ok(yt.notFor.includes('R'));
 });
 
 test('adapter falls back to conservative defaults for unknown shoes', () => {

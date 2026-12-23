@@ -24,8 +24,23 @@
     return text
       .replace(/v(?=\d)/g, '')
       .replace(/\.0/g, '')
+      .replace(/km/g, '公里')
       .replace(/[^0-9a-z\u4e00-\u9fa5]/g, '');
   }
+
+  function commonPrefixLength(a, b) {
+    let index = 0;
+    while (index < a.length && index < b.length && a[index] === b[index]) index += 1;
+    return index;
+  }
+
+  const PREFERENCES = {
+    'c2026代': { preferredFor: ['LONG'] },
+    '飞影pb4': { preferredFor: ['LONG'] },
+    '强风3tr': { preferredFor: ['RECOVERY'] },
+    '强风2pro': { notFor: ['LONG'] },
+    '一体成型3代': { notFor: ['R'] },
+  };
 
   function findSpec(nickname, catalog) {
     const name = normalizeName(nickname);
@@ -35,12 +50,19 @@
     if (exact) return exact;
     return list.find(function (spec) {
       const candidate = normalizeName(spec.name);
-      return candidate && (candidate.includes(name) || name.includes(candidate));
+      if (!candidate) return false;
+      if (candidate.includes(name) || name.includes(candidate)) return true;
+      const prefix = commonPrefixLength(name, candidate);
+      return prefix >= Math.max(4, Math.floor(Math.min(name.length, candidate.length) * 0.8));
     }) || null;
   }
 
   function toEngineShoe(apiShoe, catalog) {
     const spec = findSpec(apiShoe.nickname, catalog) || {};
+    const preferenceKey = normalizeName(spec.name || apiShoe.nickname);
+    const preference = PREFERENCES[preferenceKey] || {};
+    const preferredFor = (spec.preferredFor || []).concat(preference.preferredFor || []);
+    const notFor = (spec.notFor || []).concat(preference.notFor || []);
     const mileage = apiShoe.display_km != null
       ? apiShoe.display_km
       : (apiShoe.computed_km || 0);
@@ -64,7 +86,8 @@
       maxDistanceKm: spec.maxDistanceKm || 42,
       minCadence: spec.minCadence || null,
       traits: spec.traits || DEFAULT_TRAITS,
-      notFor: spec.notFor || [],
+      notFor: notFor,
+      preferredFor: preferredFor,
       rating: apiShoe.rating || spec.rating || 3,
       retired: apiShoe.status === 'retired',
       display_km: apiShoe.display_km,
