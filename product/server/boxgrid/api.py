@@ -181,6 +181,57 @@ def delete_garmin_connection(
     return {"provider": "garmin", "status": "disconnected"}
 
 
+@router.get("/export")
+def export_data(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    user_id = user["id"]
+    return {
+        "user": user,
+        "profile": load_profile(conn, user_id),
+        "shoes": shoes_service.list_shoes(conn, user_id),
+        "activities": list_activities(conn, user_id, limit=100000),
+        "unassigned": assignments.list_unassigned(conn, user_id),
+        "connections": [
+            {
+                "provider": row["provider"],
+                "status": row["status"],
+                "last_sync_at": row["last_sync_at"],
+            }
+            for row in conn.execute(
+                "SELECT provider, status, last_sync_at FROM connections WHERE user_id = ?",
+                (user_id,),
+            ).fetchall()
+        ],
+    }
+
+
+@router.delete("/account")
+def delete_account(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> JSONResponse:
+    user_id = user["id"]
+    conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM auth_tokens WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM user_profiles WHERE user_id = ?", (user_id,))
+    conn.execute(
+        "DELETE FROM shoe_assignments WHERE activity_id IN "
+        "(SELECT id FROM activities WHERE user_id = ?) OR user_shoe_id IN "
+        "(SELECT id FROM user_shoes WHERE user_id = ?)",
+        (user_id, user_id),
+    )
+    conn.execute("DELETE FROM activities WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM user_shoes WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM gear_items WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM connections WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM users WHERE id = ?", (user_id,))
+    conn.commit()
+
+    response = JSONResponse({"status": "deleted"})
+    auth.clear_session_cookie(response)
+    return response
+
+
 @router.get("/profile")
 def get_profile(
     user: dict = Depends(current_user), conn=Depends(get_conn)

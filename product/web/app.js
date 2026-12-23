@@ -5,11 +5,13 @@
   const View = window.BoxGridView;
   const Matrix = window.BoxGridMatrix;
   const Adapter = window.BoxGridShoeAdapter;
+  const Settings = window.BoxGridSettings;
 
   const state = {
     data: null,
     matrix: null,
     role: 'RACE',
+    user: null,
   };
 
   function el(id) {
@@ -98,7 +100,132 @@
     }
   }
 
+  function setSettingsStatus(text, kind) {
+    const node = el('settings-conn-status');
+    if (!node) return;
+    node.textContent = text;
+    node.className = 'status' + (kind ? ' status--' + kind : '');
+  }
+
+  function openSettings() {
+    const panel = el('settings-panel');
+    if (!panel || !Settings) return;
+    panel.innerHTML = Settings.renderSettings(state.data ? state.data.profile : {});
+    panel.hidden = false;
+  }
+
+  function closeSettings() {
+    const panel = el('settings-panel');
+    if (panel) panel.hidden = true;
+  }
+
+  async function exportData() {
+    setSettingsStatus('正在打包数据…');
+    try {
+      const data = await API.exportData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'boxgrid-export.json';
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      setSettingsStatus('已导出 boxgrid-export.json。', 'ok');
+    } catch (error) {
+      setSettingsStatus(error.message, 'error');
+    }
+  }
+
+  async function deleteAccount() {
+    if (!window.confirm('确定删除账号？活动、鞋、档案和连接都会移除，不可恢复。')) return;
+    setSettingsStatus('正在删除…');
+    try {
+      await API.deleteAccount();
+      window.location.href = '/login';
+    } catch (error) {
+      setSettingsStatus(error.message, 'error');
+    }
+  }
+
+  async function saveGarminToken() {
+    const input = el('settings-token');
+    const token = input ? input.value.trim() : '';
+    if (!token) {
+      setSettingsStatus('先粘贴 garmin_tokens.json 的内容。', 'error');
+      return;
+    }
+    setSettingsStatus('正在保存…');
+    try {
+      await API.saveGarminToken(token);
+      if (input) input.value = '';
+      setSettingsStatus('Garmin 连接已保存，可以点顶部“同步 Garmin”。', 'ok');
+    } catch (error) {
+      setSettingsStatus(error.message, 'error');
+    }
+  }
+
+  async function disconnectGarmin() {
+    if (!window.confirm('断开 Garmin？现有活动和鞋不会删除。')) return;
+    setSettingsStatus('正在断开…');
+    try {
+      await API.deleteGarmin();
+      setSettingsStatus('已断开 Garmin。', 'ok');
+    } catch (error) {
+      setSettingsStatus(error.message, 'error');
+    }
+  }
+
+  async function logout() {
+    try {
+      await API.logout();
+    } finally {
+      window.location.href = '/login';
+    }
+  }
+
+  function bindSettings() {
+    const panel = el('settings-panel');
+    if (!panel) return;
+    panel.addEventListener('click', function (event) {
+      if (event.target.closest('#settings-close')) {
+        closeSettings();
+        return;
+      }
+      if (event.target.closest('#settings-export')) {
+        exportData();
+        return;
+      }
+      if (event.target.closest('#settings-delete')) {
+        deleteAccount();
+        return;
+      }
+      if (event.target.closest('#settings-save-token')) {
+        saveGarminToken();
+        return;
+      }
+      if (event.target.closest('#settings-remove-token')) {
+        disconnectGarmin();
+      }
+    });
+  }
+
+  async function boot() {
+    try {
+      const me = await API.getMe();
+      state.user = me.user;
+    } catch (error) {
+      window.location.href = '/login';
+      return;
+    }
+    await load();
+  }
+
   el('sync').addEventListener('click', syncGarmin);
+  el('settings').addEventListener('click', openSettings);
+  el('logout').addEventListener('click', logout);
+  bindSettings();
 
   el('role-tabs').addEventListener('click', function (event) {
     const button = event.target.closest('[data-role]');
@@ -140,5 +267,5 @@
     }
   });
 
-  load();
+  boot();
 })();
