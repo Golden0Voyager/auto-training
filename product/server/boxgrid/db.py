@@ -32,13 +32,20 @@ def init_db(conn: sqlite3.Connection) -> None:
 
 
 def _ensure_columns(conn: sqlite3.Connection) -> None:
-    """M0 has no migration framework; add columns that older local DBs miss."""
-    columns = {row["name"] for row in conn.execute("PRAGMA table_info(user_shoes)")}
+    """M0/M1a have no migration framework; add columns that older local DBs miss."""
     additions = {
-        "nickname_manual": "nickname_manual INTEGER NOT NULL DEFAULT 0",
-        "life_km_manual": "life_km_manual INTEGER NOT NULL DEFAULT 0",
-        "status_manual": "status_manual INTEGER NOT NULL DEFAULT 0",
+        "users": {
+            "email_verified_at": "email_verified_at TEXT",
+            "status": "status TEXT NOT NULL DEFAULT 'active'",
+        },
+        "user_shoes": {
+            "nickname_manual": "nickname_manual INTEGER NOT NULL DEFAULT 0",
+            "life_km_manual": "life_km_manual INTEGER NOT NULL DEFAULT 0",
+            "status_manual": "status_manual INTEGER NOT NULL DEFAULT 0",
+        },
     }
-    for name, ddl in additions.items():
-        if name not in columns:
-            conn.execute(f"ALTER TABLE user_shoes ADD COLUMN {ddl}")
+    for table, columns in additions.items():
+        existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}
+        for name, ddl in columns.items():
+            if name not in existing:
+                conn.execute(f"ALTER TABLE {table} ADD COLUMN {ddl}")
