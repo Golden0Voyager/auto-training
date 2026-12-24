@@ -71,7 +71,43 @@ node test/engine.test.js
 - 矩阵已使用真实 provider 里程和寿命：比赛鞋不再被恢复课推荐，退鞋不参与推荐。
 
 
-## 说明
+## M1a 多用户 Web 部署（Docker + Caddy）
+
+M1a 是邀请制多用户 Web 内测：邮箱魔法链接登录、每用户独立数据/档案/Garmin 连接、导出/删除。App 壳、COROS、HealthKit、鞋款库在 M1b/M1c。
+
+### 服务器准备
+
+1. 域名 A/AAAA 记录指向服务器；安全组放行 80/443。
+2. 安装 Docker + Compose。
+3. 在服务器上拉代码，进入 `product/`：
+
+```bash
+cd product
+cp .env.example .env
+# 编辑 .env：BOXGRID_DOMAIN、BOXGRID_SECRET_KEY、SMTP_*
+openssl rand -base64 32   # 填入 BOXGRID_SECRET_KEY
+docker compose up -d --build
+```
+
+4. 打开 `https://你的域名/`；首次启动 Caddy 自动申请证书。
+5. 创建邀请码（M1a Task 8 后可用）：
+
+```bash
+docker compose exec app uv run boxgrid invite create --email friend@example.com
+```
+
+把邀请码和登录地址发给对方；对方在 `/login` 输入邮箱 + 邀请码，收邮件登录。
+
+### 运维
+
+- 日志：`docker compose logs -f app`；Caddy：`docker compose logs -f caddy`。
+- 备份：备份 `product/var/boxgrid.db`（SQLite）和 `product/.env`；`product/var/` 已 gitignore。
+- 升级：`git pull && docker compose up -d --build`；数据库是追加式迁移，启动时自动补列/建表。
+- 停止：`docker compose down`；数据卷 `caddy_data/caddy_config` 保留证书。
+- 换 `BOXGRID_SECRET_KEY` 会让已保存的 Garmin token 和 session 失效，非必要不要换。
+- SMTP 当前用 587 STARTTLS；465 直连未实现。
+- 只有 Caddy 暴露 80/443；app 只在 Compose 内网。M1a 还没做登录限流，邀请制内测够用，公开注册前必须补。
+
 
 - M0 只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库 / 通知 / 课表生成在 M1。
 - 计算在浏览器：页面加载 `assets/engine.js` 与 `product/web/matrix.js` 算矩阵；M1 把同一份代码搬进 Node 计算侧车。

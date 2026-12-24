@@ -1,0 +1,9 @@
+.git
+.superpowers
+docs
+exercises-dataset
+product/var
+**/__pycache__
+**/.venv
+**/.pytest_cache
+**/*.pyc

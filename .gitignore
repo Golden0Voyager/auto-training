@@ -25,3 +25,4 @@ product/var/
 product/server/.venv/
 product/server/.pytest_cache/
 *.db
+product/.env
