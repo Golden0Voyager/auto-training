@@ -44,3 +44,35 @@ def test_invalid_invite_still_returns_202(client):
         json={"email": "none@example.com", "invite_code": "bad"},
     )
     assert r.status_code == 202
+
+
+def test_end_to_end_invite_login_and_logout(client):
+    from pathlib import Path
+
+    from fastapi.testclient import TestClient
+
+    from boxgrid import auth, db
+    from boxgrid.invites import create_invite
+
+    conn = db.connect(client.app.state.settings.db_path)
+    invite = create_invite(conn, "new@example.com")
+    conn.close()
+
+    anonymous = TestClient(client.app)
+    r = anonymous.post(
+        "/api/auth/request",
+        json={"email": "new@example.com", "invite_code": invite["code"]},
+    )
+    assert r.status_code == 202
+
+    outbox = Path(client.app.state.settings.db_path).parent / "outbox.log"
+    token = outbox.read_text(encoding="utf-8").split("token=")[1].split()[0]
+    verify = anonymous.get("/auth/verify?token=" + token, follow_redirects=False)
+    assert verify.status_code == 302
+    assert anonymous.cookies.get(auth.SESSION_COOKIE)
+
+    assert anonymous.get("/api/bootstrap").status_code == 200
+    assert anonymous.get("/api/me").json()["user"]["email"] == "new@example.com"
+
+    assert anonymous.post("/api/auth/logout").status_code == 200
+    assert anonymous.get("/api/bootstrap").status_code == 401

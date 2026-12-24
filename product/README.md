@@ -71,6 +71,17 @@ node test/engine.test.js
 - 矩阵已使用真实 provider 里程和寿命：比赛鞋不再被恢复课推荐，退鞋不参与推荐。
 
 
+## M1a 验收记录（代码侧）
+
+- [x] 邀请码 → 魔法链接 → session → bootstrap → logout 全链路测试通过。
+- [x] 双用户隔离：A 同步后的鞋/活动不出现在 B 的 bootstrap。
+- [x] Garmin token 加密存储；API 不回显 token；无连接同步返回 400。
+- [x] 导出 JSON 不含 token；删除账号后 session 失效、数据清除。
+- [x] `docker compose config`、镜像构建、容器 `/api/health` 与 `/login` 冒烟通过。
+- [ ] 3–5 名真实用户邀请与体验记录（待部署到你的域名后执行；这是 M1a 唯一未完成的外部验收）。
+
+真实内测步骤：部署后 `docker compose exec app uv run boxgrid invite create --email friend@example.com`，把邀请码和 `/login` 地址发给对方；每人至少完成一次 Garmin token 连接/同步，并确认 A/B 看不到彼此数据。
+
 ## M1a 多用户 Web 部署（Docker + Caddy）
 
 M1a 是邀请制多用户 Web 内测：邮箱魔法链接登录、每用户独立数据/档案/Garmin 连接、导出/删除。App 壳、COROS、HealthKit、鞋款库在 M1b/M1c。
@@ -90,7 +101,7 @@ docker compose up -d --build
 ```
 
 4. 打开 `https://你的域名/`；首次启动 Caddy 自动申请证书。
-5. 创建邀请码（M1a Task 8 后可用）：
+5. 创建邀请码：
 
 ```bash
 docker compose exec app uv run boxgrid invite create --email friend@example.com
@@ -108,6 +119,7 @@ docker compose exec app uv run boxgrid invite create --email friend@example.com
 - SMTP 当前用 587 STARTTLS；465 直连未实现。
 - 只有 Caddy 暴露 80/443；app 只在 Compose 内网。M1a 还没做登录限流，邀请制内测够用，公开注册前必须补。
 
+## 说明
 
 - M0 只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库 / 通知 / 课表生成在 M1。
 - 计算在浏览器：页面加载 `assets/engine.js` 与 `product/web/matrix.js` 算矩阵；M1 把同一份代码搬进 Node 计算侧车。

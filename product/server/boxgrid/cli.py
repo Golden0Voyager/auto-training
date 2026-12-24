@@ -11,6 +11,7 @@ from . import shoes as shoes_service
 from .activities import list_activities
 from .api import load_profile
 from .garmin_source import GarminSource, SyncAuthError, load_garmin_client
+from .invites import create_invite
 from .sync import sync_garmin
 
 
@@ -19,6 +20,15 @@ def format_sync_result(result: dict) -> str:
     return (
         f"同步完成：{result.get('activities', 0)} 次跑步，"
         f"{result.get('gear', 0)} 件装备；错误 {len(errors)} 条。"
+    )
+
+
+def format_invite(invite: dict) -> str:
+    email = invite.get("email") or "任意邮箱"
+    return (
+        f"邀请码：{invite['code']}\n"
+        f"邮箱：{email}\n"
+        f"有效期至：{invite['expires_at']}"
     )
 
 
@@ -67,7 +77,7 @@ def cmd_report(args: argparse.Namespace) -> int:
     ).fetchone()
 
     payload = {
-        "profile": load_profile(),
+        "profile": load_profile(conn, user_id),
         "last_sync": last_sync["last_sync_at"] if last_sync else None,
         "shoes": shoes_service.list_shoes(conn, user_id),
         "activities": list_activities(conn, user_id, limit=200),
@@ -78,6 +88,13 @@ def cmd_report(args: argparse.Namespace) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     print(f"报告已写入 {out}")
+    return 0
+
+
+def cmd_invite(args: argparse.Namespace) -> int:
+    settings, conn = _open_db()
+    invite = create_invite(conn, args.email, args.days)
+    print(format_invite(invite))
     return 0
 
 
@@ -101,6 +118,13 @@ def main(argv: list[str] | None = None) -> int:
     report = sub.add_parser("report", help="导出当前数据快照")
     report.add_argument("--out", default="product/var/m0-report.json")
     report.set_defaults(func=cmd_report)
+
+    invite = sub.add_parser("invite", help="邀请码")
+    invite_sub = invite.add_subparsers(dest="invite_command", required=True)
+    invite_create = invite_sub.add_parser("create", help="创建邀请码")
+    invite_create.add_argument("--email", default=None, help="限定邮箱；不填则任意邮箱")
+    invite_create.add_argument("--days", type=int, default=7, help="有效期天数")
+    invite_create.set_defaults(func=cmd_invite)
 
     args = parser.parse_args(argv)
     return args.func(args)
