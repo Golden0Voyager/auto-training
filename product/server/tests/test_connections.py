@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from boxgrid import auth, db
+from boxgrid.security import decrypt_secret
 
 
 def _client_for(app, user_id: str, email: str) -> TestClient:
@@ -39,3 +40,28 @@ def test_sync_without_connection_returns_400(client):
     r = other.post("/api/sync/garmin")
     assert r.status_code == 400
     assert "Garmin" in r.json()["detail"]
+
+
+def test_get_source_persists_refreshed_token(client, monkeypatch):
+    import boxgrid.api as api
+
+    assert client.post(
+        "/api/connections/garmin/token", json={"token": "old-token"}
+    ).status_code == 200
+
+    monkeypatch.setattr(
+        api,
+        "load_garmin_client_from_token",
+        lambda token_json, is_cn: (object(), "new-token"),
+    )
+    monkeypatch.setattr(api, "GarminSource", lambda client: "source")
+
+    conn = db.connect(client.app.state.settings.db_path)
+    source = api.get_source(user={"id": "u_local"}, conn=conn)
+    row = conn.execute(
+        "SELECT encrypted_token FROM connections WHERE user_id = 'u_local' AND provider = 'garmin'"
+    ).fetchone()
+    conn.close()
+
+    assert source == "source"
+    assert decrypt_secret(row["encrypted_token"]) == "new-token"

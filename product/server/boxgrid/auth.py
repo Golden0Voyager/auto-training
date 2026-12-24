@@ -19,6 +19,7 @@ def _now() -> datetime:
 
 
 def request_magic_link(conn, email: str, invite_code: str | None, sender, base_url: str) -> str | None:
+    email = email.strip().lower()
     if not invite_code or not consume_invite(conn, invite_code, email):
         return None
 
@@ -47,7 +48,12 @@ def request_magic_link(conn, email: str, invite_code: str | None, sender, base_u
     conn.commit()
 
     link = f"{base_url.rstrip('/')}/auth/verify?token={raw}"
-    sender.send(email, "登录盒练", f"点击登录：{link}\n15 分钟内有效。")
+    try:
+        sender.send(email, "登录盒练", f"点击登录：{link}\n15 分钟内有效。")
+    except Exception:
+        conn.execute("UPDATE invites SET used_at = NULL WHERE code = ?", (invite_code,))
+        conn.commit()
+        raise
     return user_id
 
 
