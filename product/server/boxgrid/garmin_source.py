@@ -43,7 +43,7 @@ def load_garmin_client(token_dir: Path, is_cn: bool) -> Garmin:
     return client
 
 
-def load_garmin_client_from_token(token_json: str, is_cn: bool) -> Garmin:
+def load_garmin_client_from_token(token_json: str, is_cn: bool) -> tuple[Garmin, str]:
     with tempfile.TemporaryDirectory() as tmp:
         token_file = Path(tmp) / "garmin_tokens.json"
         token_file.write_text(token_json, encoding="utf-8")
@@ -59,7 +59,8 @@ def load_garmin_client_from_token(token_json: str, is_cn: bool) -> Garmin:
             raise SyncAuthError("Garmin rate-limited the request. Try again later.") from exc
         except GarminConnectConnectionError as exc:
             raise SyncAuthError(f"Garmin connection error: {exc}") from exc
-    return client
+        refreshed = token_file.read_text(encoding="utf-8")
+    return client, refreshed
 
 
 class GarminSource:

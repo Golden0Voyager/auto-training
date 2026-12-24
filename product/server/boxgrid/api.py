@@ -79,9 +79,15 @@ def get_source(
 
     is_cn = os.environ.get("GARMIN_IS_CN", "").lower() in ("1", "true", "yes")
     try:
-        client = load_garmin_client_from_token(token_json, is_cn)
+        client, refreshed = load_garmin_client_from_token(token_json, is_cn)
     except SyncAuthError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+    if refreshed != token_json:
+        conn.execute(
+            "UPDATE connections SET encrypted_token = ? WHERE user_id = ? AND provider = 'garmin'",
+            (encrypt_secret(refreshed), user["id"]),
+        )
+        conn.commit()
     return GarminSource(client)
 
 

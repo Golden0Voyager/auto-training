@@ -76,3 +76,20 @@ def test_end_to_end_invite_login_and_logout(client):
 
     assert anonymous.post("/api/auth/logout").status_code == 200
     assert anonymous.get("/api/bootstrap").status_code == 401
+
+
+def test_send_failure_releases_invite(conn):
+    import pytest
+
+    from boxgrid.invites import consume_invite
+
+    class BoomSender:
+        def send(self, to, subject, body):
+            raise RuntimeError("smtp down")
+
+    invite = create_invite(conn, "A@Example.com")
+    with pytest.raises(RuntimeError):
+        request_magic_link(
+            conn, "a@example.com", invite["code"], BoomSender(), "http://test"
+        )
+    assert consume_invite(conn, invite["code"], "A@EXAMPLE.COM") is True
