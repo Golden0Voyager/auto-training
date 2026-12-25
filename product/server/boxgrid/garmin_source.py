@@ -63,6 +63,14 @@ def load_garmin_client_from_token(token_json: str, is_cn: bool) -> tuple[Garmin,
     return client, refreshed
 
 
+def load_garmin_client_from_ticket(
+    ticket: str, service_url: str, is_cn: bool
+) -> Garmin:
+    client = Garmin(is_cn=is_cn)
+    client.client._exchange_service_ticket(ticket, service_url=service_url)
+    return client
+
+
 class GarminSource:
     def __init__(self, client: Garmin) -> None:
         self.client = client

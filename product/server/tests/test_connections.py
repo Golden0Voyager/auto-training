@@ -65,3 +65,40 @@ def test_get_source_persists_refreshed_token(client, monkeypatch):
 
     assert source == "source"
     assert decrypt_secret(row["encrypted_token"]) == "new-token"
+
+
+def test_ticket_endpoint_stores_exchanged_token(client, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    import boxgrid.api as api
+
+    fake = SimpleNamespace(
+        get_user_profile=lambda: {"id": "123"},
+        client=SimpleNamespace(
+            dumps=lambda: json.dumps({"di_token": "t", "di_refresh_token": "r"})
+        ),
+    )
+    monkeypatch.setattr(api, "load_garmin_client_from_ticket", lambda *a, **k: fake)
+
+    r = client.post(
+        "/api/connections/garmin/ticket",
+        json={"ticket": "ST-test", "service_url": "https://sso.garmin.com/sso/embed"},
+    )
+    assert r.status_code == 200
+    assert r.json()["profile_id"] == "123"
+
+    conn = db.connect(client.app.state.settings.db_path)
+    row = conn.execute(
+        "SELECT encrypted_token FROM connections WHERE user_id = 'u_local' AND provider = 'garmin'"
+    ).fetchone()
+    conn.close()
+    assert decrypt_secret(row["encrypted_token"]).startswith('{"di_token": "t"')
+
+
+def test_ticket_endpoint_rejects_unknown_service(client):
+    r = client.post(
+        "/api/connections/garmin/ticket",
+        json={"ticket": "ST-test", "service_url": "https://evil.example/callback"},
+    )
+    assert r.status_code == 400

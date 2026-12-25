@@ -14,7 +14,12 @@ from . import assignments, auth
 from . import shoes as shoes_service
 from .activities import list_activities
 from .deps import current_user, get_conn
-from .garmin_source import GarminSource, SyncAuthError, load_garmin_client_from_token
+from .garmin_source import (
+    GarminSource,
+    SyncAuthError,
+    load_garmin_client_from_ticket,
+    load_garmin_client_from_token,
+)
 from .security import decrypt_secret, encrypt_secret
 from .sync import sync_garmin
 
@@ -57,6 +62,21 @@ class ProfileBody(BaseModel):
 
 class GarminTokenBody(BaseModel):
     token: str
+
+
+class GarminTicketBody(BaseModel):
+    ticket: str
+    service_url: str = "https://sso.garmin.com/sso/embed"
+
+
+ALLOWED_GARMIN_SERVICE_URLS = {
+    "https://sso.garmin.com/sso/embed",
+    "https://sso.garmin.cn/sso/embed",
+    "https://connect.garmin.com/app",
+    "https://connect.garmin.cn/app",
+    "https://connect.garmin.com/modern/",
+    "https://connect.garmin.cn/modern/",
+}
 
 
 def get_source(
@@ -155,6 +175,17 @@ def list_connections(
     }
 
 
+def _save_garmin_token(conn, user_id: str, token_json: str) -> None:
+    conn.execute(
+        "INSERT INTO connections (id, user_id, provider, status, encrypted_token) "
+        "VALUES (?, ?, 'garmin', 'active', ?) "
+        "ON CONFLICT(user_id, provider) DO UPDATE SET "
+        "encrypted_token = excluded.encrypted_token, status = 'active'",
+        (f"conn_{user_id}_garmin", user_id, encrypt_secret(token_json)),
+    )
+    conn.commit()
+
+
 @router.post("/connections/garmin/token")
 def save_garmin_token(
     body: GarminTokenBody,
@@ -163,15 +194,40 @@ def save_garmin_token(
 ) -> dict:
     if not body.token.strip():
         raise HTTPException(status_code=400, detail="token 不能为空")
-    conn.execute(
-        "INSERT INTO connections (id, user_id, provider, status, encrypted_token) "
-        "VALUES (?, ?, 'garmin', 'active', ?) "
-        "ON CONFLICT(user_id, provider) DO UPDATE SET "
-        "encrypted_token = excluded.encrypted_token, status = 'active'",
-        (f"conn_{user['id']}_garmin", user["id"], encrypt_secret(body.token)),
-    )
-    conn.commit()
+    _save_garmin_token(conn, user["id"], body.token)
     return {"provider": "garmin", "status": "active"}
+
+
+@router.post("/connections/garmin/ticket")
+def save_garmin_ticket(
+    body: GarminTicketBody,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    if not body.ticket.strip():
+        raise HTTPException(status_code=400, detail="ticket 不能为空")
+    service_url = body.service_url.strip()
+    if service_url not in ALLOWED_GARMIN_SERVICE_URLS:
+        raise HTTPException(status_code=400, detail="不支持的 Garmin 登录来源")
+
+    is_cn = "garmin.cn" in service_url or os.environ.get(
+        "GARMIN_IS_CN", ""
+    ).lower() in ("1", "true", "yes")
+    try:
+        client = load_garmin_client_from_ticket(body.ticket, service_url, is_cn)
+        profile = client.get_user_profile()
+        token_json = client.client.dumps()
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400, detail="Garmin ticket 无效或已过期，请重新登录"
+        ) from exc
+
+    _save_garmin_token(conn, user["id"], token_json)
+    return {
+        "provider": "garmin",
+        "status": "active",
+        "profile_id": profile.get("id") if profile else None,
+    }
 
 
 @router.delete("/connections/garmin")
