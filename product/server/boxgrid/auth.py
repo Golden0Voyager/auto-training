@@ -20,18 +20,23 @@ def _now() -> datetime:
 
 def request_magic_link(conn, email: str, invite_code: str | None, sender, base_url: str) -> str | None:
     email = email.strip().lower()
-    if not invite_code or not consume_invite(conn, invite_code, email):
-        return None
+    row = conn.execute(
+        "SELECT id, email_verified_at FROM users WHERE email = ?", (email,)
+    ).fetchone()
 
-    row = conn.execute("SELECT id FROM users WHERE email = ?", (email,)).fetchone()
-    if row:
+    if row and row["email_verified_at"]:
         user_id = row["id"]
     else:
-        user_id = f"user_{uuid.uuid4().hex}"
-        conn.execute(
-            "INSERT INTO users (id, email, created_at, status) VALUES (?, ?, ?, 'active')",
-            (user_id, email, _now().isoformat()),
-        )
+        if not invite_code or not consume_invite(conn, invite_code, email):
+            return None
+        if row:
+            user_id = row["id"]
+        else:
+            user_id = f"user_{uuid.uuid4().hex}"
+            conn.execute(
+                "INSERT INTO users (id, email, created_at, status) VALUES (?, ?, ?, 'active')",
+                (user_id, email, _now().isoformat()),
+            )
 
     raw = security.new_raw_token(32)
     now = _now()

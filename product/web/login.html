@@ -16,15 +16,15 @@
     </div>
     <div class="login__card">
       <h1>登录</h1>
-      <p class="muted">内测邀请制。输入邮箱和邀请码，我们会发一条登录链接。</p>
+      <p class="muted">首次登录需要邀请码；已注册可直接用邮箱登录。</p>
       <form id="login-form">
         <label class="field">
           <span>邮箱</span>
           <input id="login-email" type="email" autocomplete="email" required placeholder="you@example.com">
         </label>
         <label class="field">
-          <span>邀请码</span>
-          <input id="login-invite" type="text" autocomplete="one-time-code" required placeholder="邀请码">
+          <span>邀请码（首次登录）</span>
+          <input id="login-invite" type="text" autocomplete="one-time-code" placeholder="已注册可留空">
         </label>
         <button id="login-submit" class="btn" type="submit">发送登录链接</button>
       </form>
