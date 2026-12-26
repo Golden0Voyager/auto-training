@@ -93,3 +93,31 @@ def test_send_failure_releases_invite(conn):
             conn, "a@example.com", invite["code"], BoomSender(), "http://test"
         )
     assert consume_invite(conn, invite["code"], "A@EXAMPLE.COM") is True
+
+
+def test_verified_user_can_login_without_invite(conn, tmp_path):
+    from boxgrid.email import LogEmailSender
+    from boxgrid.security import hash_token
+
+    email = "returning@example.com"
+    conn.execute(
+        "INSERT INTO users (id, email, created_at, email_verified_at) "
+        "VALUES ('u_returning', ?, 'now', 'now')",
+        (email,),
+    )
+    conn.commit()
+    outbox = tmp_path / "outbox.log"
+    user_id = request_magic_link(conn, email, None, LogEmailSender(outbox), "http://test")
+    assert user_id == "u_returning"
+    raw = outbox.read_text(encoding="utf-8").split("token=")[1].split()[0]
+    assert verify_magic_link(conn, raw) == "u_returning"
+
+
+def test_new_user_still_needs_invite(conn, tmp_path):
+    from boxgrid.email import LogEmailSender
+
+    outbox = tmp_path / "outbox.log"
+    assert request_magic_link(
+        conn, "new@example.com", None, LogEmailSender(outbox), "http://test"
+    ) is None
+    assert not outbox.exists()

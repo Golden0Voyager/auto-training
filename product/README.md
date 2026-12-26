@@ -74,7 +74,7 @@ node test/engine.test.js
 
 ### Hoody 免费机 alpha（临时）
 
-不用 Caddy，只跑 app，把 8787 绑到 127.0.0.1，再用 Hoody 的默认 URL 暴露：
+不用 Caddy，只跑 app，把 8787 绑到 0.0.0.0，再用 Hoody 的 `http-8787` 默认 URL 暴露（不是 `https-8787`）：
 
 ```bash
 cd product
@@ -84,6 +84,7 @@ cp .env.example .env
 # BOXGRID_BASE_URL 先填 http://127.0.0.1:8787，拿到 Hoody URL 后改成 https://...
 docker compose -f docker-compose.yml -f docker-compose.hoody.yml up -d app
 curl http://127.0.0.1:8787/api/health
+hoody open http 8787 --url   # 得到 ...-http-8787... 的 HTTPS URL
 ```
 
 Hoody 免费机无 SLA、SMTP 默认封；只用于 3–5 人 alpha。拿到默认 URL 后：
