@@ -1,0 +1,6 @@
+services:
+  app:
+    ports:
+      - "127.0.0.1:8787:8787"
+    environment:
+      BOXGRID_BASE_URL: ${BOXGRID_BASE_URL:-http://127.0.0.1:8787}

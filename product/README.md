@@ -71,6 +71,27 @@ node test/engine.test.js
 - 矩阵已使用真实 provider 里程和寿命：比赛鞋不再被恢复课推荐，退鞋不参与推荐。
 
 
+
+### Hoody 免费机 alpha（临时）
+
+不用 Caddy，只跑 app，把 8787 绑到 127.0.0.1，再用 Hoody 的默认 URL 暴露：
+
+```bash
+cd product
+cp .env.example .env
+# BOXGRID_EMAIL_BACKEND=log
+# BOXGRID_SECRET_KEY=$(openssl rand -base64 32)
+# BOXGRID_BASE_URL 先填 http://127.0.0.1:8787，拿到 Hoody URL 后改成 https://...
+docker compose -f docker-compose.yml -f docker-compose.hoody.yml up -d app
+curl http://127.0.0.1:8787/api/health
+```
+
+Hoody 免费机无 SLA、SMTP 默认封；只用于 3–5 人 alpha。拿到默认 URL 后：
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.hoody.yml exec app uv run boxgrid invite create --email you@example.com
+```
+
 ## M1a 验收记录（代码侧）
 
 - [x] 邀请码 → 魔法链接 → session → bootstrap → logout 全链路测试通过。
