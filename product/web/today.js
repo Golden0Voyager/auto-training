@@ -11,6 +11,7 @@
   const state = {
     profile: null,
     payload: null,
+    shoes: [],
     engineShoes: [],
     recommendation: { picks: [], excluded: [] },
     busy: false,
@@ -45,7 +46,14 @@
     const host = el('today');
     if (!host) return;
     state.recommendation = recommendationFor(state.payload);
-    host.innerHTML = View.renderToday(state.payload || { mode: 'no_plan' }, state.recommendation);
+    host.innerHTML = View.renderToday(
+      state.payload || { mode: 'no_plan' },
+      state.recommendation,
+      {
+        shoes: state.shoes,
+        selectedShoeId: currentShoeId(),
+      }
+    );
   }
 
   function currentSessionId() {
@@ -54,8 +62,16 @@
   }
 
   function currentShoeId() {
+    const choice = state.payload && state.payload.choice;
+    if (choice && choice.shoe_id) return choice.shoe_id;
     const top = state.recommendation.picks && state.recommendation.picks[0];
     return top && top.shoe ? top.shoe.id : null;
+  }
+
+  function activeShoes(shoes) {
+    return (shoes || []).filter(function (shoe) {
+      return shoe && (!shoe.status || shoe.status === 'active');
+    });
   }
 
   async function load() {
@@ -65,8 +81,9 @@
       const bootstrap = await API.getBootstrap();
       state.payload = payload;
       state.profile = (bootstrap && bootstrap.profile) || state.profile || {};
+      state.shoes = activeShoes((bootstrap && bootstrap.shoes) || []);
       state.engineShoes = Adapter.toEngineShoes(
-        (bootstrap && bootstrap.shoes) || [],
+        state.shoes,
         seedCatalog()
       );
       render();
@@ -81,14 +98,35 @@
     state.busy = true;
     setStatus('正在记录…');
     try {
-      const shoeId = choice === 'rest' ? null : currentShoeId();
-      await API.postTodayChoice(choice, currentSessionId(), shoeId);
+      await API.postTodayChoice(
+        choice,
+        currentSessionId(),
+        null
+      );
+      await load();
       const messages = {
         planned: '已记录：按计划。',
         easy: '已记录：改轻松跑。',
         rest: '已记录：今天休息。',
       };
       setStatus(messages[choice] || '已记录。', 'ok');
+    } catch (error) {
+      setStatus(error.message || '记录失败，请重试。', 'error');
+    } finally {
+      state.busy = false;
+    }
+  }
+
+  async function chooseShoe(shoeId) {
+    if (state.busy) return;
+    state.busy = true;
+    setStatus('正在记录鞋…');
+    try {
+      const choice = (state.payload && state.payload.choice &&
+        state.payload.choice.choice) || 'planned';
+      await API.postTodayChoice(choice, currentSessionId(), shoeId || null);
+      await load();
+      setStatus('已更新今天的鞋。', 'ok');
     } catch (error) {
       setStatus(error.message || '记录失败，请重试。', 'error');
     } finally {
@@ -174,6 +212,11 @@
       });
 
       host.addEventListener('change', function (event) {
+        const shoeSelect = event.target.closest('.js-shoe-pick');
+        if (shoeSelect) {
+          chooseShoe(shoeSelect.value);
+          return;
+        }
         const select = event.target.closest('.js-run-type');
         if (!select) return;
         const item = select.closest('[data-activity]');

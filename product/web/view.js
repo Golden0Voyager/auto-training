@@ -241,15 +241,57 @@
     );
   }
 
-  function renderTodayPicks(payload, result) {
+  function shoeLabel(shoe) {
+    return shoe && (shoe.nickname || shoe.name) ? (shoe.nickname || shoe.name) : '未命名';
+  }
+
+  function renderShoeSelector(payload, result, options) {
+    if (!payload || !payload.shoe_role) return '';
+    const shoes = ((options && options.shoes) || []).filter(function (shoe) {
+      return shoe && shoe.id && (!shoe.status || shoe.status === 'active');
+    });
+    if (!shoes.length) return '';
+
     const picks = Array.isArray(result) ? result : ((result && result.picks) || []);
+    const topId = picks[0] && picks[0].shoe ? picks[0].shoe.id : '';
+    const selected = String(
+      (options && options.selectedShoeId) || topId || ''
+    );
+    let html = '<label class="today__shoe-select">手动换鞋' +
+      '<select class="js-shoe-pick">' +
+      '<option value="">按推荐</option>';
+    shoes.forEach(function (shoe) {
+      html += '<option value="' + esc(shoe.id) + '"' +
+        (String(shoe.id) === String(selected) ? ' selected' : '') + '>' +
+        esc(shoeLabel(shoe)) + '</option>';
+    });
+    return html + '</select></label>';
+  }
+
+  function renderChosenShoe(payload, options) {
+    const choice = payload && payload.choice;
+    if (!choice || !choice.shoe_id) return '';
+    const shoes = ((options && options.shoes) || []);
+    const chosen = shoes.find(function (shoe) {
+      return shoe && String(shoe.id) === String(choice.shoe_id);
+    });
+    if (!chosen) return '';
+    return '<p class="today__chosen">已选：' + esc(shoeLabel(chosen)) + '</p>';
+  }
+
+  function renderTodayPicks(payload, result, options) {
+    const picks = Array.isArray(result) ? result : ((result && result.picks) || []);
+    const selector = renderShoeSelector(payload, result, options);
+    const chosen = renderChosenShoe(payload, options);
     if (!picks.length) {
       if (payload && payload.shoe_role) {
         return (
           '<article class="today__card">' +
             '<h2>今天穿</h2>' +
+            chosen +
             '<p class="today__empty">这个角色还没有合适的鞋。去' +
               '<a href="/shoes">鞋柜</a>看看缺口，或把鞋的适用课型放宽。</p>' +
+            selector +
           '</article>'
         );
       }
@@ -270,7 +312,8 @@
       );
     }).join('');
 
-    return '<article class="today__card"><h2>今天穿</h2>' + blocks + '</article>';
+    return '<article class="today__card"><h2>今天穿</h2>' +
+      chosen + blocks + selector + '</article>';
   }
 
   function renderTodayActions(payload) {
@@ -353,7 +396,7 @@
     );
   }
 
-  function renderToday(payload, result) {
+  function renderToday(payload, result, options) {
     const data = payload && typeof payload === 'object' ? payload : {};
     const session = data.session || null;
     const mode = data.mode || (session ? 'planned' : 'no_plan');
@@ -387,7 +430,7 @@
           renderCheck(data.check) +
         '</article>'
       );
-      parts.push(renderTodayPicks(data, result));
+      parts.push(renderTodayPicks(data, result, options));
       parts.push(renderTodayActions(data));
     }
 

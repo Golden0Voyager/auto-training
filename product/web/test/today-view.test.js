@@ -150,3 +150,40 @@ test('today render tolerates an empty payload', () => {
   assert.ok(html.includes('今天'));
   assert.ok(!html.includes('undefined'));
 });
+
+test('today render shows a manual shoe selector from active shoes', () => {
+  const html = V.renderToday({
+    session: { id: 's1', type: 'easy', distance_km: 10 },
+    check: { status: 'on_track' },
+    shoe_role: 'DAILY',
+    choice: { choice: 'planned', shoe_id: 'shoe_2' },
+  }, { picks: [{ shoe: { id: 'shoe_1', nickname: '赤兔 7' }, score: 89 }] }, {
+    shoes: [
+      { id: 'shoe_1', nickname: '赤兔 7', status: 'active' },
+      { id: 'shoe_2', nickname: '强风 2 PRO', status: 'active' },
+      { id: 'shoe_3', nickname: '退役鞋', status: 'retired' },
+    ],
+    selectedShoeId: 'shoe_2',
+  });
+
+  assert.ok(html.includes('js-shoe-pick'));
+  assert.ok(html.includes('手动换鞋'));
+  assert.ok(html.includes('value="shoe_1"'));
+  assert.ok(html.includes('value="shoe_2" selected'));
+  assert.ok(!html.includes('退役鞋'));
+  assert.ok(html.includes('已选：强风 2 PRO'));
+});
+
+test('today rest day has no shoe selector', () => {
+  const html = V.renderToday({
+    session: { type: 'rest' },
+    check: { status: 'on_track' },
+    shoe_role: null,
+    choice: { choice: 'rest', shoe_id: null },
+  }, { picks: [] }, {
+    shoes: [{ id: 'shoe_1', nickname: '赤兔 7', status: 'active' }],
+  });
+
+  assert.ok(html.includes('今天不用跑鞋'));
+  assert.ok(!html.includes('js-shoe-pick'));
+});
