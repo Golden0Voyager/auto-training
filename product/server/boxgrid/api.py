@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import os
 from datetime import date, datetime, timedelta, timezone
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Request
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -12,6 +12,11 @@ from cryptography.fernet import InvalidToken
 from . import assignments, auth
 from . import shoes as shoes_service
 from .activities import list_activities
+from .activity_classifier import (
+    classify_user_activities,
+    load_classifications,
+    set_manual_classification,
+)
 from .deps import current_user, get_conn
 from .garmin_source import (
     GarminSource,
@@ -48,6 +53,10 @@ class ShoePatch(BaseModel):
     life_km: float | None = None
     status: str | None = None
     nickname: str | None = None
+
+
+class ClassificationPatch(BaseModel):
+    run_type: Literal["easy", "long", "tempo", "interval", "race", "other"]
 
 
 class ProfileBody(BaseModel):
@@ -394,7 +403,13 @@ def get_activities(
     user: dict = Depends(current_user),
     conn=Depends(get_conn),
 ) -> dict:
-    return {"activities": list_activities(conn, user["id"], limit=limit)}
+    user_id = user["id"]
+    classify_user_activities(conn, user_id)
+    activities = list_activities(conn, user_id, limit=limit)
+    classifications = load_classifications(conn, [item["id"] for item in activities])
+    for item in activities:
+        item["classification"] = classifications.get(item["id"])
+    return {"activities": activities}
 
 
 @router.get("/shoes")
@@ -438,3 +453,21 @@ def assign_activity(
         None,
     )
     return {"assignment": assignment, "shoe": shoe}
+
+
+@router.patch("/activities/{activity_id}/classification")
+def patch_activity_classification(
+    activity_id: int,
+    body: ClassificationPatch,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    try:
+        classification = set_manual_classification(
+            conn, user["id"], activity_id, body.run_type
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="activity not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"classification": classification}
