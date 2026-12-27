@@ -1,7 +1,9 @@
 from datetime import datetime, timedelta, timezone
+from zoneinfo import ZoneInfo
 
 import pytest
 
+import boxgrid.api as api
 from boxgrid import db
 from boxgrid.activity_classifier import set_manual_classification
 from boxgrid.profile_analysis import analyze_profile
@@ -16,14 +18,15 @@ def _iso(days_ago: float) -> str:
 def _insert_run(
     conn,
     external_id,
-    days_ago,
+    days_ago=None,
     distance_m=10000,
     duration_s=3600,
     pace=360,
     load=40,
     sport="run",
+    started_at=None,
 ):
-    started_at = _iso(days_ago)
+    started_at = started_at or _iso(days_ago)
     cur = conn.execute(
         "INSERT INTO activities (user_id, source, external_id, started_at, sport, "
         "distance_m, duration_s, avg_pace_s_per_km, training_load, created_at, updated_at) "
@@ -76,7 +79,7 @@ def seeded_profile(conn):
             "goal": {"type": "general"},
             "improve": ["endurance"],
             "level": {"weekly_km": 40, "days_per_week": 4},
-            "onboarding_completed_at": "2026-12-01T00:00:00+00:00",
+            "onboarding_completed_at": datetime.now(timezone.utc).isoformat(),
         },
     )
 
@@ -158,6 +161,17 @@ def test_endurance_low_confidence_below_two_weeks(conn, seeded_profile):
     assert endurance["confidence"] == "low"
 
 
+def test_recent_local_run_counts_in_load_windows(conn, seeded_profile):
+    local_now = datetime.now(ZoneInfo("Asia/Shanghai"))
+    started_at = (local_now - timedelta(hours=1)).strftime("%Y-%m-%dT%H:%M:%S")
+    _insert_run(conn, "recent-local", started_at=started_at)
+    metrics = analyze_profile(conn, "u_local")["metrics"]
+    assert metrics["load_7d_km"] == pytest.approx(10.0)
+    assert metrics["load_28d_weekly_km"] == pytest.approx(2.5)
+    assert metrics["endurance_longest_km"] == pytest.approx(10.0)
+    assert metrics["consistency_weeks_with_runs"] == 1
+
+
 def test_speed_strength_with_pb(conn, seeded_profile):
     save_profile(
         conn,
@@ -183,6 +197,17 @@ def test_speed_strength_from_hard_frequency(conn, seeded_profile):
     result = analyze_profile(conn, "u_local")
     speed = next(item for item in result["strengths"] if item["key"] == "speed")
     assert "hard" in speed["evidence"][-1]
+
+
+def test_single_hard_run_in_one_week_is_not_strength(conn, seeded_profile):
+    activity_id = _insert_run(
+        conn, "solo-hard", days_ago=2, distance_m=8000, duration_s=2400
+    )
+    set_manual_classification(conn, "u_local", activity_id, "interval")
+    result = analyze_profile(conn, "u_local")
+    speed = next(item for item in result["weaknesses"] if item["key"] == "speed")
+    assert speed["confidence"] == "low"
+    assert result["metrics"]["hard_runs_per_week"] == pytest.approx(0.25)
 
 
 def test_speed_weakness_without_pb_or_hard(conn, seeded_profile):
@@ -355,7 +380,7 @@ def _seed_api_user(client):
             {
                 "goal": {"type": "general"},
                 "level": {"weekly_km": 20, "days_per_week": 3},
-                "onboarding_completed_at": "2026-12-01T00:00:00+00:00",
+                "onboarding_completed_at": datetime.now(timezone.utc).isoformat(),
             },
         )
         _insert_run(conn, "api-easy", days_ago=2)
@@ -402,6 +427,31 @@ def test_patch_analysis_override_can_be_restored(client):
     assert r.status_code == 200
     assert "speed" in _keys(r.json()["weaknesses"])
     assert "speed" not in r.json()["overrides"]
+
+
+def test_patch_analysis_override_preserves_profile_fields(client):
+    _seed_api_user(client)
+    before = client.get("/api/profile").json()["profile"]
+    r = client.patch(
+        "/api/profile/analysis", json={"key": "speed", "accepted": False}
+    )
+    assert r.status_code == 200
+    after = client.get("/api/profile").json()["profile"]
+    assert after["goal"] == before["goal"]
+    assert after["level"] == before["level"]
+    assert after["onboarding_completed_at"] == before["onboarding_completed_at"]
+    assert after["analysis_overrides"]["speed"]["accepted"] is False
+
+
+def test_patch_analysis_maps_value_error_to_422(client, monkeypatch):
+    def boom(*args, **kwargs):
+        raise ValueError("unknown analysis key")
+
+    monkeypatch.setattr(api, "set_analysis_override", boom)
+    r = client.patch(
+        "/api/profile/analysis", json={"key": "speed", "accepted": False}
+    )
+    assert r.status_code == 422
 
 
 def test_patch_analysis_rejects_unknown_key(client):

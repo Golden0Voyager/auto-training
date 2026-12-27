@@ -1,8 +1,9 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta, timezone, tzinfo
 from typing import Any
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from .activity_classifier import classify_user_activities
 from .profile_service import load_profile, save_profile
@@ -47,11 +48,27 @@ RACE_DISTANCE_KM = {
 }
 
 
-def _now() -> datetime:
-    return datetime.now(timezone.utc).replace(tzinfo=None)
+def _profile_timezone(profile: dict) -> tzinfo:
+    name = profile.get("timezone")
+    fallback = "Asia/Shanghai"
+    if not isinstance(name, str) or not name:
+        name = fallback
+    try:
+        return ZoneInfo(name)
+    except (ZoneInfoNotFoundError, ValueError):
+        pass
+    try:
+        return ZoneInfo(fallback)
+    except (ZoneInfoNotFoundError, ValueError):
+        return timezone(timedelta(hours=8))
 
 
-def _parse_started_at(value: Any) -> datetime | None:
+def _local_now(profile: dict) -> tuple[datetime, tzinfo]:
+    tz = _profile_timezone(profile)
+    return datetime.now(tz).replace(tzinfo=None), tz
+
+
+def _parse_started_at(value: Any, tz: tzinfo) -> datetime | None:
     if not value:
         return None
     try:
@@ -59,7 +76,7 @@ def _parse_started_at(value: Any) -> datetime | None:
     except (TypeError, ValueError):
         return None
     if parsed.tzinfo is not None:
-        parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+        parsed = parsed.astimezone(tz).replace(tzinfo=None)
     return parsed
 
 
@@ -72,8 +89,9 @@ def _number(value: Any) -> float | None:
         return None
 
 
-def _fetch_runs(conn, user_id: str) -> list[dict]:
-    now = _now()
+def _fetch_runs(
+    conn, user_id: str, now: datetime, tz: tzinfo
+) -> list[dict]:
     cutoff = (now - timedelta(days=CONSISTENCY_WINDOW_DAYS)).date().isoformat()
     rows = conn.execute(
         "SELECT id, started_at, distance_m FROM activities "
@@ -82,7 +100,7 @@ def _fetch_runs(conn, user_id: str) -> list[dict]:
     ).fetchall()
     runs = []
     for row in rows:
-        started = _parse_started_at(row["started_at"])
+        started = _parse_started_at(row["started_at"], tz)
         distance = _number(row["distance_m"])
         if started is None or distance is None or distance <= 0:
             continue
@@ -99,8 +117,9 @@ def _fetch_runs(conn, user_id: str) -> list[dict]:
     return runs
 
 
-def _hard_run_count(conn, user_id: str) -> int:
-    now = _now()
+def _hard_run_count(
+    conn, user_id: str, now: datetime, tz: tzinfo
+) -> int:
     cutoff = (now - timedelta(days=HARD_WINDOW_DAYS)).date().isoformat()
     rows = conn.execute(
         "SELECT a.started_at, c.run_type, c.intensity FROM activities a "
@@ -110,7 +129,7 @@ def _hard_run_count(conn, user_id: str) -> int:
     ).fetchall()
     count = 0
     for row in rows:
-        started = _parse_started_at(row["started_at"])
+        started = _parse_started_at(row["started_at"], tz)
         if started is None:
             continue
         days_ago = (now - started).total_seconds() / 86400
@@ -222,7 +241,7 @@ def _speed_finding(
     profile: dict, hard_runs: int, active_weeks: int, metrics: dict
 ) -> tuple[str, dict]:
     pb = _personal_best(profile)
-    hard_per_week = hard_runs / max(active_weeks, 1)
+    hard_per_week = hard_runs / (HARD_WINDOW_DAYS / 7)
 
     metrics["hard_runs_28d"] = hard_runs
     metrics["hard_runs_per_week"] = round(hard_per_week, 2)
@@ -241,10 +260,10 @@ def _speed_finding(
     is_strength = pb is not None or hard_per_week >= HARD_RUNS_PER_WEEK
     if pb is not None:
         confidence = "high"
-    elif is_strength:
-        confidence = "high" if hard_runs >= 8 else "medium"
     elif active_weeks < 2:
         confidence = "low"
+    elif is_strength:
+        confidence = "high" if hard_runs >= 8 else "medium"
     else:
         confidence = "medium"
 
@@ -388,8 +407,9 @@ def _is_overridden(overrides: dict, key: str) -> bool:
 def analyze_profile(conn, user_id: str) -> dict:
     classify_user_activities(conn, user_id)
     profile = load_profile(conn, user_id)
-    runs = _fetch_runs(conn, user_id)
-    hard_runs = _hard_run_count(conn, user_id)
+    now, tz = _local_now(profile)
+    runs = _fetch_runs(conn, user_id, now, tz)
+    hard_runs = _hard_run_count(conn, user_id, now, tz)
 
     metrics: dict[str, Any] = {"window_days": CONSISTENCY_WINDOW_DAYS}
     active_weeks_28d = _weeks_with_runs(runs, ENDURANCE_WINDOW_DAYS)

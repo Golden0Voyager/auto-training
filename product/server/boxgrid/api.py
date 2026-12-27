@@ -327,7 +327,10 @@ def patch_profile_analysis(
     user: dict = Depends(current_user),
     conn=Depends(get_conn),
 ) -> dict:
-    return set_analysis_override(conn, user["id"], body.key, body.accepted)
+    try:
+        return set_analysis_override(conn, user["id"], body.key, body.accepted)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 def _has_pb(level: dict[str, Any]) -> bool:
