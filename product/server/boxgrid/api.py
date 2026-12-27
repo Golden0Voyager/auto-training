@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import os
+from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Literal
 
@@ -14,6 +15,7 @@ from . import shoes as shoes_service
 from .activities import list_activities
 from .activity_classifier import (
     backfill_missing_classifications,
+    classify_user_activities,
     load_classifications,
     set_manual_classification,
 )
@@ -24,6 +26,7 @@ from .garmin_source import (
     load_garmin_client_from_ticket,
     load_garmin_client_from_token,
 )
+from .plan_sync import get_active_plan, sync_garmin_plans
 from .profile_analysis import analyze_profile, set_analysis_override
 from .profile_service import (
     DEFAULT_PROFILE,
@@ -421,7 +424,28 @@ def sync_garmin_endpoint(
     shoes_service.import_gear(conn, user_id)
     assignments.assign_from_garmin_gear(conn, user_id)
     shoes_service.recompute_mileage(conn, user_id)
+    classify_user_activities(conn, user_id)
     return result
+
+
+@router.post("/plans/sync-garmin")
+def sync_garmin_plans_endpoint(
+    source: GarminSource = Depends(get_source),
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    try:
+        result = sync_garmin_plans(conn, user["id"], source)
+    except SyncAuthError as exc:
+        raise HTTPException(status_code=401, detail=str(exc)) from exc
+    return asdict(result)
+
+
+@router.get("/plans/active")
+def get_active_plan_endpoint(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    return {"plan": get_active_plan(conn, user["id"])}
 
 
 @router.get("/activities")

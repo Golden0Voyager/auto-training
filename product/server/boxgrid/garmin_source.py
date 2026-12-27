@@ -78,6 +78,64 @@ class GarminSource:
     def fetch_activities(self, start_date: str, end_date: str) -> list[dict]:
         return self.client.get_activities_by_date(start_date, end_date) or []
 
+    def fetch_active_plans(self, cdate: str) -> dict:
+        try:
+            payload = self.client.get_active_training_plans(cdate)
+        except (
+            GarminConnectAuthenticationError,
+            GarminConnectTooManyRequestsError,
+            GarminConnectConnectionError,
+        ) as exc:
+            raise SyncAuthError(f"Garmin active plans unavailable: {exc}") from exc
+        if isinstance(payload, dict):
+            return payload
+        return {"trainingPlanList": payload or []}
+
+    def fetch_training_plan_tasks(self, plan_id: str | int) -> list[dict]:
+        try:
+            payload = self.client.get_training_plan_tasks(str(plan_id))
+        except (
+            GarminConnectAuthenticationError,
+            GarminConnectTooManyRequestsError,
+            GarminConnectConnectionError,
+        ) as exc:
+            raise SyncAuthError(f"Garmin training plan tasks unavailable: {exc}") from exc
+        if isinstance(payload, list):
+            return payload
+        if isinstance(payload, dict):
+            for key in ("taskList", "trainingPlanTaskList"):
+                value = payload.get(key)
+                if isinstance(value, list):
+                    return value
+        return []
+
+    def fetch_scheduled_workouts(self, start: str, end: str) -> list[dict]:
+        try:
+            payload = self.client.get_scheduled_workouts_by_period(start, end)
+        except (
+            GarminConnectAuthenticationError,
+            GarminConnectTooManyRequestsError,
+            GarminConnectConnectionError,
+        ) as exc:
+            raise SyncAuthError(f"Garmin scheduled workouts unavailable: {exc}") from exc
+        return payload if isinstance(payload, list) else []
+
+    def fetch_scheduled_workout_detail(self, scheduled_id: str) -> dict | None:
+        """Best-effort detail lookup; only auth/rate-limit failures abort the sync."""
+
+        try:
+            detail = self.client.get_scheduled_workout_by_id(str(scheduled_id))
+        except GarminConnectAuthenticationError as exc:
+            raise SyncAuthError(
+                f"Garmin token expired or authentication failed ({exc}). "
+                "Run garmin-mcp-lite-login again."
+            ) from exc
+        except GarminConnectTooManyRequestsError as exc:
+            raise SyncAuthError("Garmin rate-limited the request. Try again later.") from exc
+        except Exception:
+            return None
+        return detail if isinstance(detail, dict) else None
+
     def fetch_activity_detail(self, activity_id: str) -> dict:
         raw = self.client.get_activity(str(activity_id))
         summary = dict(raw.get("summaryDTO") or {})
