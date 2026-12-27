@@ -29,13 +29,17 @@ from .garmin_source import (
     load_garmin_client_from_ticket,
     load_garmin_client_from_token,
 )
+from .plan_match import match_plan_activities
 from .plan_parser import parse_plan_document
 from .plan_sync import sync_garmin_plans
 from .plans import (
+    PLAN_FIELDS,
+    SESSION_FIELDS,
     activate_plan,
     copy_plan,
     create_plan,
     get_active_plan,
+    list_plans,
     update_session,
 )
 from .profile_analysis import analyze_profile, set_analysis_override
@@ -295,6 +299,53 @@ def delete_garmin_connection(
     return {"provider": "garmin", "status": "disconnected"}
 
 
+def _rows_as_dicts(conn, sql: str, params: list | tuple) -> list[dict]:
+    return [dict(row) for row in conn.execute(sql, params).fetchall()]
+
+
+def _export_plans(conn, user_id: str) -> list[dict]:
+    columns = ", ".join(PLAN_FIELDS)
+    plans = _rows_as_dicts(
+        conn,
+        f"SELECT {columns} FROM training_plans WHERE user_id = ? "
+        "ORDER BY created_at, id",
+        (user_id,),
+    )
+    for plan in plans:
+        plan["read_only"] = bool(plan["read_only"])
+    return plans
+
+
+def _export_plan_sessions(conn, user_id: str) -> list[dict]:
+    columns = ", ".join(SESSION_FIELDS)
+    rows = _rows_as_dicts(
+        conn,
+        f"SELECT {columns} FROM plan_sessions WHERE user_id = ? "
+        "ORDER BY plan_id, date IS NULL, date, week_index, day_of_week, id",
+        (user_id,),
+    )
+    for row in rows:
+        row["confirmed"] = bool(row["confirmed"])
+    return rows
+
+
+def _export_plan_uploads(conn, user_id: str) -> list[dict]:
+    rows = _rows_as_dicts(
+        conn,
+        "SELECT id, user_id, filename, mime, status, parsed_json, error, "
+        "created_at, updated_at FROM plan_uploads WHERE user_id = ? "
+        "ORDER BY created_at, id",
+        (user_id,),
+    )
+    for row in rows:
+        if row["parsed_json"]:
+            try:
+                row["parsed_json"] = json.loads(row["parsed_json"])
+            except (TypeError, ValueError):
+                pass
+    return rows
+
+
 @router.get("/export")
 def export_data(
     user: dict = Depends(current_user), conn=Depends(get_conn)
@@ -306,6 +357,24 @@ def export_data(
         "shoes": shoes_service.list_shoes(conn, user_id),
         "activities": list_activities(conn, user_id, limit=100000),
         "unassigned": assignments.list_unassigned(conn, user_id),
+        "training_plans": _export_plans(conn, user_id),
+        "plan_sessions": _export_plan_sessions(conn, user_id),
+        "plan_uploads": _export_plan_uploads(conn, user_id),
+        "activity_classifications": _rows_as_dicts(
+            conn,
+            "SELECT c.activity_id, c.run_type, c.intensity, c.confidence, "
+            "c.source, c.updated_at FROM activity_classifications c "
+            "JOIN activities a ON a.id = c.activity_id "
+            "WHERE a.user_id = ? ORDER BY c.activity_id",
+            (user_id,),
+        ),
+        "today_choices": _rows_as_dicts(
+            conn,
+            "SELECT id, user_id, date, plan_session_id, choice, shoe_id, "
+            "created_at FROM today_choices WHERE user_id = ? "
+            "ORDER BY date, created_at, id",
+            (user_id,),
+        ),
         "connections": [
             {
                 "provider": row["provider"],
@@ -481,6 +550,7 @@ def sync_garmin_endpoint(
     assignments.assign_from_garmin_gear(conn, user_id)
     shoes_service.recompute_mileage(conn, user_id)
     classify_user_activities(conn, user_id)
+    match_plan_activities(conn, user_id)
     return result
 
 
@@ -494,13 +564,23 @@ def sync_garmin_plans_endpoint(
         result = sync_garmin_plans(conn, user["id"], source)
     except SyncAuthError as exc:
         raise HTTPException(status_code=401, detail=str(exc)) from exc
+    match_plan_activities(conn, user["id"])
     return asdict(result)
+
+
+@router.get("/plans")
+def list_plans_endpoint(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    match_plan_activities(conn, user["id"])
+    return {"plans": list_plans(conn, user["id"])}
 
 
 @router.get("/plans/active")
 def get_active_plan_endpoint(
     user: dict = Depends(current_user), conn=Depends(get_conn)
 ) -> dict:
+    match_plan_activities(conn, user["id"])
     return {"plan": get_active_plan(conn, user["id"])}
 
 
@@ -513,6 +593,7 @@ def plan_check_endpoint(
 ) -> dict:
     profile = load_profile(conn, user["id"])
     day = date or today_service.local_today(profile)
+    match_plan_activities(conn, user["id"], plan_id)
     try:
         check = today_service.check_plan_week(
             conn, user["id"], plan_id, day
@@ -606,6 +687,7 @@ def get_today_endpoint(
 ) -> dict:
     profile = load_profile(conn, user["id"])
     day = date or today_service.local_today(profile)
+    match_plan_activities(conn, user["id"])
     return today_service.get_today(conn, user["id"], day)
 
 
