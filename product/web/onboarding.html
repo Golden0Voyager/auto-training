@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>开始使用盒练 BoxGrid</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body class="onboarding-page">
+  <main class="onboarding">
+    <header class="onboarding__head">
+      <div class="brand">
+        <span class="brand__cn">盒练</span>
+        <span class="brand__en">BoxGrid</span>
+      </div>
+      <p id="onboarding-progress" class="onboarding__progress">第 1 步 / 3</p>
+      <p class="muted">三个问题，帮你安排今天练什么、穿哪双。</p>
+    </header>
+
+    <form id="onboarding-form" class="onboarding__card" novalidate hidden>
+      <section class="step" data-step="1">
+        <h1>你想练什么？</h1>
+        <p class="muted">先定方向，计划会围绕它来排。</p>
+        <div class="choices" role="radiogroup" aria-label="训练目标">
+          <label class="choice">
+            <input type="radio" name="goal-type" value="race">
+            <span>比赛</span>
+            <small>为一场比赛做准备</small>
+          </label>
+          <label class="choice">
+            <input type="radio" name="goal-type" value="general">
+            <span>规律训练 / 健康跑</span>
+            <small>持续跑，稳步提升</small>
+          </label>
+          <label class="choice">
+            <input type="radio" name="goal-type" value="recovery">
+            <span>减量 / 恢复</span>
+            <small>降低负荷，找回状态</small>
+          </label>
+        </div>
+
+        <div id="race-fields" class="step__extra" hidden>
+          <label class="field">
+            <span>比赛距离</span>
+            <select id="race-distance">
+              <option value="">请选择</option>
+              <option value="5k">5K</option>
+              <option value="10k">10K</option>
+              <option value="half">半程马拉松</option>
+              <option value="full">全程马拉松</option>
+              <option value="other">其他距离</option>
+            </select>
+          </label>
+          <label id="race-distance-custom-field" class="field" hidden>
+            <span>距离（km）</span>
+            <input id="race-distance-custom" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="15">
+          </label>
+          <label class="field">
+            <span>比赛日期（可选）</span>
+            <input id="race-date" type="date">
+          </label>
+          <label class="field">
+            <span>目标成绩（可选）</span>
+            <input id="target-time" type="text" inputmode="numeric" placeholder="例如 1:45:00">
+          </label>
+        </div>
+      </section>
+
+      <section class="step" data-step="2" hidden>
+        <h1>你想提高什么？</h1>
+        <p class="muted">可多选，不确定就选最想改善的一项。</p>
+        <div class="choices choices--grid">
+          <label class="choice">
+            <input type="checkbox" name="improve" value="endurance">
+            <span>耐力底子</span>
+          </label>
+          <label class="choice">
+            <input type="checkbox" name="improve" value="speed">
+            <span>速度 / 配速</span>
+          </label>
+          <label class="choice">
+            <input type="checkbox" name="improve" value="race">
+            <span>比赛成绩</span>
+          </label>
+          <label class="choice">
+            <input type="checkbox" name="improve" value="consistency">
+            <span>训练稳定性</span>
+          </label>
+          <label class="choice">
+            <input type="checkbox" name="improve" value="form">
+            <span>跑姿 / 步频</span>
+          </label>
+          <label class="choice">
+            <input type="checkbox" name="improve" value="other">
+            <span>其他</span>
+          </label>
+        </div>
+        <label class="field">
+          <span>补充说明（可选）</span>
+          <input id="improve-other" type="text" maxlength="100" placeholder="比如：爬坡能力">
+        </label>
+      </section>
+
+      <section class="step" data-step="3" hidden>
+        <h1>你现在的水平？</h1>
+        <p class="muted">按最近 3 个月的情况填，估算即可。</p>
+        <div class="field-grid">
+          <label class="field">
+            <span>平均周跑量（km）</span>
+            <input id="weekly-km" type="number" min="0" step="0.1" inputmode="decimal" placeholder="40">
+          </label>
+          <label class="field">
+            <span>最长一次距离（km）</span>
+            <input id="longest-km" type="number" min="0" step="0.1" inputmode="decimal" placeholder="18">
+          </label>
+          <label class="field">
+            <span>每周可训练天数</span>
+            <select id="days-per-week">
+              <option value="">请选择</option>
+              <option value="1">1 天</option>
+              <option value="2">2 天</option>
+              <option value="3">3 天</option>
+              <option value="4">4 天</option>
+              <option value="5">5 天</option>
+              <option value="6">6 天</option>
+              <option value="7">7 天</option>
+            </select>
+          </label>
+        </div>
+
+        <h2 class="step__subhead">最近比赛 / PB（可选）</h2>
+        <div class="field-grid">
+          <label class="field">
+            <span>距离</span>
+            <select id="pb-distance">
+              <option value="">未填</option>
+              <option value="5k">5K</option>
+              <option value="10k">10K</option>
+              <option value="half">半程马拉松</option>
+              <option value="full">全程马拉松</option>
+              <option value="other">其他距离</option>
+            </select>
+          </label>
+          <label id="pb-distance-custom-field" class="field" hidden>
+            <span>距离（km）</span>
+            <input id="pb-distance-custom" type="number" min="0.1" step="0.1" inputmode="decimal" placeholder="8">
+          </label>
+          <label class="field">
+            <span>成绩</span>
+            <input id="pb-time" type="text" inputmode="numeric" placeholder="例如 45:00 或 1:35:00">
+          </label>
+        </div>
+        <label class="check">
+          <input id="strength" type="checkbox">
+          <span>最近做过力量训练</span>
+        </label>
+      </section>
+
+      <section class="step" data-step="4" hidden>
+        <h1>连接手表（可选）</h1>
+        <p class="muted">Garmin 会同步活动、装备和进行中的训练计划。也可以先跳过，之后在「我的」里连接。</p>
+        <label class="field">
+          <span>粘贴 garmin_tokens.json 的内容</span>
+          <textarea id="garmin-token" rows="4" autocomplete="off" spellcheck="false" placeholder='{"oauth1_token": "..."}'></textarea>
+        </label>
+      </section>
+
+      <p id="onboarding-status" class="status" role="status"></p>
+
+      <div class="onboarding__actions">
+        <button id="back" class="btn btn--ghost" type="button" hidden>上一步</button>
+        <button id="skip-watch" class="btn btn--ghost" type="button" hidden>先跳过</button>
+        <button id="next" class="btn" type="submit">下一步</button>
+      </div>
+    </form>
+  </main>
+
+  <script src="/api.js"></script>
+  <script src="/onboarding.js"></script>
+</body>
+</html>
