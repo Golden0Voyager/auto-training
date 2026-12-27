@@ -231,7 +231,38 @@ def test_confirm_marks_explicit_upload_confirmed(client, sample_draft):
         conn.close()
 
 
-def test_confirm_without_upload_id_confirms_latest_parsed_upload(
+def test_confirm_without_upload_id_confirms_single_matching_upload(
+    client, sample_draft
+):
+    now = _now()
+    conn = _connect(client)
+    try:
+        conn.execute(
+            "INSERT INTO plan_uploads "
+            "(id, user_id, filename, mime, status, parsed_json, error, "
+            "created_at, updated_at) VALUES ('upload_match', 'u_local', "
+            "'plan.png', 'image/png', 'parsed', ?, NULL, ?, ?)",
+            (json.dumps(sample_draft, ensure_ascii=False), now, now),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    r = client.post("/api/plans", json={"draft": sample_draft})
+    assert r.status_code == 200
+    assert r.json()["plan"]["external_id"] == "upload_match"
+
+    conn = _connect(client)
+    try:
+        row = conn.execute(
+            "SELECT status FROM plan_uploads WHERE id = 'upload_match'"
+        ).fetchone()
+        assert row["status"] == "confirmed"
+    finally:
+        conn.close()
+
+
+def test_confirm_without_upload_id_skips_multiple_parsed_uploads(
     client, sample_draft
 ):
     now = _now()
@@ -241,18 +272,16 @@ def test_confirm_without_upload_id_confirms_latest_parsed_upload(
             "INSERT INTO plan_uploads "
             "(id, user_id, filename, mime, status, parsed_json, error, "
             "created_at, updated_at) VALUES (?, 'u_local', 'plan.png', "
-            "'image/png', ?, ?, NULL, ?, ?)",
+            "'image/png', 'parsed', ?, NULL, ?, ?)",
             [
                 (
-                    "upload_old",
-                    "parsed",
+                    "upload_one",
                     json.dumps(sample_draft, ensure_ascii=False),
-                    "2026-12-20T00:00:00+00:00",
-                    "2026-12-20T00:00:00+00:00",
+                    now,
+                    now,
                 ),
                 (
-                    "upload_new",
-                    "parsed",
+                    "upload_two",
                     json.dumps(sample_draft, ensure_ascii=False),
                     now,
                     now,
@@ -265,7 +294,7 @@ def test_confirm_without_upload_id_confirms_latest_parsed_upload(
 
     r = client.post("/api/plans", json={"draft": sample_draft})
     assert r.status_code == 200
-    assert r.json()["plan"]["external_id"] == "upload_new"
+    assert r.json()["plan"]["external_id"] is None
 
     conn = _connect(client)
     try:
@@ -276,9 +305,91 @@ def test_confirm_without_upload_id_confirms_latest_parsed_upload(
             ).fetchall()
         }
         assert statuses == {
-            "upload_old": "parsed",
-            "upload_new": "confirmed",
+            "upload_one": "parsed",
+            "upload_two": "parsed",
         }
+    finally:
+        conn.close()
+
+
+def test_confirm_without_upload_id_leaves_unrelated_upload_parsed(
+    client, sample_draft
+):
+    other_draft = {
+        "plan_name": "全马训练",
+        "start_date": None,
+        "race_date": None,
+        "weeks": [
+            {
+                "week_index": 1,
+                "focus": None,
+                "sessions": [_session(1, "long", 30)],
+            }
+        ],
+    }
+    now = _now()
+    conn = _connect(client)
+    try:
+        conn.execute(
+            "INSERT INTO plan_uploads "
+            "(id, user_id, filename, mime, status, parsed_json, error, "
+            "created_at, updated_at) VALUES ('upload_other', 'u_local', "
+            "'plan.png', 'image/png', 'parsed', ?, NULL, ?, ?)",
+            (json.dumps(other_draft, ensure_ascii=False), now, now),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    r = client.post("/api/plans", json={"draft": sample_draft})
+    assert r.status_code == 200
+    assert r.json()["plan"]["external_id"] is None
+
+    conn = _connect(client)
+    try:
+        row = conn.execute(
+            "SELECT status FROM plan_uploads WHERE id = 'upload_other'"
+        ).fetchone()
+        assert row["status"] == "parsed"
+    finally:
+        conn.close()
+
+
+def test_confirm_explicit_upload_requires_parsed_status(client, sample_draft):
+    now = _now()
+    conn = _connect(client)
+    try:
+        conn.execute(
+            "INSERT INTO plan_uploads "
+            "(id, user_id, filename, mime, status, parsed_json, error, "
+            "created_at, updated_at) VALUES ('upload_failed', 'u_local', "
+            "'plan.png', 'image/png', 'failed', NULL, '解析失败', ?, ?)",
+            (now, now),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    r = client.post(
+        "/api/plans",
+        json={"draft": sample_draft, "upload_id": "upload_failed"},
+    )
+    assert r.status_code == 422
+
+    conn = _connect(client)
+    try:
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) FROM training_plans WHERE user_id = 'u_local'"
+            ).fetchone()[0]
+            == 0
+        )
+        assert (
+            conn.execute(
+                "SELECT status FROM plan_uploads WHERE id = 'upload_failed'"
+            ).fetchone()["status"]
+            == "failed"
+        )
     finally:
         conn.close()
 
@@ -338,6 +449,26 @@ def test_active_plan_ignores_missing_current_plan_id(
 
     plan = client.get("/api/plans/active").json()["plan"]
     assert plan["id"] == synced_garmin_plan
+
+
+def test_active_plan_falls_back_when_current_plan_archived(
+    client, sample_draft, synced_garmin_plan
+):
+    created = client.post("/api/plans", json={"draft": sample_draft}).json()["plan"]
+
+    conn = _connect(client)
+    try:
+        conn.execute(
+            "UPDATE training_plans SET status = 'archived' WHERE id = ?",
+            (created["id"],),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    plan = client.get("/api/plans/active").json()["plan"]
+    assert plan["id"] == synced_garmin_plan
+    assert plan["status"] == "active"
 
 
 def test_active_plan_falls_back_to_upload_then_manual(client):
@@ -465,6 +596,54 @@ def test_copy_plan_is_manual_copy_and_leaves_original(
         )
     finally:
         conn.close()
+
+
+def test_copy_plan_clears_completed_activity_link(client, synced_garmin_plan):
+    now = _now()
+    conn = _connect(client)
+    try:
+        cursor = conn.execute(
+            "INSERT INTO activities "
+            "(user_id, source, external_id, started_at, sport, distance_m, "
+            "duration_s, created_at, updated_at) VALUES ('u_local', 'garmin', "
+            "'copy-link', ?, 'run', 8000, 3000, ?, ?)",
+            (now, now, now),
+        )
+        activity_id = cursor.lastrowid
+        session_id = conn.execute(
+            "SELECT id FROM plan_sessions WHERE plan_id = ? ORDER BY id LIMIT 1",
+            (synced_garmin_plan,),
+        ).fetchone()["id"]
+        conn.execute(
+            "UPDATE plan_sessions SET completed_activity_id = ? WHERE id = ?",
+            (activity_id, session_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    copied = client.post(f"/api/plans/{synced_garmin_plan}/copy").json()["plan"]
+    assert all(s["completed_activity_id"] is None for s in copied["sessions"])
+
+    conn = _connect(client)
+    try:
+        original = conn.execute(
+            "SELECT completed_activity_id FROM plan_sessions WHERE id = ?",
+            (session_id,),
+        ).fetchone()
+        assert original["completed_activity_id"] == activity_id
+    finally:
+        conn.close()
+
+
+def test_update_missing_session_on_read_only_plan_returns_404(
+    client, synced_garmin_plan
+):
+    r = client.patch(
+        f"/api/plans/{synced_garmin_plan}/sessions/missing",
+        json={"distance_km": 5},
+    )
+    assert r.status_code == 404
 
 
 def test_update_read_only_plan_returns_409(client, synced_garmin_plan):

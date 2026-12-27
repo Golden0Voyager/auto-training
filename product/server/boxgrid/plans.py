@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import json
 import math
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
@@ -203,11 +204,21 @@ def _current_week(start_date: str | None, sessions: list[dict]) -> int:
     return min(max_week, max(1, delta // 7 + 1))
 
 
+def _parsed_draft(value: Any) -> Any:
+    if not value:
+        return None
+    try:
+        return json.loads(value)
+    except (TypeError, ValueError):
+        return None
+
+
 def _resolve_upload(
     conn: sqlite3.Connection,
     user_id: str,
     upload_id: str | None,
     draft: dict,
+    normalized: dict,
     source: str,
 ) -> str | None:
     if source != "upload":
@@ -219,19 +230,25 @@ def _resolve_upload(
             explicit = candidate
     if explicit:
         row = conn.execute(
-            "SELECT id FROM plan_uploads WHERE id = ? AND user_id = ?",
+            "SELECT id, status FROM plan_uploads WHERE id = ? AND user_id = ?",
             (explicit, user_id),
         ).fetchone()
         if row is None:
             raise KeyError(explicit)
+        if row["status"] != "parsed":
+            raise ValueError("上传记录状态不可确认")
         return row["id"]
-    row = conn.execute(
-        "SELECT id FROM plan_uploads "
-        "WHERE user_id = ? AND status = 'parsed' "
-        "ORDER BY updated_at DESC, created_at DESC, id DESC LIMIT 1",
+
+    rows = conn.execute(
+        "SELECT id, parsed_json FROM plan_uploads "
+        "WHERE user_id = ? AND status = 'parsed'",
         (user_id,),
-    ).fetchone()
-    return row["id"] if row else None
+    ).fetchall()
+    if len(rows) != 1:
+        return None
+    if _parsed_draft(rows[0]["parsed_json"]) != normalized:
+        return None
+    return rows[0]["id"]
 
 
 def create_plan(
@@ -250,7 +267,9 @@ def create_plan(
     end_date = _end_date(normalized, sessions)
     current_week = _current_week(start_date, sessions)
     plan_id = f"{source}:{user_id}:{uuid4().hex}"
-    resolved_upload = _resolve_upload(conn, user_id, upload_id, draft, source)
+    resolved_upload = _resolve_upload(
+        conn, user_id, upload_id, draft, normalized, source
+    )
     now = _now()
 
     with conn:
@@ -324,7 +343,8 @@ def get_active_plan(
     current_id = profile.get("current_plan_id")
     if isinstance(current_id, str) and current_id:
         row = conn.execute(
-            "SELECT * FROM training_plans WHERE id = ? AND user_id = ?",
+            "SELECT * FROM training_plans "
+            "WHERE id = ? AND user_id = ? AND status = 'active'",
             (current_id, user_id),
         ).fetchone()
         if row is not None:
@@ -400,7 +420,7 @@ def copy_plan(
                   session_type, distance_km, duration_min, target_pace,
                   intensity, notes, source, external_id, confirmed,
                   completed_activity_id, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, ?, ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, NULL, ?, ?)
                 """,
                 (
                     f"{copy_id}:s{position:03d}",
@@ -417,7 +437,6 @@ def copy_plan(
                     row["notes"],
                     row["external_id"],
                     row["confirmed"],
-                    row["completed_activity_id"],
                     now,
                     now,
                 ),
@@ -529,9 +548,6 @@ def update_session(
     session_id: str,
     fields: dict,
 ) -> dict:
-    plan = _plan_row(conn, user_id, plan_id)
-    if plan["read_only"]:
-        raise PermissionError("read-only plan")
     row = conn.execute(
         "SELECT * FROM plan_sessions "
         "WHERE id = ? AND plan_id = ? AND user_id = ?",
@@ -539,6 +555,9 @@ def update_session(
     ).fetchone()
     if row is None:
         raise KeyError(session_id)
+    plan = _plan_row(conn, user_id, plan_id)
+    if plan["read_only"]:
+        raise PermissionError("read-only plan")
 
     clean = _validate_session_fields(fields)
     if not clean:
