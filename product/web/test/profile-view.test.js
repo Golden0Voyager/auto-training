@@ -58,7 +58,9 @@ test('profile render exposes accept and reject controls for findings', () => {
     overrides: {},
   });
   assert.ok(html.includes('data-analysis-key="endurance"'));
+  assert.ok(html.includes('data-analysis-accepted="true"'));
   assert.ok(html.includes('data-analysis-accepted="false"'));
+  assert.ok(html.includes('确认'));
   assert.ok(html.includes('否定'));
 });
 

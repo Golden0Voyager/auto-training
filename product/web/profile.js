@@ -140,6 +140,9 @@
     const actions = key
       ? '<div class="profile__finding-actions">' +
         '<button type="button" class="btn btn--small btn--ghost" ' +
+          'data-analysis-key="' + esc(key) + '" data-analysis-accepted="true">' +
+          '确认</button>' +
+        '<button type="button" class="btn btn--small btn--ghost" ' +
           'data-analysis-key="' + esc(key) + '" data-analysis-accepted="false">' +
           '否定</button>' +
         '</div>'
