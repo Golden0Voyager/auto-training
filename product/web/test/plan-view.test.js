@@ -135,6 +135,7 @@ test('readDraftFromTable reads header and grouped sessions', () => {
     plan_name: '冬训 10K',
     start_date: '2026-12-28',
     race_date: null,
+    current_week: null,
     weeks: [
       {
         week_index: 1,
@@ -259,4 +260,77 @@ test('renderCheck shows status reasons and evidence', () => {
   assert.ok(html.includes('计划周量增幅偏大'));
   assert.ok(html.includes('最近 4 周共 40.0 km'));
   assert.equal(P.renderCheck(null), '');
+});
+
+test('renderDraft includes current week and readDraftFromTable reads it', () => {
+  const rendered = P.renderDraft({
+    plan_name: '冬训',
+    weeks: [{ week_index: 1, sessions: [] }],
+  });
+  assert.ok(rendered.includes('data-draft-field="current_week"'));
+
+  const root = fakeRoot({
+    header: { plan_name: '冬训', current_week: '3' },
+    rows: [fakeRow(1, { type: 'easy', distance_km: '8' })],
+  });
+  const draft = P.readDraftFromTable(root);
+  assert.equal(draft.current_week, 3);
+});
+
+test('renderWeek shows session edit controls only for editable plans', () => {
+  const editable = P.renderWeek({
+    id: 'manual:u:1',
+    name: '可编辑计划',
+    current_week: 1,
+    read_only: false,
+    sessions: [{
+      id: 's1', week_index: 1, day_of_week: 1,
+      session_type: 'easy', distance_km: 8, notes: '轻松',
+    }],
+  });
+  assert.ok(editable.includes('data-edit-session="s1"'));
+  assert.ok(editable.includes('data-edit-row="s1"'));
+  assert.ok(editable.includes('data-save-session="s1"'));
+  assert.ok(editable.includes('data-edit-field="date"'));
+  assert.ok(editable.includes('data-edit-field="session_type"'));
+  assert.ok(editable.includes('data-edit-field="distance_km"'));
+  assert.ok(editable.includes('data-edit-field="notes"'));
+
+  const readOnly = P.renderWeek({
+    id: 'garmin:u:1',
+    name: '只读计划',
+    current_week: 1,
+    read_only: true,
+    sessions: [{
+      id: 's1', week_index: 1, day_of_week: 1,
+      session_type: 'easy', distance_km: 8,
+    }],
+  });
+  assert.ok(!readOnly.includes('data-edit-session'));
+  assert.ok(!readOnly.includes('data-save-session'));
+});
+
+test('renderPlanList lists plans and activate actions', () => {
+  const html = P.renderPlanList([
+    {
+      id: 'manual:u:1', name: '当前计划', source: 'manual',
+      status: 'active', current_week: 2, sessions: [{ id: 's1' }],
+    },
+    {
+      id: 'manual:u:2', name: '旧计划（副本）', source: 'manual',
+      status: 'active', current_week: 1, sessions: [],
+    },
+    {
+      id: 'garmin:u:1', name: '完成的计划', source: 'garmin_active',
+      status: 'completed', sessions: [],
+    },
+  ], 'manual:u:1');
+
+  assert.ok(html.includes('当前计划'));
+  assert.ok(html.includes('旧计划（副本）'));
+  assert.ok(html.includes('data-plan-activate="manual:u:2"'));
+  assert.ok(!html.includes('data-plan-activate="manual:u:1"'));
+  assert.ok(!html.includes('data-plan-activate="garmin:u:1"'));
+  assert.ok(html.includes('已完成'));
+  assert.ok(!html.includes('undefined'));
 });

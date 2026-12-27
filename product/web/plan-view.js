@@ -30,6 +30,21 @@
     insufficient_data: '数据不足',
   };
   const GOAL_TEXT = { race: '比赛', general: '持续训练', recovery: '恢复' };
+  const SOURCE_TEXT = {
+    garmin_active: 'Garmin 训练计划',
+    garmin_scheduled: 'Garmin 课表',
+    upload: '上传计划',
+    manual: '手动计划',
+    generated_today: '生成今天',
+    generated_week: '生成 7 天',
+    generated_race: '比赛周期',
+  };
+  const STATUS_TEXT = {
+    active: '使用中',
+    draft: '草稿',
+    completed: '已完成',
+    archived: '已归档',
+  };
   const DATE_RE = /^(\d{4})-(\d{2})-(\d{2})$/;
   const MAX_WEEKS = 30;
 
@@ -105,7 +120,44 @@
     return { text: '未完成', className: 'plan-session--todo' };
   }
 
-  function renderWeekSession(session) {
+  function renderSessionEditRow(session) {
+    const item = session && typeof session === 'object' ? session : {};
+    const id = text(item.id);
+    if (!id) return '';
+    return (
+      '<tr class="plan-edit-row" data-edit-row="' + esc(id) + '" hidden>' +
+        '<td colspan="8">' +
+          '<div class="plan-edit">' +
+            '<label class="field">日期' +
+              '<input type="date" data-edit-field="date" value="' +
+                esc(valueText(text(item.date).slice(0, 10))) + '">' +
+            '</label>' +
+            '<label class="field">课型' +
+              '<select data-edit-field="session_type">' +
+                typeOptions(sessionType(item)) +
+              '</select>' +
+            '</label>' +
+            '<label class="field">距离 km' +
+              '<input type="number" min="0" step="0.1" data-edit-field="distance_km" value="' +
+                esc(valueText(item.distance_km)) + '">' +
+            '</label>' +
+            '<label class="field">备注' +
+              '<input type="text" data-edit-field="notes" value="' +
+                esc(valueText(item.notes)) + '">' +
+            '</label>' +
+            '<div class="plan-edit__actions">' +
+              '<button type="button" class="btn btn--small" data-save-session="' +
+                esc(id) + '">保存</button>' +
+              '<button type="button" class="btn btn--small btn--ghost" ' +
+                'data-cancel-edit="' + esc(id) + '">取消</button>' +
+            '</div>' +
+          '</div>' +
+        '</td>' +
+      '</tr>'
+    );
+  }
+
+  function renderWeekSession(session, editable) {
     const item = session && typeof session === 'object' ? session : {};
     const type = sessionType(item);
     const state = sessionState(item);
@@ -113,9 +165,14 @@
     const duration = optionalNumberText(item.duration_min);
     const intensity = text(item.intensity);
     const pace = text(item.target_pace);
+    const id = text(item.id);
+    const edit = editable && id
+      ? '<td><button type="button" class="btn btn--small btn--ghost" ' +
+        'data-edit-session="' + esc(id) + '">编辑</button></td>'
+      : '<td></td>';
     return (
       '<tr class="plan-session ' + state.className + '"' +
-        (item.id ? ' data-plan-session="' + esc(item.id) + '"' : '') + '>' +
+        (id ? ' data-plan-session="' + esc(id) + '"' : '') + '>' +
         '<td>' + esc(sessionDayLabel(item)) + '</td>' +
         '<td>' + esc(SESSION_TEXT[type] || type || '训练') + '</td>' +
         '<td>' + (distance ? esc(distance) + ' km' : '—') + '</td>' +
@@ -123,6 +180,7 @@
         '<td>' + (pace ? esc(pace) : '—') + '</td>' +
         '<td>' + (intensity ? esc(INTENSITY_TEXT[intensity] || intensity) : '—') + '</td>' +
         '<td>' + esc(state.text) + '</td>' +
+        edit +
       '</tr>'
     );
   }
@@ -183,6 +241,7 @@
     const badge = plan.read_only
       ? '<span class="tag tag--warn">只读</span>'
       : '<span class="tag">可编辑</span>';
+    const editable = !plan.read_only && !!text(plan.id);
     const eyebrow = pending ? '副本（待激活）' : '当前计划';
     let note = plan.read_only
       ? '<p class="plan__note">Garmin 同步的计划是只读快照。复制成自己的计划后可以编辑课程。</p>'
@@ -197,8 +256,11 @@
         '<div class="plan-week-wrap">' +
           '<table class="plan-week">' +
             '<thead><tr><th>日期</th><th>课型</th><th>距离</th><th>时长</th>' +
-              '<th>目标配速</th><th>强度</th><th>状态</th></tr></thead>' +
-            '<tbody>' + currentSessions.map(renderWeekSession).join('') + '</tbody>' +
+              '<th>目标配速</th><th>强度</th><th>状态</th><th></th></tr></thead>' +
+            '<tbody>' + currentSessions.map(function (session) {
+              return renderWeekSession(session, editable) +
+                (editable ? renderSessionEditRow(session) : '');
+            }).join('') + '</tbody>' +
           '</table>' +
         '</div>'
       )
@@ -367,8 +429,13 @@
             '<input type="date" data-draft-field="race_date" value="' +
               esc(valueText(data.race_date)) + '">' +
           '</label>' +
+          '<label class="field">当前第几周' +
+            '<input type="number" min="1" max="' + MAX_WEEKS + '" step="1" ' +
+              'data-draft-field="current_week" value="' +
+              esc(valueText(data.current_week)) + '">' +
+          '</label>' +
         '</div>' +
-        '<p class="draft__hint">不确定的字段留空，不猜。确认前不会生效。</p>' +
+        '<p class="draft__hint">没有日期的课程需要填写开始日期或当前周；确认前不会生效。</p>' +
         weeks.map(renderDraftWeek).join('') +
       '</div>'
     );
@@ -470,7 +537,12 @@
 
     const startDate = parseOptionalDate(readHeader(root, 'start_date'));
     const raceDate = parseOptionalDate(readHeader(root, 'race_date'));
-    if (!startDate.ok || !raceDate.ok) return null;
+    const currentWeek = parseOptionalInt(
+      readHeader(root, 'current_week'),
+      1,
+      MAX_WEEKS
+    );
+    if (!startDate.ok || !raceDate.ok || !currentWeek.ok) return null;
 
     const rows = nodeList(root.querySelectorAll('[data-session]'));
     const weeks = [];
@@ -497,14 +569,55 @@
       plan_name: readHeader(root, 'plan_name') || null,
       start_date: startDate.value,
       race_date: raceDate.value,
+      current_week: currentWeek.value,
       weeks: weeks,
     };
+  }
+
+  function renderPlanList(plans, currentId) {
+    const list = Array.isArray(plans) ? plans : [];
+    if (!list.length) {
+      return '<p class="muted">还没有保存的计划。</p>';
+    }
+    const current = text(currentId);
+    return '<ul class="plan-list">' + list.map(function (plan) {
+      const item = plan && typeof plan === 'object' ? plan : {};
+      const id = text(item.id);
+      const status = text(item.status) || 'active';
+      const source = text(item.source);
+      const isCurrent = id && id === current;
+      const meta = [];
+      if (source) meta.push(SOURCE_TEXT[source] || source);
+      meta.push(STATUS_TEXT[status] || status);
+      if (text(item.start_date)) meta.push('开始 ' + text(item.start_date));
+      if (item.current_week) meta.push('第 ' + integer(item.current_week) + ' 周');
+      if (Array.isArray(item.sessions)) {
+        meta.push(item.sessions.length + ' 节课');
+      }
+      const action = isCurrent
+        ? '<span class="tag">当前</span>'
+        : (status === 'active' && id
+          ? '<button type="button" class="btn btn--small btn--ghost" ' +
+            'data-plan-activate="' + esc(id) + '">切换到此计划</button>'
+          : '');
+      return (
+        '<li class="plan-list__item' + (isCurrent ? ' plan-list__item--current' : '') + '"' +
+          (id ? ' data-plan="' + esc(id) + '"' : '') + '>' +
+          '<div class="plan-list__meta">' +
+            '<strong>' + esc(item.name || '训练计划') + '</strong>' +
+            '<span>' + esc(meta.join(' · ')) + '</span>' +
+          '</div>' +
+          action +
+        '</li>'
+      );
+    }).join('') + '</ul>';
   }
 
   return {
     renderWeek: renderWeek,
     renderCheck: renderCheck,
     renderDraft: renderDraft,
+    renderPlanList: renderPlanList,
     renderSessionRow: renderSessionRow,
     readDraftFromTable: readDraftFromTable,
   };

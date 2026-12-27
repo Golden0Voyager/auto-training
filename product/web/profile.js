@@ -21,6 +21,13 @@
     other: '其他',
   };
   const CONFIDENCE_LABELS = { high: '高', medium: '中', low: '低' };
+  const ANALYSIS_LABELS = {
+    endurance: '耐力底子',
+    speed: '速度',
+    consistency: '稳定性',
+    load: '负荷',
+    race_readiness: '比赛准备度',
+  };
   const RACE_DISTANCE_LABELS = {
     half: '半程马拉松',
     full: '全程马拉松',
@@ -122,21 +129,31 @@
   }
 
   function renderFinding(item) {
-    const confidence = CONFIDENCE_LABELS[item.confidence] || '';
-    const evidence = (Array.isArray(item.evidence) ? item.evidence : [])
+    const data = item && typeof item === 'object' ? item : {};
+    const confidence = CONFIDENCE_LABELS[data.confidence] || '';
+    const evidence = (Array.isArray(data.evidence) ? data.evidence : [])
       .map(function (line) {
         return '<li>' + esc(line) + '</li>';
       })
       .join('');
+    const key = text(data.key);
+    const actions = key
+      ? '<div class="profile__finding-actions">' +
+        '<button type="button" class="btn btn--small btn--ghost" ' +
+          'data-analysis-key="' + esc(key) + '" data-analysis-accepted="false">' +
+          '否定</button>' +
+        '</div>'
+      : '';
     return [
       '<li class="profile__finding">',
       '<div class="profile__finding-head">',
-      '<strong>' + esc(item.label || item.key || '未命名') + '</strong>',
+      '<strong>' + esc(data.label || key || '未命名') + '</strong>',
       confidence
         ? '<span class="profile__confidence">置信度 ' + confidence + '</span>'
         : '',
       '</div>',
       evidence ? '<ul class="profile__evidence">' + evidence + '</ul>' : '',
+      actions,
       '</li>',
     ].join('');
   }
@@ -147,6 +164,30 @@
       return '<p class="profile__empty">' + esc(emptyText) + '</p>';
     }
     return '<ul class="profile__findings">' + list.map(renderFinding).join('') + '</ul>';
+  }
+
+  function renderOverrides(overrides) {
+    const data = overrides && typeof overrides === 'object' ? overrides : {};
+    const keys = Object.keys(data).filter(function (key) {
+      const value = data[key];
+      return value === false ||
+        (value && typeof value === 'object' && value.accepted === false);
+    });
+    if (!keys.length) return '';
+    const rows = keys.map(function (key) {
+      return '<li class="profile__finding">' +
+        '<div class="profile__finding-head">' +
+          '<strong>' + esc(ANALYSIS_LABELS[key] || key) + '</strong>' +
+          '<span class="profile__confidence">已否定</span>' +
+        '</div>' +
+        '<div class="profile__finding-actions">' +
+          '<button type="button" class="btn btn--small btn--ghost" ' +
+            'data-analysis-key="' + esc(key) + '" data-analysis-accepted="true">' +
+            '恢复</button>' +
+        '</div>' +
+      '</li>';
+    }).join('');
+    return '<h3>已否定的结论</h3><ul class="profile__findings">' + rows + '</ul>';
   }
 
   function renderSettings(profile) {
@@ -186,6 +227,7 @@
       renderFindings(result.strengths, '还没有足够数据判断强项。'),
       '<h3>待提高</h3>',
       renderFindings(result.weaknesses, '暂时没有明显短板。'),
+      renderOverrides(result.overrides),
       '</div>',
       '</section>',
       renderSettings(data),
@@ -318,10 +360,30 @@
     }
   }
 
+  async function overrideFinding(key, accepted) {
+    setStatus('正在保存画像结论…');
+    try {
+      const analysis = await API.patchProfileAnalysis(key, accepted);
+      state.analysis = analysis || null;
+      render();
+      setStatus(accepted ? '已恢复该结论。' : '已否定该结论。', 'ok');
+    } catch (error) {
+      setStatus(error.message || '保存失败，请重试。', 'error');
+    }
+  }
+
   function bind() {
     const host = el('profile');
     if (host) {
       host.addEventListener('click', function (event) {
+        const analysisButton = event.target.closest('[data-analysis-key]');
+        if (analysisButton) {
+          overrideFinding(
+            analysisButton.dataset.analysisKey,
+            analysisButton.dataset.analysisAccepted === 'true'
+          );
+          return;
+        }
         if (event.target.closest('#settings-export')) {
           exportData();
           return;
