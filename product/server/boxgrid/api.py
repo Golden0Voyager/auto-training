@@ -13,7 +13,7 @@ from . import assignments, auth
 from . import shoes as shoes_service
 from .activities import list_activities
 from .activity_classifier import (
-    classify_user_activities,
+    backfill_missing_classifications,
     load_classifications,
     set_manual_classification,
 )
@@ -404,7 +404,7 @@ def get_activities(
     conn=Depends(get_conn),
 ) -> dict:
     user_id = user["id"]
-    classify_user_activities(conn, user_id)
+    backfill_missing_classifications(conn, user_id)
     activities = list_activities(conn, user_id, limit=limit)
     classifications = load_classifications(conn, [item["id"] for item in activities])
     for item in activities:
