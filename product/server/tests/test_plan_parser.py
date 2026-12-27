@@ -5,7 +5,15 @@ import httpx
 import pytest
 
 from boxgrid import config, vision
-from boxgrid.documents import extract_document
+from boxgrid.documents import (
+    MAX_RENDER_EDGE,
+    MAX_RENDER_PIXELS,
+    MAX_TEXT_CHARS,
+    check_image_budget,
+    check_text_budget,
+    extract_document,
+    render_pixel_size,
+)
 from boxgrid.plan_parser import parse_plan_document, validate_plan_draft
 from boxgrid.vision import (
     OpenAICompatibleVision,
@@ -252,6 +260,51 @@ def test_extract_document_rejects_broken_pdf():
         extract_document(b"not a pdf", "application/pdf")
 
 
+def test_check_text_budget_accepts_limit_and_rejects_excess():
+    text = "x" * MAX_TEXT_CHARS
+    assert check_text_budget(text) == text
+    with pytest.raises(ValueError, match="文本"):
+        check_text_budget(text + "x")
+
+
+def test_render_pixel_size_accepts_a4_page():
+    width, height = render_pixel_size(595, 842)
+    assert width == 1653
+    assert height == 2339
+    assert width * height < MAX_RENDER_PIXELS
+
+
+def test_render_pixel_size_rejects_multi_gigapixel_page():
+    with pytest.raises(ValueError, match="尺寸"):
+        render_pixel_size(100_000, 100_000)
+
+
+def test_render_pixel_size_rejects_invalid_page_size():
+    with pytest.raises(ValueError, match="尺寸"):
+        render_pixel_size(0, 842)
+
+
+def test_check_image_budget_rejects_absurd_edge():
+    with pytest.raises(ValueError, match="尺寸"):
+        check_image_budget(MAX_RENDER_EDGE + 1, 10)
+    with pytest.raises(ValueError, match="尺寸"):
+        check_image_budget(10, MAX_RENDER_EDGE + 1)
+
+
+def test_extract_document_rejects_oversized_page_without_rendering():
+    pdf = make_blank_pdf(1, width=100_000, height=100_000)
+
+    with pytest.raises(ValueError, match="尺寸"):
+        extract_document(pdf, "application/pdf")
+
+
+def test_extract_document_rejects_oversized_text():
+    pdf = make_text_pdf(["x" * (MAX_TEXT_CHARS + 1)])
+
+    with pytest.raises(ValueError, match="文本"):
+        extract_document(pdf, "application/pdf")
+
+
 # --- vision client -------------------------------------------------------
 
 
@@ -325,6 +378,8 @@ def test_vision_parse_sends_openai_payload_and_strips_fences(monkeypatch):
     system, user = call["json"]["messages"]
     assert system["role"] == "system"
     assert "JSON" in system["content"]
+    assert "training plan" in system["content"]
+    assert "running training plan" not in system["content"]
     assert user["role"] == "user"
     assert user["content"][0]["type"] == "image_url"
     assert user["content"][0]["image_url"]["url"].startswith(
@@ -404,9 +459,11 @@ def test_vision_parse_raises_value_error_after_two_transport_failures(
 
     monkeypatch.setattr(vision.httpx, "post", fake_post)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError) as excinfo:
         _vision_client().parse([], "plan")
     assert len(calls) == 2
+    assert excinfo.value.__cause__ is None
+    assert excinfo.value.__suppress_context__ is True
 
 
 def test_vision_parse_does_not_retry_client_errors(monkeypatch):
@@ -418,9 +475,11 @@ def test_vision_parse_does_not_retry_client_errors(monkeypatch):
 
     monkeypatch.setattr(vision.httpx, "post", fake_post)
 
-    with pytest.raises(ValueError):
+    with pytest.raises(ValueError) as excinfo:
         _vision_client().parse([], "plan")
     assert len(calls) == 1
+    assert excinfo.value.__cause__ is None
+    assert excinfo.value.__suppress_context__ is True
 
 
 def test_vision_parse_rejects_invalid_json(monkeypatch):
