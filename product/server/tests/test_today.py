@@ -354,7 +354,94 @@ def test_today_choice_records_planned_choice(
         conn.close()
 
 
-def test_today_choice_without_session_or_shoe(client):
+def test_today_choice_easy_changes_effective_session_and_shoe_role(client):
+    plan = _create_plan(client, _draft(_today(), "interval", 10))
+    session_id = plan["sessions"][0]["id"]
+
+    assert client.post(
+        "/api/today/choice",
+        json={"plan_session_id": session_id, "choice": "easy"},
+    ).status_code == 200
+
+    body = client.get("/api/today").json()
+    assert body["session"]["type"] == "easy"
+    assert body["session"]["planned_type"] == "interval"
+    assert body["shoe_role"] == "DAILY"
+    assert body["choice"]["choice"] == "easy"
+    assert body["check"]["status"] in {
+        "on_track",
+        "adjust",
+        "insufficient_data",
+    }
+
+
+def test_today_choice_rest_clears_shoe_role(client, active_plan_today_easy):
+    session_id = active_plan_today_easy["sessions"][0]["id"]
+
+    assert client.post(
+        "/api/today/choice",
+        json={"plan_session_id": session_id, "choice": "rest"},
+    ).status_code == 200
+
+    body = client.get("/api/today").json()
+    assert body["session"]["type"] == "rest"
+    assert body["session"]["planned_type"] == "easy"
+    assert body["session"]["distance_km"] is None
+    assert body["shoe_role"] is None
+    assert body["choice"]["choice"] == "rest"
+    assert body["check"]["status"] == "on_track"
+
+
+def test_today_choice_persists_latest_for_date(client, active_plan_today_easy):
+    session_id = active_plan_today_easy["sessions"][0]["id"]
+
+    client.post(
+        "/api/today/choice",
+        json={"plan_session_id": session_id, "choice": "easy"},
+    )
+    client.post(
+        "/api/today/choice",
+        json={"plan_session_id": session_id, "choice": "rest"},
+    )
+
+    first = client.get("/api/today").json()
+    second = client.get("/api/today").json()
+    assert first["choice"]["choice"] == "rest"
+    assert second["choice"]["choice"] == "rest"
+    assert second["session"]["type"] == "rest"
+
+
+def test_today_choice_shoe_id_survives_get(client, active_plan_today_easy):
+    now = _now()
+    conn = _connect(client)
+    try:
+        conn.execute(
+            "INSERT INTO user_shoes "
+            "(id, user_id, nickname, status, created_at, updated_at) "
+            "VALUES ('shoe_pick', 'u_local', '比赛鞋', 'active', ?, ?)",
+            (now, now),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    session_id = active_plan_today_easy["sessions"][0]["id"]
+    assert client.post(
+        "/api/today/choice",
+        json={
+            "plan_session_id": session_id,
+            "choice": "planned",
+            "shoe_id": "shoe_pick",
+        },
+    ).status_code == 200
+
+    body = client.get("/api/today").json()
+    assert body["shoe_role"] == "DAILY"
+    assert body["choice"]["shoe_id"] == "shoe_pick"
+    assert body["session"]["type"] == "easy"
+
+
+
     response = client.post("/api/today/choice", json={"choice": "rest"})
     assert response.status_code == 200
     assert response.json()["choice"] == "rest"

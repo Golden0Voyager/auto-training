@@ -244,11 +244,52 @@ def _today_or_raise(today: date) -> date:
     return parsed
 
 
+def latest_choice(
+    conn: sqlite3.Connection, user_id: str, today: date
+) -> dict | None:
+    row = conn.execute(
+        "SELECT * FROM today_choices "
+        "WHERE user_id = ? AND date = ? "
+        "ORDER BY created_at DESC, rowid DESC LIMIT 1",
+        (user_id, today.isoformat()),
+    ).fetchone()
+    return dict(row) if row is not None else None
+
+
+def _effective_session(
+    session: dict, choice: dict | None
+) -> tuple[dict, str | None]:
+    session_type = _session_type(session)
+    role = SHOE_ROLE_BY_SESSION.get(session_type)
+    if choice is None or choice.get("choice") == "planned":
+        return session, role
+
+    if choice.get("choice") == "easy":
+        effective = dict(session)
+        effective["planned_type"] = session_type
+        effective["type"] = "easy"
+        effective["intensity"] = "easy"
+        return effective, SHOE_ROLE_BY_SESSION["easy"]
+
+    if choice.get("choice") == "rest":
+        effective = dict(session)
+        effective["planned_type"] = session_type
+        effective["type"] = "rest"
+        effective["distance_km"] = None
+        effective["duration_min"] = None
+        effective["target_pace"] = None
+        effective["intensity"] = "easy"
+        return effective, None
+
+    return session, role
+
+
 def get_today(
     conn: sqlite3.Connection, user_id: str, today: date
 ) -> dict:
     day = _today_or_raise(today)
     profile = load_profile(conn, user_id)
+    choice = latest_choice(conn, user_id, day)
     plan = get_active_plan(conn, user_id)
     payload = {
         "date": day.isoformat(),
@@ -257,6 +298,7 @@ def get_today(
         "session": None,
         "check": None,
         "shoe_role": None,
+        "choice": choice,
         "recent_activities": _recent_runs(conn, user_id),
     }
     if plan is None:
@@ -265,16 +307,23 @@ def get_today(
     payload["mode"] = "planned"
     session = _today_session(plan, day)
     if session is None:
-        rest = _rest_session(plan["id"], day)
-        payload["session"] = rest
-        payload["check"] = check_today(rest, [], {}, profile, day).to_dict()
+        base = _rest_session(plan["id"], day)
+    else:
+        base = _session_payload(session, day)
+
+    effective, role = _effective_session(base, choice)
+    payload["session"] = effective
+    payload["shoe_role"] = role
+
+    if _session_type(effective) == "rest":
+        payload["check"] = check_today(
+            effective, [], {}, profile, day
+        ).to_dict()
         return payload
 
     activities, classifications = _check_inputs(conn, user_id, day)
-    payload["session"] = _session_payload(session, day)
-    payload["shoe_role"] = SHOE_ROLE_BY_SESSION.get(_session_type(session))
     payload["check"] = check_today(
-        session, activities, classifications, profile, day
+        effective, activities, classifications, profile, day
     ).to_dict()
     return payload
 
@@ -467,5 +516,10 @@ def check_plan_week(
     profile = load_profile(conn, user_id)
     activities, classifications = _check_inputs(conn, user_id, day)
     return check_week(
-        week_sessions, activities, classifications, profile, day
+        week_sessions,
+        activities,
+        classifications,
+        profile,
+        day,
+        plan_race_date=plan.get("race_date"),
     ).to_dict()
