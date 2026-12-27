@@ -8,6 +8,8 @@
 
   const state = {
     plan: null,
+    plans: [],
+    currentPlanId: null,
     check: null,
     checkError: false,
     draft: null,
@@ -58,6 +60,26 @@
     if (copy) copy.hidden = !(state.plan && state.plan.read_only);
     const activate = el('activate-plan');
     if (activate) activate.hidden = !state.activateId;
+
+    const listHost = el('plan-list');
+    if (listHost) {
+      listHost.innerHTML = View.renderPlanList(
+        state.plans,
+        state.currentPlanId
+      );
+    }
+  }
+
+  async function loadPlans() {
+    try {
+      const payload = await API.getPlans();
+      state.plans = payload && Array.isArray(payload.plans)
+        ? payload.plans
+        : [];
+    } catch (error) {
+      state.plans = [];
+    }
+    renderPlan();
   }
 
   async function loadCheck() {
@@ -78,10 +100,12 @@
     try {
       const payload = await API.getActivePlan();
       state.plan = payload && payload.plan ? payload.plan : null;
+      state.currentPlanId = state.plan ? state.plan.id : null;
       state.activateId = null;
       state.pendingActivation = false;
       await loadCheck();
       renderPlan();
+      await loadPlans();
       setStatus(
         state.plan ? '' : '还没有计划。可以同步 Garmin，或上传一份计划。',
         state.plan ? '' : 'muted'
@@ -152,6 +176,7 @@
       state.pendingActivation = true;
       await loadCheck();
       renderPlan();
+      await loadPlans();
       setStatus('已复制成可编辑副本，还没有激活。点「激活此计划」后才会生效。', 'ok');
     } catch (error) {
       setStatus(error.message || '复制失败，请重试。', 'error');
@@ -160,17 +185,16 @@
     }
   }
 
-  async function activatePlan() {
-    if (state.busy || !state.activateId) return;
+  async function activatePlan(planId) {
+    const target = planId || state.activateId;
+    if (state.busy || !target) return;
     state.busy = true;
     setStatus('正在激活计划…');
     try {
-      const payload = await API.activatePlan(state.activateId);
-      if (payload && payload.plan) state.plan = payload.plan;
+      await API.activatePlan(target);
       state.activateId = null;
       state.pendingActivation = false;
-      await loadCheck();
-      renderPlan();
+      await load();
       setStatus('已激活该计划。', 'ok');
     } catch (error) {
       setStatus(error.message || '激活失败，请重试。', 'error');
@@ -277,10 +301,14 @@
       plan_name: '',
       start_date: '',
       race_date: '',
+      current_week: '',
       weeks: [{ week_index: 1, sessions: [] }],
     };
     showDraft(state.draft);
-    setStatus('手动填表：添加一节课并填写课型后确认。', 'muted');
+    setStatus(
+      '手动填表：没有日期的课程需要填写开始日期或当前周，再确认。',
+      'muted'
+    );
     setUploadStatus('手动填表不会上传文件。', 'muted');
   }
 
@@ -357,6 +385,60 @@
     });
   }
 
+  function toggleEdit(sessionId) {
+    const row = document.querySelector(
+      '[data-edit-row="' + String(sessionId).replace(/"/g, '\\"') + '"]'
+    );
+    if (row) row.hidden = !row.hidden;
+  }
+
+  function readEditFields(row) {
+    const fields = {};
+    const date = row.querySelector('[data-edit-field="date"]');
+    const type = row.querySelector('[data-edit-field="session_type"]');
+    const distance = row.querySelector('[data-edit-field="distance_km"]');
+    const notes = row.querySelector('[data-edit-field="notes"]');
+    if (date) fields.date = date.value.trim() || null;
+    if (type && type.value) fields.session_type = type.value;
+    if (distance) {
+      fields.distance_km = distance.value.trim() === ''
+        ? null
+        : Number(distance.value);
+    }
+    if (notes) fields.notes = notes.value.trim() || null;
+    return fields;
+  }
+
+  async function saveSession(sessionId) {
+    if (state.busy || !state.plan || !state.plan.id) return;
+    const row = document.querySelector(
+      '[data-edit-row="' + String(sessionId).replace(/"/g, '\\"') + '"]'
+    );
+    if (!row) return;
+    state.busy = true;
+    setStatus('正在保存课程…');
+    try {
+      const payload = await API.updatePlanSession(
+        state.plan.id,
+        sessionId,
+        readEditFields(row)
+      );
+      const updated = payload && payload.session;
+      if (updated && Array.isArray(state.plan.sessions)) {
+        state.plan.sessions = state.plan.sessions.map(function (session) {
+          return String(session.id) === String(updated.id) ? updated : session;
+        });
+      }
+      await loadCheck();
+      renderPlan();
+      setStatus('课程已更新。', 'ok');
+    } catch (error) {
+      setStatus(error.message || '课程保存失败，请重试。', 'error');
+    } finally {
+      state.busy = false;
+    }
+  }
+
   async function logout() {
     try {
       await API.logout();
@@ -393,7 +475,9 @@
     const copy = el('copy-plan');
     if (copy) copy.addEventListener('click', copyPlan);
     const activate = el('activate-plan');
-    if (activate) activate.addEventListener('click', activatePlan);
+    if (activate) activate.addEventListener('click', function () {
+      activatePlan();
+    });
     const upload = el('upload-plan');
     if (upload) upload.addEventListener('click', uploadPlan);
     const manual = el('manual-entry');
@@ -404,6 +488,32 @@
     if (consent) consent.addEventListener('change', updateUploadButton);
     const logoutButton = el('logout');
     if (logoutButton) logoutButton.addEventListener('click', logout);
+
+    const currentHost = el('plan-current');
+    if (currentHost) {
+      currentHost.addEventListener('click', function (event) {
+        const edit = event.target.closest('[data-edit-session]');
+        if (edit) {
+          toggleEdit(edit.dataset.editSession);
+          return;
+        }
+        const save = event.target.closest('[data-save-session]');
+        if (save) {
+          saveSession(save.dataset.saveSession);
+          return;
+        }
+        const cancel = event.target.closest('[data-cancel-edit]');
+        if (cancel) toggleEdit(cancel.dataset.cancelEdit);
+      });
+    }
+
+    const listHost = el('plan-list');
+    if (listHost) {
+      listHost.addEventListener('click', function (event) {
+        const button = event.target.closest('[data-plan-activate]');
+        if (button) activatePlan(button.dataset.planActivate);
+      });
+    }
 
     bindDraft();
     updateUploadButton();

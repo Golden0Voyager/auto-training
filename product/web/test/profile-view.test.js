@@ -47,3 +47,30 @@ test('profile render escapes user supplied text', () => {
   assert.ok(!html.includes('<b>hi</b>'));
   assert.ok(html.includes('&lt;b&gt;hi&lt;/b&gt;'));
 });
+
+test('profile render exposes accept and reject controls for findings', () => {
+  const html = P.renderProfile({ name: 'DemoRunner' }, {
+    strengths: [{
+      key: 'endurance', label: '耐力底子', evidence: ['周均 42 km'],
+      confidence: 'high',
+    }],
+    weaknesses: [],
+    overrides: {},
+  });
+  assert.ok(html.includes('data-analysis-key="endurance"'));
+  assert.ok(html.includes('data-analysis-accepted="false"'));
+  assert.ok(html.includes('否定'));
+});
+
+test('profile render shows rejected findings with a restore control', () => {
+  const html = P.renderProfile({ name: 'DemoRunner' }, {
+    strengths: [],
+    weaknesses: [],
+    overrides: { speed: { accepted: false } },
+  });
+  assert.ok(html.includes('已否定的结论'));
+  assert.ok(html.includes('速度'));
+  assert.ok(html.includes('data-analysis-key="speed"'));
+  assert.ok(html.includes('data-analysis-accepted="true"'));
+  assert.ok(html.includes('恢复'));
+});
