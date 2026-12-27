@@ -5,6 +5,44 @@
   'use strict';
 
   const STATUS_TEXT = { covered: '覆盖', weak: '偏弱', gap: '缺口' };
+  const CHECK_TEXT = {
+    on_track: '按计划',
+    adjust: '建议调整',
+    rest: '建议休息',
+    insufficient_data: '数据不足',
+  };
+  const SESSION_TEXT = {
+    race: '比赛',
+    interval: '间歇',
+    tempo: '节奏跑',
+    long: '长距离',
+    easy: '轻松跑',
+    recovery: '恢复跑',
+    rest: '休息',
+    strength: '力量训练',
+    cross: '交叉训练',
+    other: '其他训练',
+  };
+  const INTENSITY_TEXT = { easy: '轻松', moderate: '中等', hard: '高强度' };
+  const RUN_TYPES = [
+    { value: 'easy', label: '轻松跑' },
+    { value: 'long', label: '长距离' },
+    { value: 'tempo', label: '节奏跑' },
+    { value: 'interval', label: '间歇' },
+    { value: 'race', label: '比赛' },
+    { value: 'other', label: '其他' },
+  ];
+  const RUN_TYPE_LABELS = {
+    easy: '轻松跑',
+    long: '长距离',
+    tempo: '节奏跑',
+    interval: '间歇',
+    race: '比赛',
+    other: '其他',
+    hard: '高强度',
+    unclassified: '未分类',
+  };
+  const RUN_TYPE_VALUES = RUN_TYPES.map(function (item) { return item.value; });
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -135,10 +173,233 @@
     }).join('') + '</ul>';
   }
 
+  function sessionType(session) {
+    if (!session) return '';
+    const value = session.type || session.session_type;
+    return typeof value === 'string' ? value.trim().toLowerCase() : '';
+  }
+
+  function numberText(value) {
+    const number = Number(value);
+    if (!Number.isFinite(number)) return '';
+    return String(Math.round(number * 10) / 10);
+  }
+
+  function dateLabel(value) {
+    const raw = String(value == null ? '' : value).trim();
+    if (!raw) return '';
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(raw.slice(0, 10));
+    if (!match) return raw;
+    const year = Number(match[1]);
+    const month = Number(match[2]);
+    const day = Number(match[3]);
+    if (!year || !month || !day) return raw;
+    const weekday = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][
+      new Date(year, month - 1, day).getDay()
+    ];
+    return month + '/' + day + ' ' + weekday;
+  }
+
+  function dateTimeLabel(value) {
+    const raw = String(value == null ? '' : value).trim();
+    if (!raw) return '';
+    return raw.replace('T', ' ').slice(0, 16);
+  }
+
+  function sessionHeading(session) {
+    const type = sessionType(session);
+    const label = SESSION_TEXT[type] || (type ? type.toUpperCase() : '训练');
+    const facts = [];
+    if (session && session.distance_km != null && numberText(session.distance_km)) {
+      facts.push(numberText(session.distance_km) + ' km');
+    }
+    if (session && session.duration_min != null && numberText(session.duration_min)) {
+      facts.push(numberText(session.duration_min) + ' 分钟');
+    }
+    if (session && session.target_pace) {
+      facts.push('配速 ' + session.target_pace);
+    }
+    const intensity = session && session.intensity;
+    if (intensity && INTENSITY_TEXT[intensity]) {
+      facts.push('强度 ' + INTENSITY_TEXT[intensity]);
+    }
+    return { label: label, facts: facts };
+  }
+
+  function renderCheck(check) {
+    if (!check) return '';
+    const status = check.status || '';
+    const label = CHECK_TEXT[status] || status || '待检查';
+    const reasons = (check.reasons || []).map(function (reason) {
+      return '<li>' + esc(reason) + '</li>';
+    }).join('');
+    return (
+      '<div class="today__check today__check--' + esc(status) + '">' +
+        '<p class="today__verdict">结论：<strong>' + esc(label) + '</strong></p>' +
+        (reasons ? '<ul class="today__reasons">' + reasons + '</ul>' : '') +
+      '</div>'
+    );
+  }
+
+  function renderTodayPicks(payload, result) {
+    const picks = Array.isArray(result) ? result : ((result && result.picks) || []);
+    if (!picks.length) {
+      if (payload && payload.shoe_role) {
+        return (
+          '<article class="today__card">' +
+            '<h2>今天穿</h2>' +
+            '<p class="today__empty">这个角色还没有合适的鞋。去' +
+              '<a href="/shoes">鞋柜</a>看看缺口，或把鞋的适用课型放宽。</p>' +
+          '</article>'
+        );
+      }
+      return (
+        '<article class="today__card">' +
+          '<h2>今天穿</h2>' +
+          '<p class="today__empty">今天不用跑鞋。</p>' +
+        '</article>'
+      );
+    }
+
+    const blocks = picks.slice(0, 2).map(function (pick, index) {
+      return (
+        '<div class="today__pick">' +
+          '<div class="today__pick-label">' + (index === 0 ? '主选' : '备选') + '</div>' +
+          renderPick(pick) +
+        '</div>'
+      );
+    }).join('');
+
+    return '<article class="today__card"><h2>今天穿</h2>' + blocks + '</article>';
+  }
+
+  function renderTodayActions(payload) {
+    if (!payload || !payload.session) return '';
+    return (
+      '<div class="today__actions" role="group" aria-label="今天的训练选择">' +
+        '<button type="button" class="btn js-today-choice" data-choice="planned">按计划</button>' +
+        '<button type="button" class="btn btn--ghost js-today-choice" data-choice="easy">改轻松跑</button>' +
+        '<button type="button" class="btn btn--ghost js-today-choice" data-choice="rest">今天休息</button>' +
+      '</div>'
+    );
+  }
+
+  function classificationType(item) {
+    const classification = item && item.classification;
+    if (!classification) return '';
+    if (typeof classification === 'string') return classification;
+    const value = classification.run_type;
+    return typeof value === 'string' ? value : '';
+  }
+
+  function runTypeOptions(current) {
+    const selected = current === 'unclassified' ? '' : current;
+    let html = '<option value=""' + (selected ? '' : ' selected') + '>未分类</option>';
+    if (selected && RUN_TYPE_VALUES.indexOf(selected) === -1) {
+      html += '<option value="' + esc(selected) + '" selected disabled>' +
+        esc(RUN_TYPE_LABELS[selected] || selected) + '（自动）</option>';
+    }
+    RUN_TYPES.forEach(function (type) {
+      html += '<option value="' + esc(type.value) + '"' +
+        (selected === type.value ? ' selected' : '') + '>' + esc(type.label) + '</option>';
+    });
+    return html;
+  }
+
+  function renderRecentActivities(activities) {
+    const items = activities || [];
+    const body = items.length
+      ? '<ul class="recent">' + items.map(function (item) {
+        const distance = Number(item.distance_m);
+        const km = Number.isFinite(distance) && distance > 0
+          ? (distance / 1000).toFixed(1) + ' km'
+          : '距离未知';
+        return (
+          '<li class="recent__item" data-activity="' + esc(item.id) + '">' +
+            '<div class="recent__meta">' +
+              '<strong>' + esc(item.name || '跑步') + '</strong>' +
+              '<span>' + esc(dateTimeLabel(item.started_at)) + ' · ' + esc(km) + '</span>' +
+            '</div>' +
+            '<label class="recent__type">' +
+              '<span>课型</span>' +
+              '<select class="recent__select js-run-type" data-activity="' + esc(item.id) + '">' +
+                runTypeOptions(classificationType(item)) +
+              '</select>' +
+            '</label>' +
+          '</li>'
+        );
+      }).join('') + '</ul>'
+      : '<p class="muted">最近还没有跑步记录。</p>';
+
+    return (
+      '<article class="today__card">' +
+        '<h2>最近训练</h2>' +
+        '<p class="muted">课型可改，改完会用于今日检查。</p>' +
+        body +
+      '</article>'
+    );
+  }
+
+  function renderNoPlan() {
+    return (
+      '<article class="today__card today__card--empty">' +
+        '<h2>今天还没有计划</h2>' +
+        '<p class="muted">上传一份计划，或让盒练先给一条今天的建议。</p>' +
+        '<div class="today__actions">' +
+          '<a class="btn" href="/plan">上传计划</a>' +
+          '<button type="button" class="btn btn--ghost js-generate-today">生成今天</button>' +
+        '</div>' +
+      '</article>'
+    );
+  }
+
+  function renderToday(payload, result) {
+    const data = payload && typeof payload === 'object' ? payload : {};
+    const session = data.session || null;
+    const mode = data.mode || (session ? 'planned' : 'no_plan');
+    const day = dateLabel(data.date);
+    const parts = [
+      '<header class="today__head">' +
+        '<h1>今天</h1>' +
+        (day ? '<p class="today__date">' + esc(day) + '</p>' : '') +
+      '</header>',
+    ];
+
+    if (mode === 'no_plan' || !session) {
+      parts.push(renderNoPlan());
+    } else {
+      if (mode === 'generated_today') {
+        parts.push(
+          '<p class="today__note">今天没有计划，这是根据最近训练生成的建议。' +
+            '<a href="/plan">上传计划</a>可以获得更贴合的排课。</p>'
+        );
+      }
+      const heading = sessionHeading(session);
+      parts.push(
+        '<article class="today__card">' +
+          '<p class="today__eyebrow">' + (mode === 'generated_today' ? '今日建议' : '今日计划') + '</p>' +
+          '<h2 class="today__session">' + esc(heading.label) +
+            (heading.facts.length ? ' <span class="today__facts">' + esc(heading.facts.join(' · ')) + '</span>' : '') +
+          '</h2>' +
+          (data.plan && data.plan.name
+            ? '<p class="today__plan-name">' + esc(data.plan.name) + '</p>'
+            : '') +
+          renderCheck(data.check) +
+        '</article>'
+      );
+      parts.push(renderTodayPicks(data, result));
+      parts.push(renderTodayActions(data));
+    }
+
+    parts.push(renderRecentActivities(data.recent_activities));
+    return '<section class="today" aria-label="今天">' + parts.join('') + '</section>';
+  }
+
   return {
     renderMatrix: renderMatrix,
     renderRecommendation: renderRecommendation,
     renderShoes: renderShoes,
     renderUnassigned: renderUnassigned,
+    renderToday: renderToday,
   };
 });

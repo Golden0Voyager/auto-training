@@ -48,6 +48,9 @@
       const query = date ? '?date=' + encodeURIComponent(date) : '';
       return request('/api/today' + query);
     },
+    generateToday: function () {
+      return request('/api/today/generate', { method: 'POST' });
+    },
     syncGarminPlans: function () {
       return request('/api/plans/sync-garmin', { method: 'POST' });
     },

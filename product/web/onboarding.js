@@ -288,7 +288,7 @@
     setStatus(message || '正在保存…');
     try {
       await window.BoxGridAPI.postOnboarding(O.buildProfile(data));
-      window.location.href = '/';
+      window.location.href = '/today';
     } catch (error) {
       setStatus(error.message || '保存失败，请重试。', 'error');
       setSaving(false);
