@@ -13,6 +13,7 @@
     draft: null,
     uploadId: null,
     activateId: null,
+    pendingActivation: false,
     busy: false,
   };
 
@@ -36,7 +37,11 @@
 
   function renderPlan() {
     const host = el('plan-current');
-    if (host) host.innerHTML = View.renderWeek(state.plan);
+    if (host) {
+      host.innerHTML = View.renderWeek(state.plan, {
+        pendingActivation: state.pendingActivation,
+      });
+    }
 
     const checkHost = el('plan-check');
     if (checkHost) {
@@ -74,6 +79,7 @@
       const payload = await API.getActivePlan();
       state.plan = payload && payload.plan ? payload.plan : null;
       state.activateId = null;
+      state.pendingActivation = false;
       await loadCheck();
       renderPlan();
       setStatus(
@@ -108,6 +114,7 @@
         (result.strength_sessions || 0) + '）。';
       const errorText = errors.length ? ' 错误：' + errors.join('；') : '';
       if ((result.running_sessions || 0) === 0) {
+        await load();
         showUploadPrompt();
         setStatus(
           summary + ' 没有发现跑步课，请上传你的训练计划。' + errorText,
@@ -132,11 +139,20 @@
     setStatus('正在复制计划…');
     try {
       const payload = await API.copyPlan(state.plan.id);
-      if (payload && payload.plan) state.plan = payload.plan;
-      state.activateId = state.plan && state.plan.id ? state.plan.id : null;
+      const copied = payload && payload.plan ? payload.plan : null;
+      if (!copied || !copied.id) {
+        state.activateId = null;
+        state.pendingActivation = false;
+        renderPlan();
+        setStatus('复制失败，请重试。', 'error');
+        return;
+      }
+      state.plan = copied;
+      state.activateId = copied.id;
+      state.pendingActivation = true;
       await loadCheck();
       renderPlan();
-      setStatus('已复制成可编辑计划。可以激活副本，或重新同步原计划。', 'ok');
+      setStatus('已复制成可编辑副本，还没有激活。点「激活此计划」后才会生效。', 'ok');
     } catch (error) {
       setStatus(error.message || '复制失败，请重试。', 'error');
     } finally {
@@ -152,6 +168,7 @@
       const payload = await API.activatePlan(state.activateId);
       if (payload && payload.plan) state.plan = payload.plan;
       state.activateId = null;
+      state.pendingActivation = false;
       await loadCheck();
       renderPlan();
       setStatus('已激活该计划。', 'ok');
@@ -228,6 +245,7 @@
       host.innerHTML = '';
     }
     state.draft = null;
+    state.uploadId = null;
   }
 
   function showDraft(draft) {
@@ -282,6 +300,7 @@
       const payload = await API.confirmPlan(draft, state.uploadId);
       if (payload && payload.plan) state.plan = payload.plan;
       state.activateId = null;
+      state.pendingActivation = false;
       state.uploadId = null;
       hideDraft();
       await loadCheck();

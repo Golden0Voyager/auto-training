@@ -216,6 +216,30 @@ test('renderWeek shows plan header, current week and session state', () => {
   assert.ok(!html.includes('undefined'));
 });
 
+test('renderWeek labels a copied plan as pending, not current', () => {
+  const copy = {
+    id: 'manual:u:1',
+    name: '冬训 10K（副本）',
+    current_week: 1,
+    read_only: false,
+    sessions: [{
+      id: 's1', week_index: 1, day_of_week: 1,
+      session_type: 'easy', distance_km: 8,
+    }],
+  };
+
+  const current = P.renderWeek(copy);
+  assert.ok(current.includes('当前计划'));
+  assert.ok(!current.includes('副本（待激活）'));
+  assert.ok(!current.includes('plan--pending'));
+
+  const pending = P.renderWeek(copy, { pendingActivation: true });
+  assert.ok(pending.includes('副本（待激活）'));
+  assert.ok(pending.includes('还没有激活'));
+  assert.ok(pending.includes('plan--pending'));
+  assert.ok(!pending.includes('当前计划'));
+});
+
 test('renderWeek tolerates no plan and missing sessions', () => {
   assert.ok(P.renderWeek(null).includes('还没有计划'));
   const html = P.renderWeek({ name: '空计划', current_week: 1 });
