@@ -24,6 +24,7 @@ from .garmin_source import (
     load_garmin_client_from_ticket,
     load_garmin_client_from_token,
 )
+from .profile_analysis import analyze_profile, set_analysis_override
 from .profile_service import (
     DEFAULT_PROFILE,
     calibrate_paces,
@@ -61,6 +62,13 @@ class ClassificationPatch(BaseModel):
 
 class ProfileBody(BaseModel):
     profile: dict[str, Any]
+
+
+class AnalysisOverrideBody(BaseModel):
+    key: Literal[
+        "endurance", "speed", "consistency", "load", "race_readiness"
+    ]
+    accepted: bool
 
 
 class GarminTokenBody(BaseModel):
@@ -304,6 +312,22 @@ def put_profile(
 ) -> dict:
     profile = save_profile(conn, user["id"], body.profile)
     return {"profile": profile, "needs_onboarding": needs_onboarding(profile)}
+
+
+@router.get("/profile/analysis")
+def get_profile_analysis(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    return analyze_profile(conn, user["id"])
+
+
+@router.patch("/profile/analysis")
+def patch_profile_analysis(
+    body: AnalysisOverrideBody,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    return set_analysis_override(conn, user["id"], body.key, body.accepted)
 
 
 def _has_pb(level: dict[str, Any]) -> bool:
