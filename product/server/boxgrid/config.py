@@ -22,11 +22,26 @@ class Settings:
     smtp_password: str | None
     smtp_from: str | None
     admin_email: str | None
+    vision_base_url: str | None = None
+    vision_api_key: str | None = None
+    vision_model: str | None = None
+    vision_timeout_seconds: float = 60.0
 
 
 def _env(name: str, default: str | None = None) -> str | None:
     value = os.environ.get(name)
     return value if value not in (None, "") else default
+
+
+def _float_env(name: str, default: float) -> float:
+    raw = _env(name)
+    if raw is None:
+        return default
+    try:
+        value = float(raw)
+    except ValueError:
+        return default
+    return value if value > 0 else default
 
 
 def get_settings() -> Settings:
@@ -48,4 +63,8 @@ def get_settings() -> Settings:
         smtp_password=_env("SMTP_PASSWORD"),
         smtp_from=_env("SMTP_FROM"),
         admin_email=_env("BOXGRID_ADMIN_EMAIL"),
+        vision_base_url=_env("VISION_BASE_URL"),
+        vision_api_key=_env("VISION_API_KEY"),
+        vision_model=_env("VISION_MODEL"),
+        vision_timeout_seconds=_float_env("VISION_TIMEOUT_SECONDS", 60.0),
     )

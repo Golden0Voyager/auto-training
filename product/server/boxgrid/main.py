@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
-from . import api, config, db, email
+from . import api, config, db, email, vision
 
 
 def create_app() -> FastAPI:
@@ -14,6 +14,7 @@ def create_app() -> FastAPI:
     app.state.db = conn
     app.state.settings = settings
     app.state.email_sender = email.build_sender(settings)
+    app.state.vision_client = vision.build_vision_client(settings)
     app.include_router(api.router)
     app.include_router(api.auth_router)
 
