@@ -14,6 +14,7 @@ from cryptography.fernet import InvalidToken
 
 from . import assignments, auth, documents
 from . import shoes as shoes_service
+from . import today as today_service
 from .activities import list_activities
 from .activity_classifier import (
     backfill_missing_classifications,
@@ -112,6 +113,12 @@ class SessionPatch(BaseModel):
     intensity: Literal["easy", "moderate", "hard"] | None = None
     notes: str | None = Field(default=None, max_length=2000)
     confirmed: bool | None = None
+
+
+class TodayChoiceBody(BaseModel):
+    plan_session_id: str | None = None
+    choice: Literal["planned", "easy", "rest"]
+    shoe_id: str | None = None
 
 
 class GarminTokenBody(BaseModel):
@@ -497,6 +504,26 @@ def get_active_plan_endpoint(
     return {"plan": get_active_plan(conn, user["id"])}
 
 
+@router.get("/plans/{plan_id}/check")
+def plan_check_endpoint(
+    plan_id: str,
+    date: date | None = None,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    profile = load_profile(conn, user["id"])
+    day = date or today_service.local_today(profile)
+    try:
+        check = today_service.check_plan_week(
+            conn, user["id"], plan_id, day
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="计划不存在") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"check": check}
+
+
 @router.post("/plans")
 def create_plan_endpoint(
     body: PlanCreateBody,
@@ -569,6 +596,51 @@ def update_plan_session_endpoint(
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"session": session}
+
+
+@router.get("/today")
+def get_today_endpoint(
+    date: date | None = None,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    profile = load_profile(conn, user["id"])
+    day = date or today_service.local_today(profile)
+    return today_service.get_today(conn, user["id"], day)
+
+
+@router.post("/today/generate")
+def generate_today_endpoint(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    profile = load_profile(conn, user["id"])
+    return today_service.generate_today(
+        conn, user["id"], today_service.local_today(profile)
+    )
+
+
+@router.post("/today/choice")
+def today_choice_endpoint(
+    body: TodayChoiceBody,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    profile = load_profile(conn, user["id"])
+    try:
+        return today_service.record_choice(
+            conn,
+            user["id"],
+            today_service.local_today(profile),
+            body.plan_session_id,
+            body.choice,
+            body.shoe_id,
+        )
+    except KeyError as exc:
+        raise HTTPException(
+            status_code=404, detail="课程或鞋不存在"
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 PLAN_UPLOAD_MIME_ERROR = "仅支持 PNG / JPEG / WebP / PDF 文件"
