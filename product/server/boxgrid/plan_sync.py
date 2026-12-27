@@ -372,6 +372,7 @@ def _upsert_plan(
     end_date: str | None,
     current_week: int | None,
     raw_json: str | None,
+    status: str,
     now: str,
 ) -> str:
     existing = conn.execute(
@@ -384,7 +385,7 @@ def _upsert_plan(
             """
             UPDATE training_plans SET
               name = ?, start_date = ?, end_date = ?, current_week = ?,
-              status = 'active', read_only = 1, raw_json = ?, updated_at = ?
+              status = ?, read_only = 1, raw_json = ?, updated_at = ?
             WHERE id = ? AND user_id = ?
             """,
             (
@@ -392,6 +393,7 @@ def _upsert_plan(
                 start_date,
                 end_date,
                 current_week,
+                status,
                 raw_json,
                 now,
                 plan_id,
@@ -405,7 +407,7 @@ def _upsert_plan(
         INSERT INTO training_plans (
           id, user_id, source, name, start_date, end_date, current_week,
           status, external_id, read_only, raw_json, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, ?, 'active', ?, 1, ?, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?, ?, ?)
         """,
         (
             plan_id_hint,
@@ -415,6 +417,7 @@ def _upsert_plan(
             start_date,
             end_date,
             current_week,
+            status,
             external_id,
             raw_json,
             now,
@@ -633,12 +636,14 @@ def _write_active_plan(
             end_date,
             current_week,
             raw_json,
+            "active",
             now,
         )
         _replace_plan_sessions(
             conn, user_id, plan_id, ACTIVE_SOURCE, sessions, now
         )
         _complete_stale_plans(conn, user_id, ACTIVE_SOURCE, keep_id=plan_id)
+        _complete_stale_plans(conn, user_id, SCHEDULED_SOURCE)
 
     running, strength = _counts(sessions)
     return PlanSyncResult(
@@ -666,6 +671,12 @@ def _write_scheduled_plan(
     plan_id_hint = f"garmin_scheduled:{user_id}"
 
     with conn:
+        active_plan = conn.execute(
+            "SELECT 1 FROM training_plans "
+            "WHERE user_id = ? AND source = ? AND status = 'active' LIMIT 1",
+            (user_id, ACTIVE_SOURCE),
+        ).fetchone()
+        status = "archived" if active_plan else "active"
         plan_id = _upsert_plan(
             conn,
             user_id,
@@ -677,6 +688,7 @@ def _write_scheduled_plan(
             end_date,
             1,
             raw_json,
+            status,
             now,
         )
         _replace_plan_sessions(
