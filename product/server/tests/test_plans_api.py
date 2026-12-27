@@ -148,6 +148,192 @@ def test_confirm_draft_creates_active_plan(client, sample_draft):
     assert len(active["sessions"]) == 2
 
 
+def test_confirm_draft_links_same_day_activity(client):
+    today = date.today()
+    now = _now()
+    conn = _connect(client)
+    try:
+        cursor = conn.execute(
+            "INSERT INTO activities "
+            "(user_id, source, external_id, started_at, sport, distance_m, "
+            "duration_s, created_at, updated_at) "
+            "VALUES ('u_local', 'garmin', 'plan-match', ?, 'run', 8000, 3000, ?, ?)",
+            (f"{today.isoformat()}T07:00:00", now, now),
+        )
+        activity_id = cursor.lastrowid
+        conn.commit()
+    finally:
+        conn.close()
+
+    draft = {
+        "plan_name": "今日计划",
+        "start_date": _week_start().isoformat(),
+        "race_date": None,
+        "weeks": [{
+            "week_index": 1,
+            "focus": None,
+            "sessions": [_session(today.isoweekday(), "easy", 8)],
+        }],
+    }
+    r = client.post("/api/plans", json={"draft": draft})
+    assert r.status_code == 200
+    session = r.json()["plan"]["sessions"][0]
+    assert session["completed_activity_id"] == activity_id
+
+    conn = _connect(client)
+    try:
+        classification = conn.execute(
+            "SELECT * FROM activity_classifications WHERE activity_id = ?",
+            (activity_id,),
+        ).fetchone()
+        assert classification["source"] == "planned_match"
+        assert classification["confidence"] == "high"
+    finally:
+        conn.close()
+
+
+def test_copy_plan_links_same_day_activity(client, synced_garmin_plan):
+    now = _now()
+    conn = _connect(client)
+    try:
+        target = conn.execute(
+            "SELECT date, distance_km FROM plan_sessions "
+            "WHERE plan_id = ? ORDER BY date, id LIMIT 1",
+            (synced_garmin_plan,),
+        ).fetchone()
+        cursor = conn.execute(
+            "INSERT INTO activities "
+            "(user_id, source, external_id, started_at, sport, distance_m, "
+            "duration_s, created_at, updated_at) "
+            "VALUES ('u_local', 'garmin', 'copy-match', ?, 'run', ?, 3000, ?, ?)",
+            (
+                f"{target['date']}T07:00:00",
+                int(target["distance_km"] * 1000),
+                now,
+                now,
+            ),
+        )
+        activity_id = cursor.lastrowid
+        conn.commit()
+    finally:
+        conn.close()
+
+    copied = client.post(f"/api/plans/{synced_garmin_plan}/copy").json()["plan"]
+    linked = [
+        session for session in copied["sessions"]
+        if session["completed_activity_id"] == activity_id
+    ]
+    assert len(linked) == 1
+    assert linked[0]["date"] == target["date"]
+
+
+def test_confirm_undated_draft_without_start_date_returns_422(client):
+    draft = {
+        "plan_name": "无日期计划",
+        "start_date": None,
+        "race_date": None,
+        "weeks": [{
+            "week_index": 1,
+            "focus": None,
+            "sessions": [_session(1, "easy", 8)],
+        }],
+    }
+    r = client.post("/api/plans", json={"draft": draft})
+    assert r.status_code == 422
+    assert "开始日期" in r.json()["detail"]
+
+    conn = _connect(client)
+    try:
+        assert (
+            conn.execute(
+                "SELECT COUNT(*) FROM training_plans WHERE user_id = 'u_local'"
+            ).fetchone()[0]
+            == 0
+        )
+    finally:
+        conn.close()
+
+
+def test_confirm_undated_draft_with_start_date_resolves_today(client):
+    today = date.today()
+    start = _week_start()
+    draft = {
+        "plan_name": "有日期计划",
+        "start_date": start.isoformat(),
+        "race_date": None,
+        "weeks": [{
+            "week_index": 1,
+            "focus": None,
+            "sessions": [_session(today.isoweekday(), "easy", 8)],
+        }],
+    }
+    r = client.post("/api/plans", json={"draft": draft})
+    assert r.status_code == 200
+    plan = r.json()["plan"]
+    assert plan["start_date"] == start.isoformat()
+
+    body = client.get("/api/today").json()
+    assert body["session"]["type"] == "easy"
+    assert body["session"]["date"] == today.isoformat()
+
+
+def test_confirm_undated_draft_with_current_week_sets_start(client):
+    today = date.today()
+    draft = {
+        "plan_name": "按当前周",
+        "start_date": None,
+        "current_week": 1,
+        "race_date": None,
+        "weeks": [{
+            "week_index": 1,
+            "focus": None,
+            "sessions": [_session(today.isoweekday(), "easy", 8)],
+        }],
+    }
+    r = client.post("/api/plans", json={"draft": draft})
+    assert r.status_code == 200
+    plan = r.json()["plan"]
+    assert plan["start_date"] == _week_start().isoformat()
+    assert plan["current_week"] == 1
+
+    body = client.get("/api/today").json()
+    assert body["session"]["type"] == "easy"
+
+
+def test_list_plans_includes_copy_and_omits_raw_json(
+    client, synced_garmin_plan, sample_draft
+):
+    created = client.post("/api/plans", json={"draft": sample_draft}).json()["plan"]
+    copied = client.post(f"/api/plans/{synced_garmin_plan}/copy").json()["plan"]
+
+    r = client.get("/api/plans")
+    assert r.status_code == 200
+    plans = r.json()["plans"]
+    ids = {plan["id"] for plan in plans}
+    assert {created["id"], copied["id"], synced_garmin_plan} <= ids
+    assert all("raw_json" not in plan for plan in plans)
+    assert all("sessions" in plan for plan in plans)
+
+    listed_copy = next(plan for plan in plans if plan["id"] == copied["id"])
+    assert listed_copy["source"] == "manual"
+    assert listed_copy["read_only"] is False
+
+
+def test_activate_plan_from_list_switches_current(
+    client, synced_garmin_plan, sample_draft
+):
+    created = client.post("/api/plans", json={"draft": sample_draft}).json()["plan"]
+    copied = client.post(f"/api/plans/{synced_garmin_plan}/copy").json()["plan"]
+
+    assert client.post(f"/api/plans/{copied['id']}/activate").status_code == 200
+    active = client.get("/api/plans/active").json()["plan"]
+    assert active["id"] == copied["id"]
+    assert active["id"] != created["id"]
+
+    plans = client.get("/api/plans").json()["plans"]
+    assert {plan["id"] for plan in plans} >= {created["id"], copied["id"]}
+
+
 def test_copy_read_only_plan_is_editable(client, synced_garmin_plan):
     copied = client.post(f"/api/plans/{synced_garmin_plan}/copy").json()["plan"]
     assert copied["read_only"] is False
@@ -715,7 +901,7 @@ def test_update_missing_plan_or_session_returns_404(
     copied = client.post(f"/api/plans/{synced_garmin_plan}/copy").json()["plan"]
     other = client.post("/api/plans", json={"draft": {
         "plan_name": "别的计划",
-        "start_date": None,
+        "start_date": _week_start().isoformat(),
         "race_date": None,
         "weeks": [{"week_index": 1, "focus": None, "sessions": [
             _session(1, "easy", 5),

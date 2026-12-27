@@ -7,6 +7,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Any
 from uuid import uuid4
 
+from .plan_match import match_plan_activities
 from .plan_parser import INTENSITIES, SESSION_TYPES, validate_plan_draft
 from .profile_service import load_profile, save_profile
 
@@ -139,6 +140,26 @@ def list_plan_sessions(
     return _sessions_for_plan(conn, user_id, plan_id)
 
 
+def list_plans(conn: sqlite3.Connection, user_id: str) -> list[dict]:
+    rows = conn.execute(
+        """
+        SELECT * FROM training_plans
+        WHERE user_id = ?
+        ORDER BY
+          CASE status
+            WHEN 'active' THEN 0
+            WHEN 'draft' THEN 1
+            WHEN 'completed' THEN 2
+            ELSE 3
+          END,
+          created_at DESC,
+          id
+        """,
+        (user_id,),
+    ).fetchall()
+    return [_plan_payload(conn, user_id, row) for row in rows]
+
+
 def _draft_sessions(draft: dict) -> list[dict]:
     start = _as_date(draft.get("start_date"))
     anchor = (
@@ -204,6 +225,21 @@ def _current_week(start_date: str | None, sessions: list[dict]) -> int:
     return min(max_week, max(1, delta // 7 + 1))
 
 
+def _draft_current_week(draft: dict) -> int | None:
+    if not isinstance(draft, dict):
+        return None
+    value = draft.get("current_week")
+    if value is None:
+        return None
+    return _bounded_int(value, "current_week", 1, 30)
+
+
+def _start_for_week(current_week: int) -> str:
+    today = date.today()
+    monday = today - timedelta(days=today.isoweekday() - 1)
+    return (monday - timedelta(days=(current_week - 1) * 7)).isoformat()
+
+
 def _parsed_draft(value: Any) -> Any:
     if not value:
         return None
@@ -261,11 +297,24 @@ def create_plan(
 ) -> dict:
     if not isinstance(source, str) or not source.strip():
         raise ValueError("source 无效")
+    explicit_week = _draft_current_week(draft)
     normalized = validate_plan_draft(draft)
     sessions = _draft_sessions(normalized)
+    has_undated = any(session["date"] is None for session in sessions)
+    if has_undated and not normalized["start_date"]:
+        if explicit_week is None:
+            raise ValueError(
+                "计划有未指定日期的课程，请提供开始日期或当前周次"
+            )
+        normalized["start_date"] = _start_for_week(explicit_week)
+        sessions = _draft_sessions(normalized)
     start_date = _start_date(normalized, sessions)
     end_date = _end_date(normalized, sessions)
-    current_week = _current_week(start_date, sessions)
+    current_week = (
+        explicit_week
+        if explicit_week is not None
+        else _current_week(start_date, sessions)
+    )
     plan_id = f"{source}:{user_id}:{uuid4().hex}"
     resolved_upload = _resolve_upload(
         conn, user_id, upload_id, draft, normalized, source
@@ -332,6 +381,7 @@ def create_plan(
             )
 
     save_profile(conn, user_id, {"current_plan_id": plan_id})
+    match_plan_activities(conn, user_id, plan_id)
     row = _plan_row(conn, user_id, plan_id)
     return _plan_payload(conn, user_id, row)
 
@@ -442,6 +492,7 @@ def copy_plan(
                 ),
             )
     copied = _plan_row(conn, user_id, copy_id)
+    match_plan_activities(conn, user_id, copy_id)
     return _plan_payload(conn, user_id, copied)
 
 
