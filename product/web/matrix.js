@@ -12,6 +12,15 @@
     { key: 'RECOVERY', label: '恢复', type: 'R', distanceKm: 6, paceKey: 'E' },
   ];
 
+  const PLAN_ROLE_BY_TYPE = {
+    race: 'RACE',
+    interval: 'SPEED',
+    tempo: 'SPEED',
+    long: 'LONG',
+    easy: 'DAILY',
+    recovery: 'RECOVERY',
+  };
+
   function defaultPaces() {
     return Engine.pacesFromVDOT(50);
   }
@@ -74,11 +83,106 @@
     return Engine.matchShoes(sessions[roleKey], shoes || [], optionsFor(profile));
   }
 
+  function planType(planSession) {
+    if (!planSession) return '';
+    const candidates = [planSession.session_type, planSession.type];
+    for (let index = 0; index < candidates.length; index += 1) {
+      const value = candidates[index];
+      if (typeof value === 'string' && value.trim()) {
+        return value.trim().toLowerCase();
+      }
+    }
+    return '';
+  }
+
+  function positiveNumber(value) {
+    if (value == null || value === '' || typeof value === 'boolean') return null;
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number : null;
+  }
+
+  function paceFromText(value) {
+    const raw = String(value == null ? '' : value)
+      .replace(/\s*(?:min\s*)?\/\s*(?:km|公里|千米)\s*$/i, '')
+      .trim();
+    if (!raw) return null;
+    const normalized = raw
+      .replace(/：/g, ':')
+      .replace(/[’′']/g, ':')
+      .replace(/[”″"]/g, '');
+    const parts = normalized.split(':');
+    if (parts.length !== 2 && parts.length !== 3) return null;
+    const numbers = parts.map(Number);
+    if (numbers.some(function (number) {
+      return !Number.isFinite(number) || number < 0;
+    })) return null;
+    let seconds;
+    if (numbers.length === 2) {
+      if (numbers[0] <= 0 || numbers[1] >= 60) return null;
+      seconds = numbers[0] * 60 + numbers[1];
+    } else {
+      if (numbers[0] <= 0 || numbers[1] >= 60 || numbers[2] >= 60) return null;
+      seconds = numbers[0] * 3600 + numbers[1] * 60 + numbers[2];
+    }
+    return seconds > 0 ? Math.round(seconds) : null;
+  }
+
+  function paceNumber(value) {
+    if (typeof value === 'number' && Number.isFinite(value) && value > 0) {
+      return Math.round(value);
+    }
+    return paceFromText(value);
+  }
+
+  function parsePaceBand(value) {
+    if (value && typeof value === 'object') {
+      const fast = paceNumber(value.fast);
+      const slow = paceNumber(value.slow);
+      if (fast == null || slow == null) return null;
+      return fast <= slow ? { fast: fast, slow: slow } : { fast: slow, slow: fast };
+    }
+    const raw = String(value == null ? '' : value).trim();
+    if (!raw) return null;
+    const tokens = raw.split(/\s*(?:-|–|—|~|～|至|到)\s*/).filter(Boolean);
+    if (!tokens.length) return null;
+    const parsed = tokens.map(paceFromText);
+    if (parsed.some(function (number) { return number == null; })) return null;
+    const fast = parsed[0];
+    const slow = parsed.length > 1 ? parsed[1] : parsed[0];
+    return fast <= slow ? { fast: fast, slow: slow } : { fast: slow, slow: fast };
+  }
+
+  function sessionForPlan(planSession, profile) {
+    const type = planType(planSession);
+    const roleKey = PLAN_ROLE_BY_TYPE[type];
+    if (!roleKey) return null;
+    const role = buildRoleSessions(profile)[roleKey];
+    if (!role) return null;
+    const distance = positiveNumber(planSession.distance_km);
+    const pace = parsePaceBand(planSession.target_pace);
+    return {
+      type: role.type,
+      distance: distance == null ? role.distance : distance,
+      pace: pace || { fast: role.pace.fast, slow: role.pace.slow },
+    };
+  }
+
+  function recommendForPlan(planSession, shoes, profile) {
+    const session = sessionForPlan(planSession, profile);
+    if (!session) {
+      return { picks: [], excluded: [], note: '今天不用跑鞋' };
+    }
+    return Engine.matchShoes(session, shoes || [], optionsFor(profile));
+  }
+
   return {
     ROLE_DEFS: ROLE_DEFS,
+    PLAN_ROLE_BY_TYPE: PLAN_ROLE_BY_TYPE,
     defaultPaces: defaultPaces,
     buildRoleSessions: buildRoleSessions,
     buildMatrix: buildMatrix,
     recommendForSession: recommendForSession,
+    sessionForPlan: sessionForPlan,
+    recommendForPlan: recommendForPlan,
   };
 });

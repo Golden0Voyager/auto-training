@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>今天 · 盒练 BoxGrid</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__cn">盒练</span>
+      <span class="brand__en">BoxGrid</span>
+      <span class="brand__tagline">穿对鞋，练对课</span>
+    </div>
+    <div class="topbar__actions">
+      <button id="logout" class="btn btn--ghost btn--small" type="button">退出</button>
+    </div>
+  </header>
+
+  <main class="page page--today">
+    <p id="today-status" class="status" role="status">正在加载…</p>
+    <div id="today"></div>
+  </main>
+
+  <div data-bottom-nav></div>
+
+  <script src="/js/engine.js"></script>
+  <script src="/js/seed.js"></script>
+  <script src="/matrix.js"></script>
+  <script src="/shoe-adapter.js"></script>
+  <script src="/api.js"></script>
+  <script src="/view.js"></script>
+  <script src="/nav.js"></script>
+  <script src="/today.js"></script>
+</body>
+</html>

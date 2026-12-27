@@ -32,3 +32,65 @@ test('empty inventory yields gaps without throwing', () => {
   assert.equal(m.roles.length, 5);
   assert.ok(m.roles.every(r => r.status === 'gap'));
 });
+
+test('plan session maps to shoe role type', () => {
+  const s = M.sessionForPlan({type: 'long', distance_km: 24, target_pace: null}, profile);
+  assert.equal(s.type, 'LONG');
+  assert.equal(s.distance, 24);
+});
+
+test('every runnable plan type maps to its shoe role session', () => {
+  const cases = [
+    ['race', 'RACE'],
+    ['interval', 'T'],
+    ['tempo', 'T'],
+    ['long', 'LONG'],
+    ['easy', 'E'],
+    ['recovery', 'R'],
+  ];
+  cases.forEach(([type, expected]) => {
+    const s = M.sessionForPlan({type: type, distance_km: 5}, profile);
+    assert.equal(s.type, expected, type);
+    assert.equal(s.distance, 5, type);
+  });
+  assert.equal(M.PLAN_ROLE_BY_TYPE.interval, 'SPEED');
+  assert.equal(M.PLAN_ROLE_BY_TYPE.tempo, 'SPEED');
+});
+
+test('session_type wins and target pace becomes a fast/slow band', () => {
+  const s = M.sessionForPlan({
+    type: 'easy',
+    session_type: 'tempo',
+    distance_km: '8',
+    target_pace: '5:40-6:00',
+  }, profile);
+  assert.equal(s.type, 'T');
+  assert.equal(s.distance, 8);
+  assert.deepEqual(s.pace, { fast: 340, slow: 360 });
+});
+
+test('unsupported plan sessions need no shoe', () => {
+  ['strength', 'rest', 'cross', 'other'].forEach((type) => {
+    assert.equal(M.sessionForPlan({ type: type }, profile), null, type);
+  });
+  assert.equal(M.sessionForPlan(null, profile), null);
+});
+
+test('missing or invalid target pace falls back to role default', () => {
+  const roles = M.buildRoleSessions(profile);
+  const missing = M.sessionForPlan({type: 'long', distance_km: 20}, profile);
+  const invalid = M.sessionForPlan({type: 'long', distance_km: 20, target_pace: '随便跑'}, profile);
+  assert.deepEqual(missing.pace, roles.LONG.pace);
+  assert.deepEqual(invalid.pace, roles.LONG.pace);
+});
+
+test('recommendForPlan recommends from the mapped plan session', () => {
+  const result = M.recommendForPlan({type: 'easy', distance_km: 10}, shoes, profile);
+  assert.equal(result.picks[0].shoe.id, 'daily');
+  assert.ok(Array.isArray(result.excluded));
+});
+
+test('recommendForPlan yields no picks for rest or strength', () => {
+  assert.deepEqual(M.recommendForPlan({type: 'rest'}, shoes, profile).picks, []);
+  assert.deepEqual(M.recommendForPlan({type: 'strength'}, shoes, profile).picks, []);
+});
