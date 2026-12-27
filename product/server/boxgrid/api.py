@@ -455,6 +455,7 @@ PLAN_UPLOAD_MIME_ERROR = "仅支持 PNG / JPEG / WebP / PDF 文件"
 PLAN_UPLOAD_SIZE_ERROR = "文件超过 10 MB，请压缩或拆分上传"
 PLAN_UPLOAD_PARSE_ERROR = "计划解析失败，请手动录入"
 PLAN_UPLOAD_MAX_ERROR = 500
+PLAN_UPLOAD_MAX_MIME = 100
 
 
 def _clean_filename(filename: str | None) -> str:
@@ -473,6 +474,7 @@ def _record_plan_upload(
 ) -> str:
     upload_id = f"upload_{uuid4().hex}"
     now = datetime.now(timezone.utc).isoformat()
+    mime = (mime or "application/octet-stream")[:PLAN_UPLOAD_MAX_MIME]
     conn.execute(
         "INSERT INTO plan_uploads "
         "(id, user_id, filename, mime, status, parsed_json, error, "

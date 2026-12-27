@@ -11,7 +11,7 @@ from .config import Settings
 
 
 SYSTEM_PROMPT = (
-    "You extract a running training plan from the supplied images or text.\n"
+    "You extract a training plan from the supplied images or text.\n"
     "Return ONLY one JSON object, with no markdown fences and no explanation.\n"
     "Schema:\n"
     '{"plan_name": string|null, "start_date": "YYYY-MM-DD"|null, '
@@ -84,7 +84,7 @@ class OpenAICompatibleVision:
                 retryable = status in RETRYABLE_STATUS or status >= 500
                 if retryable and attempt + 1 < MAX_ATTEMPTS:
                     continue
-                raise ValueError(message) from exc
+                raise ValueError(message) from None
             except httpx.HTTPError as exc:
                 message = (
                     "vision provider request failed "
@@ -92,7 +92,7 @@ class OpenAICompatibleVision:
                 )
                 if attempt + 1 < MAX_ATTEMPTS:
                     continue
-                raise ValueError(message) from exc
+                raise ValueError(message) from None
             return self._parse_response(response)
         raise ValueError(message)
 

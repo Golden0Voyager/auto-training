@@ -1,5 +1,5 @@
 from boxgrid import db
-from tests.fakes import make_text_pdf
+from tests.fakes import make_blank_pdf, make_text_pdf
 
 
 def valid_draft():
@@ -231,3 +231,36 @@ def test_upload_broken_pdf_returns_422(client):
     assert r.status_code == 422
     assert r.json()["manual_entry_required"] is True
     assert fake.calls == []
+
+
+def test_upload_oversized_pdf_page_returns_422(client):
+    fake = FakeVision()
+    client.app.state.vision_client = fake
+    pdf = make_blank_pdf(1, width=100_000, height=100_000)
+
+    r = client.post(
+        "/api/plans/upload",
+        files={"file": ("plan.pdf", pdf, "application/pdf")},
+    )
+
+    assert r.status_code == 422
+    assert r.json()["manual_entry_required"] is True
+    assert "尺寸" in r.json()["error"]
+    assert fake.calls == []
+    assert uploads(client)[0]["status"] == "failed"
+
+
+def test_upload_truncates_stored_mime(client):
+    fake = FakeVision()
+    client.app.state.vision_client = fake
+    long_mime = "application/" + "x" * 200
+
+    r = client.post(
+        "/api/plans/upload",
+        files={"file": ("plan.bin", b"fake", long_mime)},
+    )
+
+    assert r.status_code == 415
+    stored = uploads(client)[0]["mime"]
+    assert len(stored) == 100
+    assert stored == long_mime[:100]

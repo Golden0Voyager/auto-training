@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import io
+import math
 import struct
 import zlib
 
@@ -11,7 +12,14 @@ from pypdf import PdfReader
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_PDF_PAGES = 5
 TEXT_MIN_CHARS = 200
+MAX_TEXT_CHARS = 200_000
+MAX_RENDER_PIXELS = 30_000_000
+MAX_RENDER_EDGE = 20_000
 RENDER_SCALE = 200 / 72
+
+TEXT_TOO_LONG = "PDF 文本内容过多，请拆分后再上传"
+PAGE_TOO_LARGE = "PDF 页面尺寸过大，请拆分后再上传"
+PAGE_SIZE_INVALID = "PDF 页面尺寸无效"
 
 PDF_MIME = "application/pdf"
 IMAGE_MIMES = {"image/png", "image/jpeg", "image/webp"}
@@ -50,6 +58,61 @@ def extract_document(data: bytes, mime: str) -> tuple[list[bytes], str | None]:
     raise ValueError("仅支持 PNG / JPEG / WebP / PDF 文件")
 
 
+def check_text_budget(text: str) -> str:
+    if len(text) > MAX_TEXT_CHARS:
+        raise ValueError(TEXT_TOO_LONG)
+    return text
+
+
+def check_image_budget(width: int, height: int) -> None:
+    if width <= 0 or height <= 0:
+        raise ValueError(PAGE_SIZE_INVALID)
+    if (
+        width > MAX_RENDER_EDGE
+        or height > MAX_RENDER_EDGE
+        or width * height > MAX_RENDER_PIXELS
+    ):
+        raise ValueError(PAGE_TOO_LARGE)
+
+
+def render_pixel_size(
+    width_pt: float, height_pt: float, scale: float = RENDER_SCALE
+) -> tuple[int, int]:
+    if (
+        isinstance(width_pt, bool)
+        or isinstance(height_pt, bool)
+        or not isinstance(width_pt, (int, float))
+        or not isinstance(height_pt, (int, float))
+        or not math.isfinite(width_pt)
+        or not math.isfinite(height_pt)
+        or width_pt <= 0
+        or height_pt <= 0
+    ):
+        raise ValueError(PAGE_SIZE_INVALID)
+    width = math.ceil(width_pt * scale)
+    height = math.ceil(height_pt * scale)
+    check_image_budget(width, height)
+    return width, height
+
+
+class _TextBudgetExceeded(Exception):
+    pass
+
+
+def _extract_page_text(page, limit: int) -> str:
+    used = 0
+
+    def visit(text, *_args):
+        nonlocal used
+        if not text:
+            return
+        used += len(text)
+        if used > limit:
+            raise _TextBudgetExceeded
+
+    return page.extract_text(visitor_text=visit) or ""
+
+
 def _extract_pdf(data: bytes) -> tuple[list[bytes], str | None]:
     try:
         reader = PdfReader(io.BytesIO(data))
@@ -65,10 +128,18 @@ def _extract_pdf(data: bytes) -> tuple[list[bytes], str | None]:
         raise ValueError("PDF 文件没有页面")
     if len(pages) > MAX_PDF_PAGES:
         raise ValueError("PDF 超过 5 页，请拆分后再上传")
+    texts: list[str] = []
+    remaining = MAX_TEXT_CHARS
     try:
-        text = "\n".join((page.extract_text() or "") for page in pages).strip()
+        for page in pages:
+            page_text = _extract_page_text(page, remaining)
+            remaining -= len(page_text)
+            texts.append(page_text)
+    except _TextBudgetExceeded as exc:
+        raise ValueError(TEXT_TOO_LONG) from exc
     except Exception as exc:
         raise ValueError("无法读取 PDF 文件") from exc
+    text = check_text_budget("\n".join(texts).strip())
     if len(text) >= TEXT_MIN_CHARS:
         return [], text
     return _render_pdf(data), None
@@ -83,15 +154,19 @@ def _render_pdf(data: bytes) -> list[bytes]:
     try:
         for index in range(min(len(document), MAX_PDF_PAGES)):
             page = document[index]
+            render_pixel_size(*page.get_size())
             bitmap = page.render(
                 scale=RENDER_SCALE,
                 fill_color=(255, 255, 255, 255),
                 rev_byteorder=True,
             )
             try:
+                check_image_budget(bitmap.width, bitmap.height)
                 images.append(_encode_png(bitmap))
             finally:
                 bitmap.close()
+    except ValueError:
+        raise
     except Exception as exc:
         raise ValueError("无法渲染 PDF 页面") from exc
     finally:
