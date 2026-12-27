@@ -269,6 +269,7 @@ def _effective_session(
         effective["planned_type"] = session_type
         effective["type"] = "easy"
         effective["intensity"] = "easy"
+        effective["target_pace"] = None
         return effective, SHOE_ROLE_BY_SESSION["easy"]
 
     if choice.get("choice") == "rest":

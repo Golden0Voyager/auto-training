@@ -308,6 +308,10 @@ def create_plan(
             )
         normalized["start_date"] = _start_for_week(explicit_week)
         sessions = _draft_sessions(normalized)
+    if not any(session["date"] for session in sessions):
+        raise ValueError(
+            "计划没有可用的日期，请补充开始日期或课程日期"
+        )
     start_date = _start_date(normalized, sessions)
     end_date = _end_date(normalized, sessions)
     current_week = (
