@@ -1,16 +1,18 @@
 from __future__ import annotations
 
+import json
 import os
 from dataclasses import asdict
 from datetime import date, datetime, timedelta, timezone
 from typing import Any, Literal
+from uuid import uuid4
 
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel
 from cryptography.fernet import InvalidToken
 
-from . import assignments, auth
+from . import assignments, auth, documents
 from . import shoes as shoes_service
 from .activities import list_activities
 from .activity_classifier import (
@@ -26,6 +28,7 @@ from .garmin_source import (
     load_garmin_client_from_ticket,
     load_garmin_client_from_token,
 )
+from .plan_parser import parse_plan_document
 from .plan_sync import get_active_plan, sync_garmin_plans
 from .profile_analysis import analyze_profile, set_analysis_override
 from .profile_service import (
@@ -446,6 +449,139 @@ def get_active_plan_endpoint(
     user: dict = Depends(current_user), conn=Depends(get_conn)
 ) -> dict:
     return {"plan": get_active_plan(conn, user["id"])}
+
+
+PLAN_UPLOAD_MIME_ERROR = "仅支持 PNG / JPEG / WebP / PDF 文件"
+PLAN_UPLOAD_SIZE_ERROR = "文件超过 10 MB，请压缩或拆分上传"
+PLAN_UPLOAD_PARSE_ERROR = "计划解析失败，请手动录入"
+PLAN_UPLOAD_MAX_ERROR = 500
+
+
+def _clean_filename(filename: str | None) -> str:
+    name = (filename or "plan").replace("\\", "/").split("/")[-1].strip()
+    return name[:255] or "plan"
+
+
+def _record_plan_upload(
+    conn,
+    user_id: str,
+    filename: str,
+    mime: str,
+    status: str,
+    draft: dict | None = None,
+    error: str | None = None,
+) -> str:
+    upload_id = f"upload_{uuid4().hex}"
+    now = datetime.now(timezone.utc).isoformat()
+    conn.execute(
+        "INSERT INTO plan_uploads "
+        "(id, user_id, filename, mime, status, parsed_json, error, "
+        "created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (
+            upload_id,
+            user_id,
+            filename,
+            mime,
+            status,
+            json.dumps(draft, ensure_ascii=False) if draft is not None else None,
+            error,
+            now,
+            now,
+        ),
+    )
+    conn.commit()
+    return upload_id
+
+
+def _plan_upload_failure(
+    conn,
+    user_id: str,
+    filename: str,
+    mime: str,
+    status_code: int,
+    message: str,
+) -> JSONResponse:
+    error = (message or PLAN_UPLOAD_PARSE_ERROR)[:PLAN_UPLOAD_MAX_ERROR]
+    upload_id = _record_plan_upload(
+        conn, user_id, filename, mime, "failed", error=error
+    )
+    return JSONResponse(
+        status_code=status_code,
+        content={
+            "upload_id": upload_id,
+            "status": "failed",
+            "draft": None,
+            "error": error,
+            "manual_entry_required": True,
+        },
+    )
+
+
+@router.post("/plans/upload")
+def upload_plan(
+    request: Request,
+    file: UploadFile = File(...),
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+):
+    vision_client = getattr(request.app.state, "vision_client", None)
+    if vision_client is None:
+        return JSONResponse(
+            status_code=503,
+            content={
+                "upload_id": None,
+                "status": "failed",
+                "draft": None,
+                "error": "视觉解析未配置，请手动录入计划",
+                "manual_entry_required": True,
+            },
+        )
+
+    user_id = user["id"]
+    filename = _clean_filename(file.filename)
+    mime = documents.normalize_mime(file.content_type, filename)
+    if mime not in documents.SUPPORTED_MIMES:
+        return _plan_upload_failure(
+            conn,
+            user_id,
+            filename,
+            mime or "application/octet-stream",
+            415,
+            PLAN_UPLOAD_MIME_ERROR,
+        )
+
+    data = file.file.read(documents.MAX_FILE_BYTES + 1)
+    if len(data) > documents.MAX_FILE_BYTES:
+        return _plan_upload_failure(
+            conn, user_id, filename, mime, 413, PLAN_UPLOAD_SIZE_ERROR
+        )
+    if not data:
+        return _plan_upload_failure(
+            conn, user_id, filename, mime, 422, "文件为空"
+        )
+
+    try:
+        draft = parse_plan_document(vision_client, filename, mime, data)
+    except ValueError as exc:
+        return _plan_upload_failure(
+            conn,
+            user_id,
+            filename,
+            mime,
+            422,
+            str(exc) or PLAN_UPLOAD_PARSE_ERROR,
+        )
+
+    upload_id = _record_plan_upload(
+        conn, user_id, filename, mime, "parsed", draft=draft
+    )
+    return {
+        "upload_id": upload_id,
+        "status": "parsed",
+        "draft": draft,
+        "error": None,
+        "manual_entry_required": False,
+    }
 
 
 @router.get("/activities")
