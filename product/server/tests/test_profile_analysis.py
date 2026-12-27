@@ -367,6 +367,50 @@ def test_empty_user_gets_low_confidence_weaknesses(conn):
     assert all(item["evidence"] for item in result["weaknesses"])
 
 
+def test_self_reported_level_is_low_confidence_baseline_without_watch(conn):
+    save_profile(
+        conn,
+        "u_local",
+        {
+            "goal": {"type": "general"},
+            "level": {"weekly_km": 40, "longest_km": 18, "days_per_week": 4},
+            "onboarding_completed_at": datetime.now(timezone.utc).isoformat(),
+        },
+    )
+    result = analyze_profile(conn, "u_local")
+    items = {
+        item["key"]: item
+        for item in result["strengths"] + result["weaknesses"]
+    }
+    assert {"endurance", "load", "consistency"} <= set(items)
+    for key in ("endurance", "load", "consistency"):
+        assert items[key]["confidence"] == "low"
+        assert any("自报" in line for line in items[key]["evidence"])
+    assert not any(
+        item["confidence"] == "high"
+        for item in result["strengths"] + result["weaknesses"]
+    )
+    assert result["metrics"]["self_reported_baseline"] is True
+    assert result["metrics"]["self_reported_weekly_km"] == 40.0
+    assert result["metrics"]["self_reported_days_per_week"] == 4.0
+
+
+def test_self_reported_level_does_not_override_sufficient_history(conn):
+    save_profile(
+        conn,
+        "u_local",
+        {"goal": {"type": "general"}, "level": {"weekly_km": 80}},
+    )
+    _seed_weeks(conn, weeks=8)
+    result = analyze_profile(conn, "u_local")
+    endurance = next(
+        item for item in result["strengths"] if item["key"] == "endurance"
+    )
+    assert endurance["confidence"] == "high"
+    assert not any("自报" in line for line in endurance["evidence"])
+    assert "self_reported_baseline" not in result["metrics"]
+
+
 def _db_conn(client):
     return db.connect(client.app.state.settings.db_path)
 

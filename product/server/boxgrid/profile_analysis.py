@@ -177,6 +177,25 @@ def _personal_best(profile: dict) -> tuple[float, float] | None:
     return distance, time_s
 
 
+def _self_reported_level(profile: dict) -> dict | None:
+    level = profile.get("level")
+    if not isinstance(level, dict):
+        return None
+    weekly = _number(level.get("weekly_km"))
+    longest = _number(level.get("longest_km"))
+    days = _number(level.get("days_per_week"))
+    weekly = weekly if weekly is not None and weekly > 0 else None
+    longest = longest if longest is not None and longest > 0 else None
+    days = days if days is not None and days > 0 else None
+    if weekly is None and longest is None:
+        return None
+    return {
+        "weekly_km": weekly,
+        "longest_km": longest,
+        "days_per_week": days,
+    }
+
+
 def _race_target_km(value: Any) -> float | None:
     if isinstance(value, bool) or value is None:
         return None
@@ -198,7 +217,9 @@ def _race_target_km(value: Any) -> float | None:
     return None
 
 
-def _endurance_finding(runs: list[dict], metrics: dict) -> tuple[str, dict]:
+def _endurance_finding(
+    runs: list[dict], metrics: dict, self_reported: dict | None = None
+) -> tuple[str, dict]:
     recent = [run for run in runs if run["days_ago"] < ENDURANCE_WINDOW_DAYS]
     total_km = sum(run["distance_km"] for run in recent)
     longest_km = max((run["distance_km"] for run in recent), default=0.0)
@@ -216,17 +237,48 @@ def _endurance_finding(runs: list[dict], metrics: dict) -> tuple[str, dict]:
     else:
         confidence = "low"
 
-    evidence = [
-        f"最近 4 周平均周跑量 {weekly_km:.1f} km（4 周共 {total_km:.1f} km）"
-    ]
-    if longest_km > 0:
-        evidence.append(f"4 周内最长单次 {longest_km:.1f} km")
+    use_self_reported = self_reported is not None and weeks < 2
+    reported_weekly = weekly_km
+    reported_longest = longest_km
+    if use_self_reported:
+        confidence = "low"
+        if self_reported["weekly_km"] is not None:
+            reported_weekly = self_reported["weekly_km"]
+        if self_reported["longest_km"] is not None:
+            reported_longest = self_reported["longest_km"]
+        metrics["self_reported_baseline"] = True
+        metrics["self_reported_weekly_km"] = round(reported_weekly, 1)
+        metrics["self_reported_longest_km"] = round(reported_longest, 1)
+        evidence = []
+        if self_reported["weekly_km"] is not None:
+            evidence.append(
+                f"自报最近 3 个月平均周跑量 {reported_weekly:.1f} km"
+                "（手表数据不足）"
+            )
+        else:
+            evidence.append(
+                f"最近 4 周平均周跑量 {weekly_km:.1f} km"
+                f"（4 周共 {total_km:.1f} km）"
+            )
+        if self_reported["longest_km"] is not None:
+            evidence.append(
+                f"自报最近 3 个月最长单次 {reported_longest:.1f} km"
+            )
+        elif longest_km > 0:
+            evidence.append(f"4 周内最长单次 {longest_km:.1f} km")
+        evidence.append(f"手表最近 4 周只有 {weeks} 周跑步记录")
     else:
-        evidence.append("最近 4 周没有跑步记录")
+        evidence = [
+            f"最近 4 周平均周跑量 {weekly_km:.1f} km（4 周共 {total_km:.1f} km）"
+        ]
+        if longest_km > 0:
+            evidence.append(f"4 周内最长单次 {longest_km:.1f} km")
+        else:
+            evidence.append("最近 4 周没有跑步记录")
 
     is_strength = (
-        weekly_km >= ENDURANCE_MIN_WEEKLY_KM
-        and longest_km >= ENDURANCE_MIN_LONG_KM
+        reported_weekly >= ENDURANCE_MIN_WEEKLY_KM
+        and reported_longest >= ENDURANCE_MIN_LONG_KM
     )
     item = {
         "key": "endurance",
@@ -276,7 +328,9 @@ def _speed_finding(
     return ("strength" if is_strength else "weakness"), item
 
 
-def _consistency_finding(runs: list[dict], metrics: dict) -> tuple[str, dict]:
+def _consistency_finding(
+    runs: list[dict], metrics: dict, self_reported: dict | None = None
+) -> tuple[str, dict]:
     weeks = _weeks_with_runs(runs, CONSISTENCY_WINDOW_DAYS)
     available = _available_weeks(runs)
     run_count = sum(
@@ -290,6 +344,17 @@ def _consistency_finding(runs: list[dict], metrics: dict) -> tuple[str, dict]:
     evidence = [f"最近 8 周有 {weeks} 周跑步（共 {run_count} 次）"]
     if 0 < available < 8:
         evidence.append(f"目前只有 {available} 周跑步数据")
+    use_self_reported = (
+        self_reported is not None
+        and self_reported["days_per_week"] is not None
+        and available < 2
+    )
+    if use_self_reported:
+        days = self_reported["days_per_week"]
+        evidence.append(
+            f"自报每周可训练 {days:g} 天（手表数据不足，仅供参考）"
+        )
+        metrics["self_reported_days_per_week"] = days
 
     if available >= 8:
         confidence = "high"
@@ -308,7 +373,9 @@ def _consistency_finding(runs: list[dict], metrics: dict) -> tuple[str, dict]:
     return ("strength" if is_strength else "weakness"), item
 
 
-def _load_finding(runs: list[dict], metrics: dict) -> tuple[str, dict] | None:
+def _load_finding(
+    runs: list[dict], metrics: dict, self_reported: dict | None = None
+) -> tuple[str, dict] | None:
     km_7d = sum(run["distance_km"] for run in runs if run["days_ago"] < 7)
     km_28d = sum(run["distance_km"] for run in runs if run["days_ago"] < 28)
     weekly_28d = km_28d / (ENDURANCE_WINDOW_DAYS / 7)
@@ -317,10 +384,35 @@ def _load_finding(runs: list[dict], metrics: dict) -> tuple[str, dict] | None:
 
     metrics["load_7d_km"] = round(km_7d, 1)
     metrics["load_28d_weekly_km"] = round(weekly_28d, 1)
-    metrics["load_ratio"] = round(ratio, 2) if ratio is not None else None
 
     if ratio is None:
-        return None
+        baseline = (
+            self_reported["weekly_km"]
+            if self_reported is not None
+            else None
+        )
+        if baseline is None:
+            metrics["load_ratio"] = None
+            return None
+        ratio = km_7d / baseline
+        metrics["load_ratio"] = round(ratio, 2)
+        metrics["load_baseline_weekly_km"] = round(baseline, 1)
+        label = "负荷偏高" if ratio > HIGH_LOAD_RATIO else "负荷偏低"
+        if LOW_LOAD_RATIO <= ratio <= HIGH_LOAD_RATIO:
+            return None
+        evidence = [
+            f"自报平均周跑量 {baseline:.1f} km（手表数据不足，仅供参考）",
+            f"最近 7 天记录 {km_7d:.1f} km，负荷比 {ratio:.2f}",
+        ]
+        item = {
+            "key": "load",
+            "label": label,
+            "evidence": evidence,
+            "confidence": "low",
+        }
+        return "weakness", item
+
+    metrics["load_ratio"] = round(ratio, 2)
     if ratio > HIGH_LOAD_RATIO:
         label = "负荷偏高"
     elif ratio < LOW_LOAD_RATIO:
@@ -349,7 +441,10 @@ def _load_finding(runs: list[dict], metrics: dict) -> tuple[str, dict] | None:
 
 
 def _race_readiness_finding(
-    profile: dict, runs: list[dict], metrics: dict
+    profile: dict,
+    runs: list[dict],
+    metrics: dict,
+    self_reported: dict | None = None,
 ) -> tuple[str, dict] | None:
     goal = profile.get("goal")
     if not isinstance(goal, dict) or goal.get("type") != "race":
@@ -360,8 +455,15 @@ def _race_readiness_finding(
 
     recent = [run for run in runs if run["days_ago"] < CONSISTENCY_WINDOW_DAYS]
     longest_km = max((run["distance_km"] for run in recent), default=0.0)
-    gap_ratio = max(0.0, (target_km - longest_km) / target_km)
     available = _available_weeks(runs)
+    use_self_reported = (
+        self_reported is not None
+        and self_reported["longest_km"] is not None
+        and available < 2
+    )
+    if use_self_reported:
+        longest_km = self_reported["longest_km"]
+    gap_ratio = max(0.0, (target_km - longest_km) / target_km)
 
     metrics["race_target_km"] = round(target_km, 3)
     metrics["race_longest_km"] = round(longest_km, 1)
@@ -377,10 +479,13 @@ def _race_readiness_finding(
     else:
         confidence = "low"
 
+    longest_label = "自报最近 3 个月最长" if use_self_reported else "最近 8 周最长"
     evidence = [
-        f"目标 {target_km:g} km，最近 8 周最长 {longest_km:.1f} km，"
+        f"目标 {target_km:g} km，{longest_label} {longest_km:.1f} km，"
         f"差距 {gap_ratio * 100:.0f}%"
     ]
+    if use_self_reported:
+        evidence.append("手表数据不足，按自报水平估算")
     item = {
         "key": "race_readiness",
         "label": LABELS["race_readiness"],
@@ -413,16 +518,17 @@ def analyze_profile(conn, user_id: str) -> dict:
 
     metrics: dict[str, Any] = {"window_days": CONSISTENCY_WINDOW_DAYS}
     active_weeks_28d = _weeks_with_runs(runs, ENDURANCE_WINDOW_DAYS)
+    self_reported = _self_reported_level(profile)
 
     findings: list[tuple[str, dict]] = [
-        _endurance_finding(runs, metrics),
+        _endurance_finding(runs, metrics, self_reported),
         _speed_finding(profile, hard_runs, active_weeks_28d, metrics),
-        _consistency_finding(runs, metrics),
+        _consistency_finding(runs, metrics, self_reported),
     ]
-    load = _load_finding(runs, metrics)
+    load = _load_finding(runs, metrics, self_reported)
     if load is not None:
         findings.append(load)
-    race = _race_readiness_finding(profile, runs, metrics)
+    race = _race_readiness_finding(profile, runs, metrics, self_reported)
     if race is not None:
         findings.append(race)
 

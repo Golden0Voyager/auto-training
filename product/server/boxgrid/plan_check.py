@@ -326,8 +326,10 @@ def _annotate_run_types(
     return annotated
 
 
-def _race_date(profile: dict, sessions: list[dict]) -> date | None:
-    candidates: list[Any] = []
+def _race_date(
+    profile: dict, sessions: list[dict], plan_race_date: Any = None
+) -> date | None:
+    candidates: list[Any] = [plan_race_date]
     goal = profile.get("goal")
     if isinstance(goal, dict):
         candidates.append(goal.get("race_date"))
@@ -358,6 +360,7 @@ def check_week(
     classifications: dict[str, dict],
     profile: dict,
     today: date,
+    plan_race_date: Any = None,
 ) -> CheckResult:
     session_list = _dict_list(sessions)
     activity_list = _dict_list(activities)
@@ -536,7 +539,7 @@ def check_week(
     if strength_near_hard:
         reasons.append("本周有力量与高强度日相邻，建议错开")
 
-    race_date = _race_date(profile, session_list)
+    race_date = _race_date(profile, session_list, plan_race_date)
     days_to_race = (
         (race_date - today_date).days if race_date is not None else None
     )
