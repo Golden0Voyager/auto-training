@@ -2,12 +2,19 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
+from boxgrid import db
 from boxgrid.activity_classifier import (
     Classification,
     classify_activity,
     classify_user_activities,
     set_manual_classification,
 )
+from boxgrid.profile_service import save_profile
+
+
+def _iso(days_ago: float) -> str:
+    moment = datetime.now(timezone.utc) - timedelta(days=days_ago)
+    return moment.strftime("%Y-%m-%dT%H:%M:%S")
 
 
 def _act(**kw):
@@ -16,7 +23,7 @@ def _act(**kw):
         "duration_s": 3600,
         "training_load": 40,
         "avg_pace_s_per_km": 360,
-        "started_at": "2027-03-07T07:00:00",
+        "started_at": _iso(1),
     }
     base.update(kw)
     return base
@@ -34,13 +41,14 @@ def _paces():
 def _insert_activity(
     conn,
     external_id,
-    started_at="2027-03-07T07:00:00",
+    started_at=None,
     sport="run",
     distance_m=10000,
     duration_s=3600,
     pace=360,
     load=40,
 ):
+    started_at = started_at or _iso(1)
     cur = conn.execute(
         "INSERT INTO activities (user_id, source, external_id, started_at, sport, "
         "distance_m, duration_s, avg_pace_s_per_km, training_load, created_at, updated_at) "
@@ -61,6 +69,10 @@ def _insert_activity(
     return cur.lastrowid
 
 
+def _db_conn(client):
+    return db.connect(client.app.state.settings.db_path)
+
+
 def test_long_by_duration():
     c = classify_activity(_act(distance_m=24000, duration_s=9000), [])
     assert isinstance(c, Classification)
@@ -70,7 +82,7 @@ def test_long_by_duration():
 
 
 def test_long_by_distance_uses_history_median():
-    history = [_act(distance_m=8000)] * 3
+    history = [_act(distance_m=8000, started_at=_iso(10))] * 3
     assert (
         classify_activity(_act(distance_m=15000, duration_s=4000), history).run_type
         == "long"
@@ -82,7 +94,7 @@ def test_long_by_distance_uses_history_median():
 
 
 def test_long_distance_defaults_to_18km_with_short_history():
-    short_history = [_act(), _act()]
+    short_history = [_act(started_at=_iso(10)), _act(started_at=_iso(10))]
     assert (
         classify_activity(
             _act(distance_m=18000, duration_s=5000), short_history
@@ -97,14 +109,44 @@ def test_long_distance_defaults_to_18km_with_short_history():
     )
 
 
+def test_long_median_ignores_runs_older_than_8_weeks():
+    recent = [_act(distance_m=20000, started_at=_iso(10))] * 3
+    old = [_act(distance_m=8000, started_at=_iso(70))] * 3
+    c = classify_activity(_act(distance_m=25000, duration_s=4000), recent + old)
+    assert c.run_type == "easy"
+
+
 def test_hard_by_training_load():
-    c = classify_activity(_act(training_load=150), [_act(training_load=80)] * 6)
+    history = [_act(training_load=80, started_at=_iso(10))] * 6
+    c = classify_activity(_act(training_load=150), history)
     assert c.run_type == "hard" and c.intensity == "hard"
 
 
-def test_hard_needs_three_history_loads():
-    c = classify_activity(_act(training_load=150), [_act(training_load=80)] * 2)
-    assert c.run_type == "easy"
+def test_hard_at_exact_load_threshold():
+    history = [_act(training_load=80, started_at=_iso(10))] * 6
+    c = classify_activity(_act(training_load=120), history)
+    assert c.run_type == "hard"
+
+
+def test_hard_uses_available_load_history_below_three():
+    history = [_act(training_load=80, started_at=_iso(10))]
+    c = classify_activity(_act(training_load=150), history)
+    assert c.run_type == "hard"
+    assert c.confidence == "low"
+
+    two_loads = history * 2
+    c = classify_activity(
+        _act(training_load=150, avg_pace_s_per_km=360), two_loads, _paces()
+    )
+    assert c.run_type == "hard"
+    assert c.confidence == "low"
+
+
+def test_load_median_ignores_runs_older_than_28_days():
+    recent = [_act(training_load=80, started_at=_iso(10))] * 3
+    old = [_act(training_load=200, started_at=_iso(40))] * 3
+    c = classify_activity(_act(training_load=130), recent + old)
+    assert c.run_type == "hard"
 
 
 def test_hard_by_calibrated_pace():
@@ -126,10 +168,8 @@ def test_fast_but_short_run_is_not_hard():
 
 
 def test_easy_and_unclassified():
-    assert (
-        classify_activity(_act(training_load=40), [_act(training_load=40)] * 6).run_type
-        == "easy"
-    )
+    history = [_act(training_load=40, started_at=_iso(10))] * 6
+    assert classify_activity(_act(training_load=40), history).run_type == "easy"
     unclassified = classify_activity(
         _act(training_load=None, avg_pace_s_per_km=None), []
     )
@@ -139,10 +179,9 @@ def test_easy_and_unclassified():
 
 
 def test_both_signals_raise_confidence_to_medium():
+    history = [_act(training_load=40, started_at=_iso(10))] * 6
     c = classify_activity(
-        _act(training_load=40, avg_pace_s_per_km=360),
-        [_act(training_load=40)] * 6,
-        _paces(),
+        _act(training_load=40, avg_pace_s_per_km=360), history, _paces()
     )
     assert c.run_type == "easy"
     assert c.confidence == "medium"
@@ -188,6 +227,12 @@ def test_manual_rejects_unknown_type(conn):
         set_manual_classification(conn, "u_local", activity_id, "strength")
 
 
+def test_manual_rejects_non_run_activity(conn):
+    activity_id = _insert_activity(conn, "manual-walk", sport="other")
+    with pytest.raises(ValueError):
+        set_manual_classification(conn, "u_local", activity_id, "tempo")
+
+
 def test_manual_requires_owned_activity(conn):
     activity_id = _insert_activity(conn, "manual-owned")
     with pytest.raises(KeyError):
@@ -197,7 +242,7 @@ def test_manual_requires_owned_activity(conn):
 def test_classify_user_activities_upserts_recent_runs(conn):
     loads = [40, 40, 40, 150]
     ids = [
-        _insert_activity(conn, f"run-{i}", started_at=f"2026-12-2{i}T07:00:00", load=load)
+        _insert_activity(conn, f"run-{i}", started_at=_iso(i + 1), load=load)
         for i, load in enumerate(loads)
     ]
     assert classify_user_activities(conn, "u_local") == 4
@@ -234,19 +279,42 @@ def test_classify_skips_non_runs_and_manual_rows(conn):
 
 
 def test_classify_ignores_runs_older_than_90_days(conn):
-    old = (datetime.now(timezone.utc) - timedelta(days=120)).date().isoformat()
-    _insert_activity(conn, "old-run", started_at=f"{old}T07:00:00")
-    _insert_activity(conn, "new-run", started_at="2027-03-07T07:00:00")
+    _insert_activity(conn, "old-run", started_at=_iso(120))
+    _insert_activity(conn, "new-run", started_at=_iso(2))
 
     assert classify_user_activities(conn, "u_local") == 1
+    assert conn.execute("SELECT COUNT(*) FROM activity_classifications").fetchone()[0] == 1
+
+
+def test_uncalibrated_paces_do_not_create_hard(conn):
+    activity_id = _insert_activity(
+        conn, "fast-run", started_at=_iso(1), pace=240, duration_s=1500, load=None
+    )
+    assert classify_user_activities(conn, "u_local") == 1
+    row = conn.execute(
+        "SELECT run_type FROM activity_classifications WHERE activity_id = ?",
+        (activity_id,),
+    ).fetchone()
+    assert row["run_type"] == "unclassified"
+
+    save_profile(conn, "u_local", {"paces_calibrated": True, "paces": _paces()})
+    classify_user_activities(conn, "u_local")
+    row = conn.execute(
+        "SELECT run_type FROM activity_classifications WHERE activity_id = ?",
+        (activity_id,),
+    ).fetchone()
+    assert row["run_type"] == "hard"
 
 
 def test_activities_api_adds_classification_and_accepts_manual(client):
-    from boxgrid.api import get_source
-    from tests.fakes import FakeGarminSource
-
-    client.app.dependency_overrides[get_source] = lambda: FakeGarminSource()
-    assert client.post("/api/sync/garmin").status_code == 200
+    conn = _db_conn(client)
+    try:
+        _insert_activity(conn, "api-run-1", started_at=_iso(1), load=40)
+        _insert_activity(
+            conn, "api-run-2", started_at=_iso(2), load=None, pace=None
+        )
+    finally:
+        conn.close()
 
     activities = client.get("/api/activities").json()["activities"]
     assert len(activities) == 2
@@ -269,16 +337,86 @@ def test_activities_api_adds_classification_and_accepts_manual(client):
     assert updated["classification"]["confidence"] == "high"
 
 
-def test_patch_classification_rejects_unknown_type(client):
-    from boxgrid.api import get_source
-    from tests.fakes import FakeGarminSource
+def test_repeated_gets_backfill_missing_without_overwriting(client):
+    conn = _db_conn(client)
+    try:
+        keep_id = _insert_activity(conn, "api-keep", started_at=_iso(1), load=40)
+        planned_id = _insert_activity(
+            conn, "api-planned", started_at=_iso(2), load=40
+        )
+        heuristic_id = _insert_activity(
+            conn, "api-heuristic", started_at=_iso(3), load=40
+        )
+        conn.execute(
+            "INSERT INTO activity_classifications "
+            "(activity_id, run_type, intensity, confidence, source, updated_at) "
+            "VALUES (?, 'interval', 'hard', 'high', 'planned_match', "
+            "'2026-01-01T00:00:00')",
+            (planned_id,),
+        )
+        conn.commit()
+    finally:
+        conn.close()
 
-    client.app.dependency_overrides[get_source] = lambda: FakeGarminSource()
-    client.post("/api/sync/garmin")
-    activity_id = client.get("/api/activities").json()["activities"][0]["id"]
+    first = client.get("/api/activities").json()["activities"]
+    by_external_id = {item["external_id"]: item for item in first}
+    heuristic_updated = by_external_id["api-heuristic"]["classification"]["updated_at"]
+    assert heuristic_id == by_external_id["api-heuristic"]["id"]
+
+    r = client.patch(
+        f"/api/activities/{keep_id}/classification", json={"run_type": "tempo"}
+    )
+    assert r.status_code == 200
+
+    conn = _db_conn(client)
+    try:
+        _insert_activity(conn, "api-late", started_at=_iso(1), load=40)
+    finally:
+        conn.close()
+
+    for _ in range(2):
+        activities = client.get("/api/activities").json()["activities"]
+        by_external_id = {item["external_id"]: item for item in activities}
+
+        manual = by_external_id["api-keep"]["classification"]
+        assert manual["run_type"] == "tempo"
+        assert manual["source"] == "manual"
+        assert manual["confidence"] == "high"
+
+        planned = by_external_id["api-planned"]["classification"]
+        assert planned["run_type"] == "interval"
+        assert planned["source"] == "planned_match"
+        assert planned["updated_at"] == "2026-01-01T00:00:00"
+
+        heuristic = by_external_id["api-heuristic"]["classification"]
+        assert heuristic["updated_at"] == heuristic_updated
+
+        late = by_external_id["api-late"]["classification"]
+        assert {"run_type", "intensity", "confidence", "source"} <= set(late)
+
+
+def test_patch_classification_rejects_unknown_type(client):
+    conn = _db_conn(client)
+    try:
+        activity_id = _insert_activity(conn, "api-bad-type")
+    finally:
+        conn.close()
 
     r = client.patch(
         f"/api/activities/{activity_id}/classification", json={"run_type": "strength"}
+    )
+    assert r.status_code == 422
+
+
+def test_patch_classification_rejects_non_run(client):
+    conn = _db_conn(client)
+    try:
+        activity_id = _insert_activity(conn, "api-walk", sport="other")
+    finally:
+        conn.close()
+
+    r = client.patch(
+        f"/api/activities/{activity_id}/classification", json={"run_type": "tempo"}
     )
     assert r.status_code == 422
 

@@ -16,6 +16,9 @@ PACE_HARD_MIN_DURATION_S = 20 * 60
 THRESHOLD_MULTIPLIER = 1.5
 MIN_HISTORY_RUNS = 3
 CLASSIFY_WINDOW_DAYS = 90
+LONG_WINDOW_DAYS = 56
+LOAD_WINDOW_DAYS = 28
+HISTORY_WINDOW_DAYS = CLASSIFY_WINDOW_DAYS + LONG_WINDOW_DAYS
 PRESERVED_SOURCES = {"manual", "planned_match"}
 MANUAL_RUN_TYPES = {"easy", "long", "tempo", "interval", "race", "other"}
 MANUAL_HARD_TYPES = {"tempo", "interval", "race"}
@@ -42,6 +45,32 @@ def _number(value: Any) -> float | None:
         return None
 
 
+def _parse_started_at(value: Any) -> datetime | None:
+    if not value:
+        return None
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    if parsed.tzinfo is not None:
+        parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+    return parsed
+
+
+def _history_within(
+    history: list[dict], started_at: datetime | None, days: int
+) -> list[dict]:
+    if started_at is None:
+        return list(history)
+    window = timedelta(days=days)
+    selected = []
+    for item in history:
+        item_started_at = _parse_started_at(item.get("started_at"))
+        if item_started_at is None or abs(item_started_at - started_at) <= window:
+            selected.append(item)
+    return selected
+
+
 def _long_distance_threshold(history: list[dict]) -> float:
     distances = []
     for item in history:
@@ -53,18 +82,18 @@ def _long_distance_threshold(history: list[dict]) -> float:
     return max(MIN_LONG_DISTANCE_M, THRESHOLD_MULTIPLIER * median(distances))
 
 
-def _load_threshold(history: list[dict]) -> float | None:
+def _load_threshold(history: list[dict]) -> tuple[float | None, int]:
     loads = []
     for item in history:
         load = _number(item.get("training_load"))
         if load is not None:
             loads.append(load)
-    if len(loads) < MIN_HISTORY_RUNS:
-        return None
+    if not loads:
+        return None, 0
     baseline = median(loads)
     if baseline <= 0:
-        return None
-    return THRESHOLD_MULTIPLIER * baseline
+        return None, len(loads)
+    return THRESHOLD_MULTIPLIER * baseline, len(loads)
 
 
 def _threshold_pace(paces: dict | None) -> float | None:
@@ -90,13 +119,17 @@ def classify_activity(
     pace_threshold = _threshold_pace(paces)
     has_load = load is not None
     has_pace = pace is not None and pace_threshold is not None
+    started_at = _parse_started_at(activity.get("started_at"))
 
-    if duration >= LONG_DURATION_S or distance >= _long_distance_threshold(history):
+    long_history = _history_within(history, started_at, LONG_WINDOW_DAYS)
+    if duration >= LONG_DURATION_S or distance >= _long_distance_threshold(long_history):
         return Classification(
             "long", "moderate", _confidence(has_load, has_pace), "heuristic"
         )
 
-    load_threshold = _load_threshold(history)
+    load_threshold, load_count = _load_threshold(
+        _history_within(history, started_at, LOAD_WINDOW_DAYS)
+    )
     hard_by_load = (
         load is not None and load_threshold is not None and load >= load_threshold
     )
@@ -106,9 +139,10 @@ def classify_activity(
         and pace <= pace_threshold
     )
     if hard_by_load or hard_by_pace:
-        return Classification(
-            "hard", "hard", _confidence(has_load, has_pace), "heuristic"
-        )
+        confidence = _confidence(has_load, has_pace)
+        if hard_by_load and load_count < MIN_HISTORY_RUNS:
+            confidence = "low"
+        return Classification("hard", "hard", confidence, "heuristic")
 
     if not has_load and not has_pace:
         return Classification("unclassified", "easy", "low", "heuristic")
@@ -152,31 +186,96 @@ def _upsert_classification(
     )
 
 
-def classify_user_activities(conn: sqlite3.Connection, user_id: str) -> int:
-    since = (datetime.now(timezone.utc) - timedelta(days=CLASSIFY_WINDOW_DAYS)).date()
+def _fetch_recent_runs(conn: sqlite3.Connection, user_id: str) -> list[dict]:
+    since = (
+        datetime.now(timezone.utc) - timedelta(days=HISTORY_WINDOW_DAYS)
+    ).date()
     rows = conn.execute(
         "SELECT * FROM activities WHERE user_id = ? AND sport = 'run' "
         "AND started_at >= ? ORDER BY started_at DESC",
         (user_id, since.isoformat()),
     ).fetchall()
-    activities = [dict(row) for row in rows]
-    if not activities:
+    return [dict(row) for row in rows]
+
+
+def _target_cutoff() -> str:
+    return (
+        datetime.now(timezone.utc) - timedelta(days=CLASSIFY_WINDOW_DAYS)
+    ).date().isoformat()
+
+
+def _calibrated_paces(conn: sqlite3.Connection, user_id: str) -> dict | None:
+    profile = load_profile(conn, user_id)
+    if not profile.get("paces_calibrated"):
+        return None
+    return profile.get("paces")
+
+
+def _targets(activities: list[dict]) -> list[dict]:
+    cutoff = _target_cutoff()
+    return [activity for activity in activities if activity["started_at"] >= cutoff]
+
+
+def _history_for(activities: list[dict], activity: dict) -> list[dict]:
+    return [other for other in activities if other["id"] != activity["id"]]
+
+
+def _sources_for(conn: sqlite3.Connection, activity_ids: list[int]) -> dict[int, str]:
+    if not activity_ids:
+        return {}
+    placeholders = ",".join("?" for _ in activity_ids)
+    rows = conn.execute(
+        "SELECT activity_id, source FROM activity_classifications "
+        f"WHERE activity_id IN ({placeholders})",
+        list(activity_ids),
+    ).fetchall()
+    return {row["activity_id"]: row["source"] for row in rows}
+
+
+def classify_user_activities(conn: sqlite3.Connection, user_id: str) -> int:
+    activities = _fetch_recent_runs(conn, user_id)
+    targets = _targets(activities)
+    if not targets:
         return 0
 
-    paces = load_profile(conn, user_id).get("paces")
+    sources = _sources_for(conn, [activity["id"] for activity in targets])
+    paces = _calibrated_paces(conn, user_id)
     with conn:
-        for activity in activities:
-            existing = conn.execute(
-                "SELECT source FROM activity_classifications WHERE activity_id = ?",
-                (activity["id"],),
-            ).fetchone()
-            if existing and existing["source"] in PRESERVED_SOURCES:
+        for activity in targets:
+            if sources.get(activity["id"]) in PRESERVED_SOURCES:
                 continue
-            history = [other for other in activities if other["id"] != activity["id"]]
             _upsert_classification(
-                conn, activity["id"], classify_activity(activity, history, paces)
+                conn,
+                activity["id"],
+                classify_activity(
+                    activity, _history_for(activities, activity), paces
+                ),
             )
-    return len(activities)
+    return len(targets)
+
+
+def backfill_missing_classifications(conn: sqlite3.Connection, user_id: str) -> int:
+    activities = _fetch_recent_runs(conn, user_id)
+    targets = _targets(activities)
+    if not targets:
+        return 0
+
+    sources = _sources_for(conn, [activity["id"] for activity in targets])
+    missing = [activity for activity in targets if activity["id"] not in sources]
+    if not missing:
+        return 0
+
+    paces = _calibrated_paces(conn, user_id)
+    with conn:
+        for activity in missing:
+            _upsert_classification(
+                conn,
+                activity["id"],
+                classify_activity(
+                    activity, _history_for(activities, activity), paces
+                ),
+            )
+    return len(missing)
 
 
 def _manual_intensity(run_type: str) -> str:
@@ -193,11 +292,13 @@ def set_manual_classification(
     if run_type not in MANUAL_RUN_TYPES:
         raise ValueError(f"unsupported run_type: {run_type}")
     owned = conn.execute(
-        "SELECT id FROM activities WHERE id = ? AND user_id = ?",
+        "SELECT sport FROM activities WHERE id = ? AND user_id = ?",
         (activity_id, user_id),
     ).fetchone()
     if not owned:
         raise KeyError(activity_id)
+    if owned["sport"] != "run":
+        raise ValueError("manual classification only supports runs")
 
     classification = Classification(
         run_type, _manual_intensity(run_type), "high", "manual"
