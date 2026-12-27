@@ -43,6 +43,12 @@ def create_app() -> FastAPI:
         def login_page() -> FileResponse:
             return FileResponse(web_dir / "login.html", media_type="text/html")
 
+        @app.get("/onboarding")
+        def onboarding_page() -> FileResponse:
+            return FileResponse(
+                web_dir / "onboarding.html", media_type="text/html"
+            )
+
         app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
 
     return app

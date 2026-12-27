@@ -31,6 +31,85 @@
     getBootstrap: function () {
       return request('/api/bootstrap');
     },
+    getProfile: function () {
+      return request('/api/profile');
+    },
+    postOnboarding: function (profile) {
+      return request('/api/onboarding', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile: profile }),
+      });
+    },
+    getProfileAnalysis: function () {
+      return request('/api/profile/analysis');
+    },
+    getToday: function (date) {
+      const query = date ? '?date=' + encodeURIComponent(date) : '';
+      return request('/api/today' + query);
+    },
+    syncGarminPlans: function () {
+      return request('/api/plans/sync-garmin', { method: 'POST' });
+    },
+    getActivePlan: function () {
+      return request('/api/plans/active');
+    },
+    uploadPlan: function (file) {
+      const form = new FormData();
+      form.append('file', file);
+      return request('/api/plans/upload', { method: 'POST', body: form });
+    },
+    confirmPlan: function (draft, uploadId) {
+      return request('/api/plans', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          draft: draft,
+          upload_id: uploadId || null,
+          source: uploadId ? 'upload' : 'manual',
+        }),
+      });
+    },
+    copyPlan: function (planId) {
+      return request('/api/plans/' + encodeURIComponent(planId) + '/copy', {
+        method: 'POST',
+      });
+    },
+    updatePlanSession: function (planId, sessionId, fields) {
+      return request(
+        '/api/plans/' + encodeURIComponent(planId) +
+          '/sessions/' + encodeURIComponent(sessionId),
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(fields || {}),
+        }
+      );
+    },
+    postTodayChoice: function (choice, planSessionId, shoeId) {
+      const payload = choice && typeof choice === 'object'
+        ? choice
+        : {
+          choice: choice,
+          plan_session_id: planSessionId || null,
+          shoe_id: shoeId || null,
+        };
+      return request('/api/today/choice', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+    },
+    classifyActivity: function (activityId, runType) {
+      return request(
+        '/api/activities/' + encodeURIComponent(activityId) + '/classification',
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ run_type: runType }),
+        }
+      );
+    },
     syncGarmin: function () {
       return request('/api/sync/garmin', { method: 'POST' });
     },
