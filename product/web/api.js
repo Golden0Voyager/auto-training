@@ -57,10 +57,46 @@
     getActivePlan: function () {
       return request('/api/plans/active');
     },
-    uploadPlan: function (file) {
+    getPlanCheck: function (planId, date) {
+      const query = date ? '?date=' + encodeURIComponent(date) : '';
+      return request(
+        '/api/plans/' + encodeURIComponent(planId) + '/check' + query
+      );
+    },
+    activatePlan: function (planId) {
+      return request('/api/plans/' + encodeURIComponent(planId) + '/activate', {
+        method: 'POST',
+      });
+    },
+    uploadPlan: async function (file) {
       const form = new FormData();
       form.append('file', file);
-      return request('/api/plans/upload', { method: 'POST', body: form });
+      let response;
+      try {
+        response = await fetch('/api/plans/upload', {
+          method: 'POST',
+          credentials: 'same-origin',
+          body: form,
+        });
+      } catch (error) {
+        throw new Error('上传失败，请检查网络后重试');
+      }
+      let body = null;
+      try {
+        body = await response.json();
+      } catch (error) {
+        body = null;
+      }
+      if (response.status === 401) {
+        window.location.href = '/login';
+      }
+      const result = body && typeof body === 'object' ? body : {};
+      result.ok = response.ok;
+      result.http_status = response.status;
+      if (!response.ok && !result.error) {
+        result.error = result.detail || ('请求失败：' + response.status);
+      }
+      return result;
     },
     confirmPlan: function (draft, uploadId) {
       return request('/api/plans', {
