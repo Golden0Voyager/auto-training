@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <title>计划 · 盒练 BoxGrid</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="brand__cn">盒练</span>
+      <span class="brand__en">BoxGrid</span>
+      <span class="brand__tagline">穿对鞋，练对课</span>
+    </div>
+    <div class="topbar__actions">
+      <button id="logout" class="btn btn--ghost btn--small" type="button">退出</button>
+    </div>
+  </header>
+
+  <main class="page page--plan">
+    <p id="plan-status" class="status" role="status">正在加载…</p>
+    <div id="plan-current"></div>
+    <div id="plan-check"></div>
+
+    <section class="panel">
+      <div class="panel__head">
+        <h2>同步与切换</h2>
+        <p>Garmin 有跑步计划就同步；没有就上传整份计划。T2/T3 的自动生成后续开放。</p>
+      </div>
+      <div class="panel__body plan-tools">
+        <div class="plan-tools__row">
+          <button id="sync-garmin" class="btn" type="button">同步 Garmin 计划</button>
+          <button id="copy-plan" class="btn btn--ghost" type="button" hidden>复制为可编辑计划</button>
+          <button id="activate-plan" class="btn btn--ghost" type="button" hidden>激活此计划</button>
+        </div>
+        <div class="plan-tools__row">
+          <button class="btn btn--ghost" type="button" disabled>生成 7 天（后续）</button>
+          <button class="btn btn--ghost" type="button" disabled>比赛周期（后续）</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel" id="upload-panel">
+      <div class="panel__head">
+        <h2>上传计划</h2>
+        <p>支持 PNG / JPEG / WebP / PDF，单文件 ≤ 10 MB，PDF ≤ 5 页。</p>
+      </div>
+      <div class="panel__body plan-upload">
+        <label class="field">计划文件
+          <input id="plan-file" type="file" accept="image/png,image/jpeg,image/webp,application/pdf">
+        </label>
+        <label class="check">
+          <input id="upload-consent" type="checkbox">
+          <span>我了解：计划文件会发送给模型 provider 解析，仅用于解析，不长期保存原图；结构化计划会保存在我的账号下。</span>
+        </label>
+        <div class="plan-tools__row">
+          <button id="upload-plan" class="btn" type="button" disabled>解析并生成确认表</button>
+          <button id="manual-entry" class="btn btn--ghost" type="button">手动填表</button>
+        </div>
+        <p id="upload-result" class="status" role="status"></p>
+      </div>
+    </section>
+
+    <div id="plan-draft" hidden></div>
+  </main>
+
+  <div data-bottom-nav></div>
+
+  <script src="/api.js"></script>
+  <script src="/plan-view.js"></script>
+  <script src="/nav.js"></script>
+  <script src="/plan.js"></script>
+</body>
+</html>

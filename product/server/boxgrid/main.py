@@ -55,6 +55,12 @@ def create_app() -> FastAPI:
                 web_dir / "today.html", media_type="text/html"
             )
 
+        @app.get("/plan")
+        def plan_page() -> FileResponse:
+            return FileResponse(
+                web_dir / "plan.html", media_type="text/html"
+            )
+
         app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
 
     return app

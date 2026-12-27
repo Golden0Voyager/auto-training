@@ -1,0 +1,238 @@
+const test = require('node:test');
+const assert = require('node:assert');
+
+const P = require('../plan-view.js');
+
+function fakeNode(value) {
+  return {
+    value: value == null ? '' : String(value),
+    dataset: {},
+    getAttribute: function () {
+      return null;
+    },
+    querySelector: function () {
+      return null;
+    },
+  };
+}
+
+function fakeRow(week, fields) {
+  const values = fields || {};
+  return {
+    dataset: { week: String(week) },
+    getAttribute: function (name) {
+      return name === 'data-week' ? String(week) : null;
+    },
+    querySelector: function (selector) {
+      const match = /\[data-field="([^"]+)"\]/.exec(selector);
+      if (!match) return null;
+      const name = match[1];
+      return Object.prototype.hasOwnProperty.call(values, name)
+        ? fakeNode(values[name])
+        : null;
+    },
+  };
+}
+
+function fakeRoot(options) {
+  const config = options || {};
+  const rows = config.rows || [];
+  const header = config.header || {};
+  return {
+    querySelectorAll: function (selector) {
+      return selector === '[data-session]' ? rows : [];
+    },
+    querySelector: function (selector) {
+      const match = /\[data-draft-field="([^"]+)"\]/.exec(selector);
+      if (!match) return null;
+      return Object.prototype.hasOwnProperty.call(header, match[1])
+        ? fakeNode(header[match[1]])
+        : null;
+    },
+  };
+}
+
+function fakeRootWithNoRows() {
+  return fakeRoot({ rows: [] });
+}
+
+test('renderDraft shows editable session fields', () => {
+  const html = P.renderDraft({weeks:[{week_index:1,sessions:[
+    {day_of_week:1,type:'easy',distance_km:8,target_pace:'5:45-6:15',notes:null}]}]});
+  assert.ok(html.includes('第 1 周'));
+  assert.ok(html.includes('8'));
+  assert.ok(html.includes('data-session'));
+});
+
+test('readDraftFromTable rejects empty plan', () => {
+  assert.equal(P.readDraftFromTable(fakeRootWithNoRows()), null);
+});
+
+test('renderDraft keeps editable inputs and add/remove controls', () => {
+  const html = P.renderDraft({weeks:[{week_index:1,sessions:[]}]});
+  assert.ok(html.includes('data-add-session'));
+  assert.ok(html.includes('data-remove-session') === false);
+
+  const withRow = P.renderDraft({weeks:[{week_index:1,sessions:[
+    {day_of_week:2,type:'tempo',distance_km:10,duration_min:40,
+     target_pace:'4:30',intensity:'hard',notes:'节奏跑'}]}]});
+  assert.ok(withRow.includes('data-session'));
+  assert.ok(withRow.includes('data-remove-session'));
+  assert.ok(withRow.includes('data-field="type"'));
+  assert.ok(withRow.includes('data-field="distance_km"'));
+  assert.ok(withRow.includes('data-field="target_pace"'));
+  assert.ok(withRow.includes('data-field="intensity"'));
+  assert.ok(withRow.includes('data-field="notes"'));
+  assert.ok(withRow.includes('value="10"'));
+  assert.ok(withRow.includes('value="节奏跑"'));
+});
+
+test('renderDraft includes plan name and dates and escapes markup', () => {
+  const html = P.renderDraft({
+    plan_name: '<script>x</script>',
+    start_date: '2026-12-28',
+    race_date: '2027-03-01',
+    weeks: [{week_index: 1, sessions: [{
+      day_of_week: 3, type: 'long', distance_km: 24,
+      target_pace: '<b>5:30</b>', notes: '带 "引号"',
+    }]}],
+  });
+  assert.ok(!html.includes('<script>x</script>'));
+  assert.ok(html.includes('&lt;script&gt;'));
+  assert.ok(html.includes('data-draft-field="plan_name"'));
+  assert.ok(html.includes('data-draft-field="start_date"'));
+  assert.ok(html.includes('data-draft-field="race_date"'));
+  assert.ok(html.includes('value="2026-12-28"'));
+  assert.ok(!html.includes('undefined'));
+});
+
+test('renderDraft falls back to one empty week', () => {
+  const html = P.renderDraft(null);
+  assert.ok(html.includes('第 1 周'));
+  assert.ok(html.includes('data-add-session'));
+  assert.ok(!html.includes('undefined'));
+});
+
+test('readDraftFromTable reads header and grouped sessions', () => {
+  const root = fakeRoot({
+    header: {
+      plan_name: '冬训 10K',
+      start_date: '2026-12-28',
+      race_date: '',
+    },
+    rows: [
+      fakeRow(1, {
+        day_of_week: '1', date: '', type: 'easy', distance_km: '8',
+        duration_min: '', target_pace: '5:45-6:15', intensity: 'easy', notes: '',
+      }),
+      fakeRow(2, {
+        day_of_week: '', date: '2027-01-10', type: 'race', distance_km: '10',
+        duration_min: '50', target_pace: '', intensity: 'hard', notes: '比赛日',
+      }),
+    ],
+  });
+  assert.deepEqual(P.readDraftFromTable(root), {
+    plan_name: '冬训 10K',
+    start_date: '2026-12-28',
+    race_date: null,
+    weeks: [
+      {
+        week_index: 1,
+        sessions: [{
+          day_of_week: 1, date: null, type: 'easy', distance_km: 8,
+          duration_min: null, target_pace: '5:45-6:15',
+          intensity: 'easy', notes: null,
+        }],
+      },
+      {
+        week_index: 2,
+        sessions: [{
+          day_of_week: null, date: '2027-01-10', type: 'race',
+          distance_km: 10, duration_min: 50, target_pace: null,
+          intensity: 'hard', notes: '比赛日',
+        }],
+      },
+    ],
+  });
+});
+
+test('readDraftFromTable skips blank rows and rejects invalid values', () => {
+  const blank = fakeRow(1, {
+    day_of_week: '', date: '', type: '', distance_km: '',
+    duration_min: '', target_pace: '', intensity: '', notes: '',
+  });
+  const valid = fakeRow(1, { type: 'rest' });
+  assert.ok(P.readDraftFromTable(fakeRoot({ rows: [blank, valid] })));
+
+  assert.equal(P.readDraftFromTable(fakeRoot({ rows: [blank] })), null);
+  assert.equal(
+    P.readDraftFromTable(fakeRoot({ rows: [fakeRow(1, { type: 'walk' })] })),
+    null
+  );
+  assert.equal(
+    P.readDraftFromTable(fakeRoot({ rows: [fakeRow(1, { type: 'easy', distance_km: '-3' })] })),
+    null
+  );
+  assert.equal(
+    P.readDraftFromTable(fakeRoot({ rows: [fakeRow(99, { type: 'easy' })] })),
+    null
+  );
+  assert.equal(
+    P.readDraftFromTable(fakeRoot({
+      header: { start_date: '2026/12/28' },
+      rows: [fakeRow(1, { type: 'easy' })],
+    })),
+    null
+  );
+});
+
+test('renderWeek shows plan header, current week and session state', () => {
+  const html = P.renderWeek({
+    name: '示例马拉松 12 周',
+    goal_type: 'race',
+    start_date: '2026-11-09',
+    race_date: '2027-02-01',
+    current_week: 2,
+    read_only: true,
+    sessions: [
+      { id: 's1', week_index: 1, day_of_week: 3, session_type: 'easy', distance_km: 8 },
+      {
+        id: 's2', week_index: 2, day_of_week: 1, date: '2026-12-21',
+        session_type: 'long', distance_km: 24, target_pace: '5:30-5:45',
+        intensity: 'moderate', completed_activity_id: 5,
+      },
+      { id: 's3', week_index: 2, day_of_week: 7, session_type: 'rest' },
+    ],
+  });
+  assert.ok(html.includes('示例马拉松 12 周'));
+  assert.ok(html.includes('第 2 周'));
+  assert.ok(html.includes('长距离'));
+  assert.ok(html.includes('24'));
+  assert.ok(html.includes('5:30-5:45'));
+  assert.ok(html.includes('只读'));
+  assert.ok(html.includes('已完成'));
+  assert.ok(html.includes('休息'));
+  assert.ok(!html.includes('轻松跑'));
+  assert.ok(!html.includes('undefined'));
+});
+
+test('renderWeek tolerates no plan and missing sessions', () => {
+  assert.ok(P.renderWeek(null).includes('还没有计划'));
+  const html = P.renderWeek({ name: '空计划', current_week: 1 });
+  assert.ok(html.includes('空计划'));
+  assert.ok(html.includes('这一周还没有课'));
+  assert.ok(!html.includes('undefined'));
+});
+
+test('renderCheck shows status reasons and evidence', () => {
+  const html = P.renderCheck({
+    status: 'adjust',
+    reasons: ['计划周量增幅偏大'],
+    evidence: ['最近 4 周共 40.0 km'],
+    metrics: { planned_week_km: 50 },
+  });
+  assert.ok(html.includes('建议调整'));
+  assert.ok(html.includes('计划周量增幅偏大'));
+  assert.ok(html.includes('最近 4 周共 40.0 km'));
+  assert.equal(P.renderCheck(null), '');
+});
