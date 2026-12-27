@@ -2,26 +2,20 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import date, datetime, timedelta, timezone, tzinfo
-from statistics import median
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from .activity_classifier import classify_activity
 
 VOLUME_WINDOW_DAYS = 28
 VOLUME_ADJUST_RATIO = 0.15
 VOLUME_STRONG_RATIO = 0.25
 LONG_JUMP_RATIO = 0.10
-LONG_HISTORY_DAYS = 56
-LONG_DURATION_S = 90 * 60
-MIN_LONG_DISTANCE_M = 15000.0
-DEFAULT_LONG_DISTANCE_M = 18000.0
-PACE_HARD_MIN_DURATION_S = 20 * 60
-MIN_HISTORY_RUNS = 3
 MIN_VOLUME_WEEKS = 2
 LOAD_WINDOW_DAYS = 28
 LOAD_RATIO_THRESHOLD = 1.3
 MIN_LOAD_WEEKS = 2
 MIN_LOAD_SAMPLES = 2
-ABSOLUTE_HARD_LOAD = 100.0
 TAPER_DAYS = 14
 EPSILON = 1e-9
 
@@ -233,8 +227,6 @@ def _normalize_activity(raw: dict, tz: tzinfo) -> dict | None:
         "date": started.date(),
         "distance_m": _activity_distance_m(raw),
         "load": _activity_load(raw),
-        "duration_s": _number(raw.get("duration_s")),
-        "pace": _number(raw.get("avg_pace_s_per_km")),
     }
 
 
@@ -294,70 +286,6 @@ def _classification_type(value: Any) -> tuple[str, str]:
     return run_type, intensity
 
 
-def _threshold_pace(profile: dict) -> float | None:
-    paces = profile.get("paces")
-    if not isinstance(paces, dict):
-        return None
-    threshold = paces.get("T")
-    if isinstance(threshold, dict):
-        threshold = threshold.get("fast")
-    return _number(threshold)
-
-
-def _long_distance_threshold(history: list[dict]) -> float:
-    distances = [
-        record["distance_m"]
-        for record in history
-        if record["distance_m"] is not None
-    ]
-    if len(distances) < MIN_HISTORY_RUNS:
-        return DEFAULT_LONG_DISTANCE_M
-    return max(MIN_LONG_DISTANCE_M, 1.5 * median(distances))
-
-
-def _heuristic_run_type(
-    record: dict, history: list[dict], profile: dict
-) -> str:
-    distance = record["distance_m"]
-    duration = record["duration_s"]
-    if (duration is not None and duration >= LONG_DURATION_S) or (
-        distance is not None
-        and distance >= _long_distance_threshold(history)
-    ):
-        return "long"
-
-    load = record["load"]
-    load_history = [
-        other["load"]
-        for other in history
-        if other["load"] is not None
-        and abs((other["date"] - record["date"]).days) <= LOAD_WINDOW_DAYS
-    ]
-    if load is not None and load_history:
-        baseline = median(load_history)
-        if baseline > 0 and load >= baseline * 1.5:
-            return "hard"
-    elif load is not None and load >= ABSOLUTE_HARD_LOAD:
-        return "hard"
-
-    pace = record["pace"]
-    threshold = _threshold_pace(profile)
-    if (
-        pace is not None
-        and threshold is not None
-        and duration is not None
-        and duration >= PACE_HARD_MIN_DURATION_S
-        and pace <= threshold
-    ):
-        return "hard"
-
-    if distance is None and load is None and (
-        duration is None or pace is None or threshold is None
-    ):
-        return "unclassified"
-    return "easy"
-
-
 def _effective_run_type(
     record: dict,
     history: list[dict],
@@ -368,26 +296,27 @@ def _effective_run_type(
         _classification_entry(record["raw"], classifications)
     )
     if run_type == "unclassified":
-        return _heuristic_run_type(record, history, profile)
+        run_type = ""
+        intensity = ""
     if run_type == "long":
         return "long"
     if run_type in HARD_RUN_TYPES or intensity == "hard":
         return "hard"
     if run_type:
         return run_type
-    return _heuristic_run_type(record, history, profile)
+    paces = profile.get("paces") if profile.get("paces_calibrated") else None
+    return classify_activity(record["raw"], history, paces).run_type
 
 
 def _annotate_run_types(
     records: list[dict], classifications: dict, profile: dict
 ) -> list[dict]:
     annotated = []
-    for record in records:
+    for index, record in enumerate(records):
         history = [
-            other
-            for other in records
-            if other is not record
-            and abs((other["date"] - record["date"]).days) <= LONG_HISTORY_DAYS
+            other["raw"]
+            for other_index, other in enumerate(records)
+            if other_index != index
         ]
         item = dict(record)
         item["run_type"] = _effective_run_type(
@@ -592,23 +521,20 @@ def check_week(
     ]
     metrics["strength_sessions"] = len(strength_sessions)
     strength_near_hard = False
-    if len(strength_sessions) >= 2:
-        hard_keys = [key for key, _ in hard_days]
-        for strength in strength_sessions:
-            strength_key = _session_date_key(strength)
-            if strength_key is None:
-                continue
-            if any(
-                abs((strength_key - hard_key).days) <= 1
-                for hard_key in hard_keys
-            ):
-                strength_near_hard = True
-                break
+    hard_keys = [key for key, _ in hard_days]
+    for strength in strength_sessions:
+        strength_key = _session_date_key(strength)
+        if strength_key is None:
+            continue
+        if any(
+            abs((strength_key - hard_key).days) <= 1
+            for hard_key in hard_keys
+        ):
+            strength_near_hard = True
+            break
     metrics["strength_near_hard"] = strength_near_hard
     if strength_near_hard:
-        reasons.append(
-            "本周有 2 次以上力量与高强度日相邻，建议错开"
-        )
+        reasons.append("本周有力量与高强度日相邻，建议错开")
 
     race_date = _race_date(profile, session_list)
     days_to_race = (
