@@ -137,3 +137,74 @@ CREATE TABLE IF NOT EXISTS user_profiles (
   profile_json TEXT NOT NULL,
   updated_at TEXT NOT NULL
 );
+
+CREATE TABLE IF NOT EXISTS training_plans (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  source TEXT NOT NULL,
+  name TEXT NOT NULL,
+  goal_type TEXT,
+  race_date TEXT,
+  target_time TEXT,
+  start_date TEXT,
+  end_date TEXT,
+  current_week INTEGER,
+  status TEXT NOT NULL DEFAULT 'active',
+  external_id TEXT,
+  read_only INTEGER NOT NULL DEFAULT 0,
+  raw_json TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS plan_sessions (
+  id TEXT PRIMARY KEY,
+  plan_id TEXT NOT NULL REFERENCES training_plans(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  week_index INTEGER NOT NULL,
+  day_of_week INTEGER,
+  date TEXT,
+  session_type TEXT NOT NULL,
+  distance_km REAL,
+  duration_min REAL,
+  target_pace TEXT,
+  intensity TEXT,
+  notes TEXT,
+  source TEXT NOT NULL,
+  external_id TEXT,
+  confirmed INTEGER NOT NULL DEFAULT 0,
+  completed_activity_id INTEGER REFERENCES activities(id),
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS plan_uploads (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  filename TEXT NOT NULL,
+  mime TEXT NOT NULL,
+  status TEXT NOT NULL,
+  parsed_json TEXT,
+  error TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS activity_classifications (
+  activity_id INTEGER PRIMARY KEY REFERENCES activities(id) ON DELETE CASCADE,
+  run_type TEXT NOT NULL,
+  intensity TEXT NOT NULL,
+  confidence TEXT NOT NULL,
+  source TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS today_choices (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id),
+  date TEXT NOT NULL,
+  plan_session_id TEXT REFERENCES plan_sessions(id) ON DELETE SET NULL,
+  choice TEXT NOT NULL,
+  shoe_id TEXT REFERENCES user_shoes(id) ON DELETE SET NULL,
+  created_at TEXT NOT NULL
+);
