@@ -149,7 +149,7 @@
     });
   }
 
-  function renderWeek(plan) {
+  function renderWeek(plan, options) {
     if (!plan || typeof plan !== 'object') {
       return (
         '<section class="plan plan--empty" aria-label="当前计划">' +
@@ -158,6 +158,7 @@
       );
     }
 
+    const pending = !!(options && options.pendingActivation);
     const sessions = Array.isArray(plan.sessions) ? plan.sessions : [];
     const indexes = weekIndexes(sessions);
     const current = integer(plan.current_week);
@@ -182,9 +183,14 @@
     const badge = plan.read_only
       ? '<span class="tag tag--warn">只读</span>'
       : '<span class="tag">可编辑</span>';
-    const note = plan.read_only
+    const eyebrow = pending ? '副本（待激活）' : '当前计划';
+    let note = plan.read_only
       ? '<p class="plan__note">Garmin 同步的计划是只读快照。复制成自己的计划后可以编辑课程。</p>'
       : '';
+    if (pending) {
+      note =
+        '<p class="plan__note">这是副本，还没有激活；点「激活此计划」后才会用于今天的课表。</p>';
+    }
 
     const table = currentSessions.length
       ? (
@@ -199,9 +205,10 @@
       : '<p class="muted">这一周还没有课。</p>';
 
     return (
-      '<section class="plan" aria-label="当前计划">' +
+      '<section class="plan' + (pending ? ' plan--pending' : '') +
+        '" aria-label="' + esc(eyebrow) + '">' +
         '<header class="plan__head">' +
-          '<p class="plan__eyebrow">当前计划 ' + badge + '</p>' +
+          '<p class="plan__eyebrow">' + esc(eyebrow) + ' ' + badge + '</p>' +
           '<h2>' + esc(plan.name || '训练计划') + '</h2>' +
           '<p class="plan__meta">' + esc(meta.join(' · ')) + '</p>' +
           note +

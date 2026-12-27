@@ -549,3 +549,4 @@ button, select { font: inherit; }
 .draft-table input[data-field="notes"] { min-width: 130px; }
 .draft-row .btn { white-space: nowrap; }
 .plan-draft__actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.plan--pending .plan__eyebrow { color: var(--warn); }
