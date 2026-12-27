@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import api, config, db, email, vision
@@ -39,6 +39,10 @@ def create_app() -> FastAPI:
 
     web_dir = config.PRODUCT_ROOT / "web"
     if web_dir.exists():
+        @app.get("/")
+        def root_page() -> RedirectResponse:
+            return RedirectResponse("/today", status_code=302)
+
         @app.get("/login")
         def login_page() -> FileResponse:
             return FileResponse(web_dir / "login.html", media_type="text/html")
@@ -59,6 +63,18 @@ def create_app() -> FastAPI:
         def plan_page() -> FileResponse:
             return FileResponse(
                 web_dir / "plan.html", media_type="text/html"
+            )
+
+        @app.get("/shoes")
+        def shoes_page() -> FileResponse:
+            return FileResponse(
+                web_dir / "shoes.html", media_type="text/html"
+            )
+
+        @app.get("/profile")
+        def profile_page() -> FileResponse:
+            return FileResponse(
+                web_dir / "profile.html", media_type="text/html"
             )
 
         app.mount("/", StaticFiles(directory=str(web_dir), html=True), name="web")
