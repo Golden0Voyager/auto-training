@@ -9,7 +9,7 @@ from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 from cryptography.fernet import InvalidToken
 
 from . import assignments, auth, documents
@@ -29,7 +29,14 @@ from .garmin_source import (
     load_garmin_client_from_token,
 )
 from .plan_parser import parse_plan_document
-from .plan_sync import get_active_plan, sync_garmin_plans
+from .plan_sync import sync_garmin_plans
+from .plans import (
+    activate_plan,
+    copy_plan,
+    create_plan,
+    get_active_plan,
+    update_session,
+)
 from .profile_analysis import analyze_profile, set_analysis_override
 from .profile_service import (
     DEFAULT_PROFILE,
@@ -75,6 +82,36 @@ class AnalysisOverrideBody(BaseModel):
         "endurance", "speed", "consistency", "load", "race_readiness"
     ]
     accepted: bool
+
+
+class PlanCreateBody(BaseModel):
+    draft: dict[str, Any]
+    upload_id: str | None = None
+    source: Literal["upload", "manual"] | None = None
+
+
+class SessionPatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    week_index: int | None = Field(default=None, ge=1, le=30)
+    day_of_week: int | None = Field(default=None, ge=1, le=7)
+    date: str | None = Field(default=None, max_length=10)
+    session_type: Literal[
+        "easy",
+        "long",
+        "tempo",
+        "interval",
+        "race",
+        "strength",
+        "rest",
+        "cross",
+    ] | None = None
+    distance_km: float | None = Field(default=None, ge=0)
+    duration_min: float | None = Field(default=None, ge=0)
+    target_pace: str | None = Field(default=None, max_length=50)
+    intensity: Literal["easy", "moderate", "hard"] | None = None
+    notes: str | None = Field(default=None, max_length=2000)
+    confirmed: bool | None = None
 
 
 class GarminTokenBody(BaseModel):
@@ -281,6 +318,15 @@ def delete_account(
     user: dict = Depends(current_user), conn=Depends(get_conn)
 ) -> JSONResponse:
     user_id = user["id"]
+    conn.execute("DELETE FROM today_choices WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM plan_sessions WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM training_plans WHERE user_id = ?", (user_id,))
+    conn.execute("DELETE FROM plan_uploads WHERE user_id = ?", (user_id,))
+    conn.execute(
+        "DELETE FROM activity_classifications WHERE activity_id IN "
+        "(SELECT id FROM activities WHERE user_id = ?)",
+        (user_id,),
+    )
     conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM auth_tokens WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM user_profiles WHERE user_id = ?", (user_id,))
@@ -449,6 +495,80 @@ def get_active_plan_endpoint(
     user: dict = Depends(current_user), conn=Depends(get_conn)
 ) -> dict:
     return {"plan": get_active_plan(conn, user["id"])}
+
+
+@router.post("/plans")
+def create_plan_endpoint(
+    body: PlanCreateBody,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    try:
+        plan = create_plan(
+            conn,
+            user["id"],
+            body.draft,
+            source=body.source or "upload",
+            upload_id=body.upload_id,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="上传记录不存在") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"plan": plan}
+
+
+@router.post("/plans/{plan_id}/activate")
+def activate_plan_endpoint(
+    plan_id: str,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    try:
+        plan = activate_plan(conn, user["id"], plan_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="计划不存在") from exc
+    return {"plan": plan}
+
+
+@router.post("/plans/{plan_id}/copy")
+def copy_plan_endpoint(
+    plan_id: str,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    try:
+        plan = copy_plan(conn, user["id"], plan_id)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="计划不存在") from exc
+    return {"plan": plan}
+
+
+@router.patch("/plans/{plan_id}/sessions/{session_id}")
+def update_plan_session_endpoint(
+    plan_id: str,
+    session_id: str,
+    body: SessionPatch,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    try:
+        session = update_session(
+            conn,
+            user["id"],
+            plan_id,
+            session_id,
+            body.model_dump(exclude_unset=True),
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="计划或课程不存在") from exc
+    except PermissionError as exc:
+        raise HTTPException(
+            status_code=409, detail="只读计划不能编辑，请复制后再编辑"
+        ) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+    return {"session": session}
 
 
 PLAN_UPLOAD_MIME_ERROR = "仅支持 PNG / JPEG / WebP / PDF 文件"

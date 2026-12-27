@@ -17,15 +17,6 @@ ACTIVE_SOURCE = "garmin_active"
 SCHEDULED_PLAN_EXTERNAL_ID = "scheduled"
 SCHEDULED_PLAN_NAME = "Garmin 课表"
 DEFAULT_ACTIVE_PLAN_NAME = "Garmin 训练计划"
-SOURCE_PRIORITY = {
-    "garmin_active": 0,
-    "garmin_scheduled": 1,
-    "upload": 2,
-    "manual": 3,
-    "generated_today": 4,
-    "generated_week": 5,
-    "generated_race": 6,
-}
 DATE_RE = re.compile(r"^(\d{4}-\d{2}-\d{2})")
 DISTANCE_KEYS = ("estimatedDistanceInMeters", "distanceInMeters")
 DURATION_KEYS = ("estimatedDurationInSecs", "durationInSecs", "durationSeconds")
@@ -776,34 +767,6 @@ def sync_garmin_plans(
 
 
 def get_active_plan(conn: sqlite3.Connection, user_id: str) -> dict | None:
-    rows = conn.execute(
-        "SELECT * FROM training_plans WHERE user_id = ? AND status = 'active'",
-        (user_id,),
-    ).fetchall()
-    if not rows:
-        return None
+    from .plans import get_active_plan as _get_active_plan
 
-    ordered = sorted(
-        rows,
-        key=lambda row: (
-            SOURCE_PRIORITY.get(row["source"], 99),
-            row["created_at"] or "",
-            row["id"],
-        ),
-    )
-    plan = ordered[0]
-    sessions = conn.execute(
-        """
-        SELECT * FROM plan_sessions
-        WHERE plan_id = ? AND user_id = ?
-        ORDER BY date IS NULL, date, week_index, day_of_week, external_id
-        """,
-        (plan["id"], user_id),
-    ).fetchall()
-
-    data = dict(plan)
-    data["read_only"] = bool(data["read_only"])
-    data["sessions"] = [
-        {**dict(row), "confirmed": bool(row["confirmed"])} for row in sessions
-    ]
-    return data
+    return _get_active_plan(conn, user_id)
