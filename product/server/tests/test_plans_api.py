@@ -218,6 +218,13 @@ def test_copy_plan_links_same_day_activity(client, synced_garmin_plan):
     finally:
         conn.close()
 
+    active = client.get("/api/plans/active").json()["plan"]
+    original = next(
+        session for session in active["sessions"]
+        if session["date"] == target["date"]
+    )
+    assert original["completed_activity_id"] == activity_id
+
     copied = client.post(f"/api/plans/{synced_garmin_plan}/copy").json()["plan"]
     linked = [
         session for session in copied["sessions"]
@@ -252,6 +259,22 @@ def test_confirm_undated_draft_without_start_date_returns_422(client):
         )
     finally:
         conn.close()
+
+
+def test_confirm_dead_plan_without_resolvable_dates_returns_422(client):
+    draft = {
+        "plan_name": "死计划",
+        "start_date": _week_start().isoformat(),
+        "race_date": None,
+        "weeks": [{
+            "week_index": 1,
+            "focus": None,
+            "sessions": [_session(None, "easy", 8)],
+        }],
+    }
+    r = client.post("/api/plans", json={"draft": draft})
+    assert r.status_code == 422
+    assert "可用的日期" in r.json()["detail"]
 
 
 def test_confirm_undated_draft_with_start_date_resolves_today(client):

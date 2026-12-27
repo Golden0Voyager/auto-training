@@ -137,11 +137,13 @@ def _activity_rows(
     return activities
 
 
-def _linked_activity_ids(conn: sqlite3.Connection, user_id: str) -> set[int]:
+def _linked_activity_ids(
+    conn: sqlite3.Connection, user_id: str, plan_id: str
+) -> set[int]:
     rows = conn.execute(
         "SELECT DISTINCT completed_activity_id FROM plan_sessions "
-        "WHERE user_id = ? AND completed_activity_id IS NOT NULL",
-        (user_id,),
+        "WHERE user_id = ? AND plan_id = ? AND completed_activity_id IS NOT NULL",
+        (user_id, plan_id),
     ).fetchall()
     return {row["completed_activity_id"] for row in rows}
 
@@ -237,12 +239,12 @@ def match_plan_activities(
     activities = _activity_rows(conn, user_id, tz)
     if not activities:
         return 0
-    used = _linked_activity_ids(conn, user_id)
     matched = 0
 
     with conn:
         for plan_row in plan_rows:
             plan = dict(plan_row)
+            used = _linked_activity_ids(conn, user_id, plan["id"])
             sessions = conn.execute(
                 "SELECT * FROM plan_sessions WHERE plan_id = ? AND user_id = ? "
                 "ORDER BY date IS NULL, date, week_index, day_of_week, external_id",
