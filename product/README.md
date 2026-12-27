@@ -26,14 +26,14 @@
 ### 计划：Garmin 同步或上传
 
 - 在 `/plan` 点「同步 Garmin 计划」：读取进行中的训练计划或未来课表，写入账号。Garmin 来源计划只读；要改内容先点「复制为可编辑计划」。
-- 没有 Garmin 计划时，上传整份计划：PNG / JPEG / WebP / PDF，单文件 ≤ 10 MB，PDF ≤ 5 页。
+- 也可以随时上传整份计划（无论是否已有 Garmin 计划）：PNG / JPEG / WebP / PDF，单文件 ≤ 10 MB，PDF ≤ 5 页。
 - 上传前需勾选隐私确认；解析结果进入确认表，可增删行、改课型/距离/配速，**确认后才会保存并生效**。
 - 解析失败、超时或未配置视觉 provider 时，页面提供「手动填表」入口，不阻塞使用。
 - 计划检查按周给出结论、理由和依据；数据不足时明确说明，不编造结论。
 
 ### 今日页
 
-- 有生效计划：按当天课程给出课型、装备角色、计划检查，以及主选/备选鞋和理由；可记录「按计划 / 改轻松 / 休息」与实际用鞋。
+- 有生效计划：按当天课程给出课型、装备角色、计划检查，以及主选/备选鞋和理由；可记录「按计划 / 改轻松 / 休息」，并自动带出并记录主选鞋。手动换鞋在后续版本。
 - 没有计划也能点「生成今天」：根据最近 7 天是否跑步、28 天训练负荷给出 easy/rest 建议，不依赖计划。
 - 最近跑步可补课型分类；鞋盒矩阵和待归属活动仍可在 `/shoes` 维护。
 
@@ -53,8 +53,8 @@ VISION_TIMEOUT_SECONDS=60                    # 单次请求超时，默认 60
 
 ### 计划上传隐私
 
-- 上传文件只用于当次解析：页面图片或 PDF 文本会发送给配置的模型 provider；原始文件不写入磁盘、不长期保存。
-- 服务端只保存结构化计划、解析结果和上传元数据（文件名、类型、状态、错误），不保存原图/原文件。
+- 上传文件只用于当次解析：页面图片或 PDF 文本会发送给配置的模型 provider；原始文件不长期持久化保存，解析后不保留。
+- 服务端只保存结构化计划、解析结果和上传元数据（文件名、类型、状态、错误），不持久化保存原图/原文件。
 - 用户需先勾选确认才会发送；结构化计划保存在本人账号下，可在 `/profile` 导出或删除账号数据。
 - 不做医疗承诺；训练建议基于已有数据，数据不足时明确提示。
 
@@ -81,14 +81,17 @@ uv run boxgrid invite create --email you@example.com
 # 仓库根目录构建；Dockerfile 不用改，视觉解析依赖已由 pyproject 带入
 docker build -f product/Dockerfile -t boxgrid-t1 .
 
-docker run --rm -p 8787:8787 \
+docker run -d --name boxgrid-t1 -p 8787:8787 \
   -v "$PWD/product/var:/data" \
   -e BOXGRID_EMAIL_BACKEND=log \
   -e BOXGRID_SECRET_KEY="$(openssl rand -base64 32)" \
   boxgrid-t1
 
 curl http://127.0.0.1:8787/api/health
+docker exec boxgrid-t1 uv run --no-dev boxgrid invite create --email you@example.com
 ```
+
+`log` 邮件后端会把魔法链接写到 `product/var/outbox.log`（容器内 `/data/outbox.log`）；用完后 `docker rm -f boxgrid-t1` 清理。
 
 带域名与 Caddy 的正式部署见下方 M1a 部署说明；把 `VISION_*` 加进服务器 `product/.env` 后重建即可启用上传解析。
 
