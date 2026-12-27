@@ -1,8 +1,117 @@
-# 盒练 BoxGrid · M0
+# 盒练 BoxGrid
+
+> T1（当前版本）是计划优先：完成 onboarding 后，每天看「今天练什么、穿哪双」。
+> M0 的鞋盒矩阵验证与 M1a 的多用户内测记录保留在下方。
+
+## T1：计划优先（当前版本）
+
+页面与路由：
+
+- `/` → 跳转 `/today`
+- `/onboarding`：3 个问题 + 可选手表连接
+- `/today`：今日课、计划检查、主选/备选鞋与理由
+- `/plan`：Garmin 计划同步、上传/手动录入、计划检查
+- `/shoes`：鞋盒矩阵、鞋柜、待归属活动
+- `/profile`：训练目标、画像分析、Garmin 连接、导出/删除
+- `/login`：邮箱魔法链接登录（邀请制）
+
+### Onboarding（3 个问题 + 可选手表）
+
+1. 你想练什么：比赛 / 规律训练 / 减量恢复；比赛可补距离、日期、目标成绩。
+2. 你想提高什么：可多选（耐力、速度、比赛成绩、稳定性、跑姿等）。
+3. 你现在的水平：平均周跑量、最长距离、每周可训练天数；可选填最近比赛/PB 与力量习惯。
+
+第 4 屏可选粘贴 `garmin_tokens.json` 连接 Garmin，也可跳过，之后在「我的」里连接。完成后进入 `/today`；未完成 onboarding 会被引导回 `/onboarding`。
+
+### 计划：Garmin 同步或上传
+
+- 在 `/plan` 点「同步 Garmin 计划」：读取进行中的训练计划或未来课表，写入账号。Garmin 来源计划只读；要改内容先点「复制为可编辑计划」。
+- 没有 Garmin 计划时，上传整份计划：PNG / JPEG / WebP / PDF，单文件 ≤ 10 MB，PDF ≤ 5 页。
+- 上传前需勾选隐私确认；解析结果进入确认表，可增删行、改课型/距离/配速，**确认后才会保存并生效**。
+- 解析失败、超时或未配置视觉 provider 时，页面提供「手动填表」入口，不阻塞使用。
+- 计划检查按周给出结论、理由和依据；数据不足时明确说明，不编造结论。
+
+### 今日页
+
+- 有生效计划：按当天课程给出课型、装备角色、计划检查，以及主选/备选鞋和理由；可记录「按计划 / 改轻松 / 休息」与实际用鞋。
+- 没有计划也能点「生成今天」：根据最近 7 天是否跑步、28 天训练负荷给出 easy/rest 建议，不依赖计划。
+- 最近跑步可补课型分类；鞋盒矩阵和待归属活动仍可在 `/shoes` 维护。
+
+### 视觉 provider 配置
+
+计划图片/PDF 解析走 OpenAI 兼容接口，可切换任意兼容 provider：
+
+```bash
+# product/.env（不要提交真实 key）
+VISION_BASE_URL=https://api.example.com/v1   # 请求 {BASE_URL}/chat/completions
+VISION_API_KEY=replace-with-provider-key     # 只在服务器/部署平台配置
+VISION_MODEL=replace-with-vision-model       # 需支持图片输入
+VISION_TIMEOUT_SECONDS=60                    # 单次请求超时，默认 60
+```
+
+`VISION_BASE_URL`、`VISION_API_KEY`、`VISION_MODEL` 三项都配置才会启用解析；缺省时 `/api/plans/upload` 返回 503，前端提示改用手动录入，其余功能不受影响。
+
+### 计划上传隐私
+
+- 上传文件只用于当次解析：页面图片或 PDF 文本会发送给配置的模型 provider；原始文件不写入磁盘、不长期保存。
+- 服务端只保存结构化计划、解析结果和上传元数据（文件名、类型、状态、错误），不保存原图/原文件。
+- 用户需先勾选确认才会发送；结构化计划保存在本人账号下，可在 `/profile` 导出或删除账号数据。
+- 不做医疗承诺；训练建议基于已有数据，数据不足时明确提示。
+
+### 本地运行
+
+```bash
+cd product/server
+uv sync
+BOXGRID_EMAIL_BACKEND=log uv run uvicorn boxgrid.main:app --port 8787
+```
+
+首次登录需要邀请码；`log` 邮件后端会把魔法链接写到 `product/var/outbox.log`：
+
+```bash
+cd product/server
+uv run boxgrid invite create --email you@example.com
+```
+
+打开 `http://127.0.0.1:8787/`，会跳转到 `/today`。
+
+### Docker 运行（本地/自有服务器）
+
+```bash
+# 仓库根目录构建；Dockerfile 不用改，视觉解析依赖已由 pyproject 带入
+docker build -f product/Dockerfile -t boxgrid-t1 .
+
+docker run --rm -p 8787:8787 \
+  -v "$PWD/product/var:/data" \
+  -e BOXGRID_EMAIL_BACKEND=log \
+  -e BOXGRID_SECRET_KEY="$(openssl rand -base64 32)" \
+  boxgrid-t1
+
+curl http://127.0.0.1:8787/api/health
+```
+
+带域名与 Caddy 的正式部署见下方 M1a 部署说明；把 `VISION_*` 加进服务器 `product/.env` 后重建即可启用上传解析。
+
+### T1 验收清单
+
+代码侧（本次在 worktree 内验证）：
+
+- [x] 后端 `uv run pytest -q`、Web `node --test product/web/test/*.test.js`、engine `node test/engine.test.js` 全绿。
+- [x] 本地 Docker 镜像构建成功；容器内 `/api/health`、`/today`、`/plan`、`/shoes`、`/profile` 冒烟通过。
+- [ ] 真实用户验收（部署后执行，3 名 alpha 用户）：
+  - [ ] 3 个 alpha 用户 onboarding ≤ 3 分钟。
+  - [ ] Garmin 同步/上传计划至少各 1 例。
+  - [ ] 解析表格可编辑/确认；失败可手动。
+  - [ ] 今日页检查 + 主选/备选鞋 + 理由。
+  - [ ] 无计划用户能生成今天。
+  - [ ] 无医疗承诺；数据不足不编结论。
+  - [ ] 旧矩阵/鞋柜/导出/删除不回归。
+
+## M0（历史）
 
 > M0 是自用验证：用自己的 Garmin 账号同步真实训练数据，建立鞋柜，跑出「鞋盒矩阵」，验证推荐是否比手选更准。
 
-## 准备
+### 准备
 
 1. Garmin 登录一次（复用现有的 `garmin-mcp-lite`）：
 
@@ -21,7 +130,7 @@ cd product/server
 uv sync
 ```
 
-## 同步 + 打开页面
+### 同步 + 打开页面
 
 ```bash
 cd product/server
@@ -39,15 +148,7 @@ uv run uvicorn boxgrid.main:app --port 8787
 - 鞋柜与 provider/计算里程对账。
 - 最近未归属的跑步，可手动归属。
 
-## 测试
-
-```bash
-cd product/server && uv run pytest -q
-node --test product/web/test/*.test.js
-node test/engine.test.js
-```
-
-## M0 验收记录
+### M0 验收记录
 
 真实同步（2026-12-22，`--since 2026-09-01`）：
 
@@ -64,7 +165,7 @@ node test/engine.test.js
 - [x] 至少 3 条推荐一致或理由可接受：5/5 一致。
 - [ ] 进入 M1 前必须修的问题：把 adapter 里的 `PREFERENCES` 用户偏好迁到用户设置；长距离/恢复的备选寿命偏短需要显式提示。
 
-### 真实同步发现
+#### 真实同步发现
 
 - Garmin 活动 gear 的 UUID 带连字符，gear 库的 UUID 不带；已在 `normalize_gear_id` 统一，自动归属从 0 条恢复到 60 条。
 - Garmin `gearType=Shoes` 包含羽毛球鞋、登山靴、综合训练鞋；导入时按名称关键词跳过，并把已存在的非跑鞋标记为退役。
@@ -72,7 +173,7 @@ node test/engine.test.js
 
 
 
-### Hoody 免费机 alpha（临时）
+#### Hoody 免费机 alpha（临时）
 
 不用 Caddy，只跑 app，把 8787 绑到 0.0.0.0，再用 Hoody 的 `http-8787` 默认 URL 暴露（不是 `https-8787`）：
 
@@ -93,7 +194,9 @@ Hoody 免费机无 SLA、SMTP 默认封；只用于 3–5 人 alpha。拿到默�
 docker compose -f docker-compose.yml -f docker-compose.hoody.yml exec app uv run boxgrid invite create --email you@example.com
 ```
 
-## M1a 验收记录（代码侧）
+## M1a（历史）
+
+### 验收记录（代码侧）
 
 - [x] 邀请码 → 魔法链接 → session → bootstrap → logout 全链路测试通过。
 - [x] 双用户隔离：A 同步后的鞋/活动不出现在 B 的 bootstrap。
@@ -104,11 +207,11 @@ docker compose -f docker-compose.yml -f docker-compose.hoody.yml exec app uv run
 
 真实内测步骤：部署后 `docker compose exec app uv run boxgrid invite create --email friend@example.com`，把邀请码和 `/login` 地址发给对方；每人至少完成一次 Garmin token 连接/同步，并确认 A/B 看不到彼此数据。
 
-## M1a 多用户 Web 部署（Docker + Caddy）
+### 多用户 Web 部署（Docker + Caddy）
 
 M1a 是邀请制多用户 Web 内测：邮箱魔法链接登录、每用户独立数据/档案/Garmin 连接、导出/删除。App 壳、COROS、HealthKit、鞋款库在 M1b/M1c。
 
-### 服务器准备
+#### 服务器准备
 
 1. 域名 A/AAAA 记录指向服务器；安全组放行 80/443。
 2. 安装 Docker + Compose。
@@ -131,7 +234,7 @@ docker compose exec app uv run boxgrid invite create --email friend@example.com
 
 把邀请码和登录地址发给对方；对方在 `/login` 输入邮箱 + 邀请码，收邮件登录。
 
-### 运维
+#### 运维
 
 - 日志：`docker compose logs -f app`；Caddy：`docker compose logs -f caddy`。
 - 备份：备份 `product/var/boxgrid.db`（SQLite）和 `product/.env`；`product/var/` 已 gitignore。
@@ -141,8 +244,16 @@ docker compose exec app uv run boxgrid invite create --email friend@example.com
 - SMTP 当前用 587 STARTTLS；465 直连未实现。
 - 只有 Caddy 暴露 80/443；app 只在 Compose 内网。M1a 还没做登录限流，邀请制内测够用，公开注册前必须补。
 
+## 测试
+
+```bash
+cd product/server && uv run pytest -q
+node --test product/web/test/*.test.js
+node test/engine.test.js
+```
+
 ## 说明
 
-- M0 只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库 / 通知 / 课表生成在 M1。
+- T1 仍只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库在后续版本。T2/T3 的自动生成尚未实现，计划页用占位按钮标注。
 - 计算在浏览器：页面加载 `assets/engine.js` 与 `product/web/matrix.js` 算矩阵；M1 把同一份代码搬进 Node 计算侧车。
 - 数据与 token 都不提交：`product/var/`、`*.db`、`~/.garmin-mcp-lite` 已在 `.gitignore` 或本机。
