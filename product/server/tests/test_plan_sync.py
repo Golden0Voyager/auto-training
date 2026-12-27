@@ -560,3 +560,63 @@ def test_resync_drops_completed_link_when_session_moves(conn):
     row = _session_rows(conn)["9201"]
     assert row["date"] == "2027-01-05"
     assert row["completed_activity_id"] is None
+
+
+def _garmin_statuses(conn):
+    return {
+        row["source"]: row["status"]
+        for row in conn.execute(
+            "SELECT source, status FROM training_plans "
+            "WHERE source IN ('garmin_active', 'garmin_scheduled')"
+        )
+    }
+
+
+def test_scheduled_then_active_leaves_single_active_plan(conn):
+    sync_garmin_plans(conn, "u_local", FakePlanSource("running"))
+    assert _garmin_statuses(conn) == {"garmin_scheduled": "active"}
+
+    sync_garmin_plans(
+        conn, "u_local", FakePlanSource(plans=ACTIVE_PLANS, tasks=ACTIVE_TASKS)
+    )
+
+    statuses = _garmin_statuses(conn)
+    assert statuses == {"garmin_scheduled": "completed", "garmin_active": "active"}
+    assert list(statuses.values()).count("active") == 1
+    assert (
+        conn.execute(
+            "SELECT COUNT(*) FROM plan_sessions WHERE source = 'garmin_scheduled'"
+        ).fetchone()[0]
+        == 2
+    )
+
+
+def test_scheduled_sync_while_active_plan_exists_is_archived(conn):
+    sync_garmin_plans(
+        conn, "u_local", FakePlanSource(plans=ACTIVE_PLANS, tasks=ACTIVE_TASKS)
+    )
+
+    class ActiveFetchErrorSource(FakePlanSource):
+        def fetch_active_plans(self, cdate):
+            raise RuntimeError("active plans temporarily unavailable")
+
+    result = sync_garmin_plans(conn, "u_local", ActiveFetchErrorSource("running"))
+
+    assert result.active_plan_found is False
+    assert result.sessions == 2
+    assert result.errors
+    statuses = _garmin_statuses(conn)
+    assert statuses == {"garmin_active": "active", "garmin_scheduled": "archived"}
+    assert list(statuses.values()).count("active") == 1
+    assert (
+        conn.execute(
+            "SELECT COUNT(*) FROM plan_sessions WHERE source = 'garmin_active'"
+        ).fetchone()[0]
+        == 5
+    )
+    assert (
+        conn.execute(
+            "SELECT COUNT(*) FROM plan_sessions WHERE source = 'garmin_scheduled'"
+        ).fetchone()[0]
+        == 2
+    )
