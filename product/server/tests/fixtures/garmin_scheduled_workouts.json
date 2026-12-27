@@ -1,0 +1,60 @@
+[
+  {
+    "calendarDate": "2026-12-28",
+    "workoutId": 8101,
+    "workoutScheduleId": 9101,
+    "workout": {
+      "workoutName": "力量训练 A",
+      "sportType": {"sportTypeKey": "strength_training"},
+      "estimatedDistanceInMeters": null,
+      "estimatedDurationInSecs": 2400,
+      "avgTrainingSpeed": null,
+      "description": "深蹲 3x8 + 核心",
+      "workoutSegments": []
+    }
+  },
+  {
+    "calendarDate": "2026-12-30",
+    "workoutId": 8102,
+    "workoutScheduleId": 9102,
+    "workout": {
+      "workoutName": "力量训练 B",
+      "sportType": {"sportTypeKey": "strength_training"},
+      "estimatedDistanceInMeters": null,
+      "estimatedDurationInSecs": 2700,
+      "avgTrainingSpeed": null,
+      "description": null,
+      "workoutSegments": []
+    }
+  },
+  {
+    "calendarDate": "2026-12-29",
+    "workoutId": 8201,
+    "workoutScheduleId": 9201,
+    "workout": {
+      "workoutName": "间歇跑 6x800",
+      "sportType": {"sportTypeKey": "running"},
+      "estimatedDistanceInMeters": 10000,
+      "estimatedDurationInSecs": 3600,
+      "avgTrainingSpeed": 2.7778,
+      "description": "热身 2 km + 6×800 m",
+      "workoutSegments": [
+        {"segmentType": "REPEAT", "workoutSteps": []}
+      ]
+    }
+  },
+  {
+    "calendarDate": "2026-12-31",
+    "workoutId": 8202,
+    "workoutScheduleId": 9202,
+    "workout": {
+      "workoutName": "节奏跑",
+      "sportType": {"sportTypeKey": "running"},
+      "estimatedDistanceInMeters": null,
+      "estimatedDurationInSecs": 3000,
+      "avgTrainingSpeed": null,
+      "description": "节奏 20 分钟 + 放松",
+      "workoutSegments": []
+    }
+  }
+]
