@@ -226,6 +226,20 @@ def test_week_race_taper_reduced_is_on_track():
     assert result.status == "on_track"
 
 
+def test_week_plan_race_date_triggers_taper():
+    result = check_week(
+        [_session(1, "easy", 40)],
+        _four_weeks(),
+        {},
+        PROFILE,
+        TODAY,
+        plan_race_date="2027-01-05",
+    )
+    assert result.status == "adjust"
+    assert any("减量" in reason for reason in result.reasons)
+    assert result.metrics["days_to_race"] == 10
+
+
 def test_week_missing_distance_is_insufficient():
     result = check_week(
         [_session(1, "easy", None)], _four_weeks(), {}, PROFILE, TODAY

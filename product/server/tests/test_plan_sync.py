@@ -333,6 +333,30 @@ def test_incomplete_active_plan_falls_back_to_scheduled(conn):
     assert plan["source"] == "garmin_scheduled"
 
 
+def test_active_parse_failure_keeps_last_known_good_plan(conn):
+    sync_garmin_plans(
+        conn, "u_local", FakePlanSource(plans=ACTIVE_PLANS, tasks=ACTIVE_TASKS)
+    )
+
+    broken = FakePlanSource(
+        "empty",
+        plans={"trainingPlanList": [{"trainingPlanName": "Broken plan"}]},
+    )
+    result = sync_garmin_plans(conn, "u_local", broken)
+
+    assert result.active_plan_found is False
+    assert result.errors
+    assert any("kept previous active plan" in error for error in result.errors)
+    statuses = _garmin_statuses(conn)
+    assert statuses["garmin_active"] == "active"
+    assert (
+        conn.execute(
+            "SELECT COUNT(*) FROM plan_sessions WHERE source = 'garmin_active'"
+        ).fetchone()[0]
+        == 5
+    )
+
+
 def test_partial_active_tasks_keep_valid_sessions(conn):
     broken = {
         "taskDate": "not-a-date",

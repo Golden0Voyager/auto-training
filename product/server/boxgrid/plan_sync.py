@@ -753,8 +753,7 @@ def sync_garmin_plans(
         errors.append(f"scheduled workouts: {exc}")
 
     if active_parse_failed:
-        with conn:
-            _complete_stale_plans(conn, user_id, ACTIVE_SOURCE)
+        errors.append("active plan: kept previous active plan after parse failure")
 
     sessions = _normalize_scheduled_items(source, items, errors)
     if not sessions:
