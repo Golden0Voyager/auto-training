@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import json
 import os
 from datetime import date, datetime, timedelta, timezone
 from typing import Any
@@ -20,25 +19,20 @@ from .garmin_source import (
     load_garmin_client_from_ticket,
     load_garmin_client_from_token,
 )
+from .profile_service import (
+    DEFAULT_PROFILE,
+    calibrate_paces,
+    load_profile,
+    needs_onboarding,
+    save_profile,
+    validate_onboarding,
+)
 from .security import decrypt_secret, encrypt_secret
 from .sync import sync_garmin
 
 
 router = APIRouter(prefix="/api")
 auth_router = APIRouter()
-
-
-DEFAULT_PROFILE: dict[str, Any] = {
-    "name": "跑者",
-    "paces": {
-        "E": {"fast": 300, "slow": 330},
-        "M": {"fast": 260, "slow": 275},
-        "T": {"fast": 250, "slow": 260},
-        "I": {"fast": 225, "slow": 238},
-    },
-    "cadence": 180,
-    "overpronation": False,
-}
 
 
 class AssignBody(BaseModel):
@@ -109,15 +103,6 @@ def get_source(
         )
         conn.commit()
     return GarminSource(client)
-
-
-def load_profile(conn, user_id: str) -> dict[str, Any]:
-    row = conn.execute(
-        "SELECT profile_json FROM user_profiles WHERE user_id = ?", (user_id,)
-    ).fetchone()
-    if row:
-        return json.loads(row["profile_json"])
-    return dict(DEFAULT_PROFILE)
 
 
 def _last_sync(conn, user_id: str) -> str | None:
@@ -298,7 +283,8 @@ def delete_account(
 def get_profile(
     user: dict = Depends(current_user), conn=Depends(get_conn)
 ) -> dict:
-    return {"profile": load_profile(conn, user["id"])}
+    profile = load_profile(conn, user["id"])
+    return {"profile": profile, "needs_onboarding": needs_onboarding(profile)}
 
 
 @router.put("/profile")
@@ -307,14 +293,49 @@ def put_profile(
     user: dict = Depends(current_user),
     conn=Depends(get_conn),
 ) -> dict:
-    now = datetime.now(timezone.utc).isoformat()
-    conn.execute(
-        "INSERT INTO user_profiles (user_id, profile_json, updated_at) VALUES (?, ?, ?) "
-        "ON CONFLICT(user_id) DO UPDATE SET profile_json = excluded.profile_json, updated_at = excluded.updated_at",
-        (user["id"], json.dumps(body.profile, ensure_ascii=False), now),
+    profile = save_profile(conn, user["id"], body.profile)
+    return {"profile": profile, "needs_onboarding": needs_onboarding(profile)}
+
+
+def _has_pb(level: dict[str, Any]) -> bool:
+    def _positive(value: Any) -> bool:
+        return (
+            not isinstance(value, bool)
+            and isinstance(value, (int, float))
+            and value > 0
+        )
+
+    return _positive(level.get("pb_distance_km")) and _positive(
+        level.get("pb_time_s")
     )
-    conn.commit()
-    return {"profile": body.profile}
+
+
+@router.post("/onboarding")
+def onboarding(
+    body: ProfileBody,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    try:
+        submitted = validate_onboarding(body.profile)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+    level = submitted["level"]
+    patch = dict(submitted)
+    if _has_pb(level):
+        patch["paces"] = calibrate_paces(
+            level["pb_distance_km"], level["pb_time_s"]
+        )
+        patch["paces_calibrated"] = True
+    else:
+        patch["paces_calibrated"] = False
+    if not patch.get("timezone"):
+        patch["timezone"] = DEFAULT_PROFILE["timezone"]
+    patch["onboarding_completed_at"] = datetime.now(timezone.utc).isoformat()
+
+    profile = save_profile(conn, user["id"], patch)
+    return {"profile": profile, "needs_onboarding": False}
 
 
 @auth_router.get("/auth/verify")
@@ -335,8 +356,10 @@ def bootstrap(
     user: dict = Depends(current_user), conn=Depends(get_conn)
 ) -> dict:
     user_id = user["id"]
+    profile = load_profile(conn, user_id)
     return {
-        "profile": load_profile(conn, user_id),
+        "profile": profile,
+        "needs_onboarding": needs_onboarding(profile),
         "shoes": shoes_service.list_shoes(conn, user_id),
         "activities": list_activities(conn, user_id, limit=50),
         "unassigned": assignments.list_unassigned(conn, user_id),
