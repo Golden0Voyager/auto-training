@@ -177,10 +177,21 @@ def test_week_strength_adjacent_to_hard_is_adjust():
     assert any("力量" in reason for reason in result.reasons)
 
 
-def test_week_single_strength_is_not_flagged():
+def test_week_single_strength_adjacent_is_adjust():
     sessions = [
         _session(1, "strength", None),
         _session(2, "interval", 10),
+        _session(5, "easy", 5),
+    ]
+    result = check_week(sessions, _four_weeks(), {}, PROFILE, TODAY)
+    assert result.status == "adjust"
+    assert any("力量" in reason for reason in result.reasons)
+
+
+def test_week_single_strength_not_adjacent_is_on_track():
+    sessions = [
+        _session(1, "strength", None),
+        _session(3, "interval", 10),
         _session(5, "easy", 5),
     ]
     result = check_week(sessions, _four_weeks(), {}, PROFILE, TODAY)
@@ -309,7 +320,7 @@ def test_today_uses_str_key_classification():
     assert any("昨天" in reason or "轻松" in reason for reason in result.reasons)
 
 
-def test_today_single_high_load_is_hard_without_history():
+def test_today_missing_classification_does_not_use_absolute_load():
     result = check_today(
         {"session_type": "interval"},
         [_activity(25, 10, 120)],
@@ -317,8 +328,9 @@ def test_today_single_high_load_is_hard_without_history():
         PROFILE,
         TODAY,
     )
-    assert result.status == "adjust"
-    assert any("昨天" in reason for reason in result.reasons)
+    assert result.status == "on_track"
+    assert result.metrics["yesterday_run_types"] == ["easy"]
+    assert not any("昨天" in reason for reason in result.reasons)
 
 
 def test_today_intensity_only_classification_is_hard():
