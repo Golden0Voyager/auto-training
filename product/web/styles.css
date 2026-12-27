@@ -550,3 +550,49 @@ button, select { font: inherit; }
 .draft-row .btn { white-space: nowrap; }
 .plan-draft__actions { display: flex; gap: 8px; flex-wrap: wrap; }
 .plan--pending .plan__eyebrow { color: var(--warn); }
+
+/* Shoes */
+.page--shoes { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+
+/* Profile */
+.page--profile { padding-bottom: calc(16px + env(safe-area-inset-bottom)); }
+.profile { display: grid; gap: 16px; }
+.profile__answers { display: grid; gap: 10px; }
+.profile__answer {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  padding: 10px 12px;
+  display: grid;
+  gap: 2px;
+}
+.profile__question { color: var(--muted); font-size: 12px; }
+.profile__value { font-weight: 600; overflow-wrap: anywhere; }
+.profile__analysis { display: grid; gap: 10px; }
+.profile__analysis h3 { margin: 0; font-size: 15px; }
+.profile__findings { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.profile__finding {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  padding: 10px 12px;
+  display: grid;
+  gap: 6px;
+}
+.profile__finding-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+.profile__confidence { color: var(--muted); font-size: 12px; }
+.profile__evidence {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--muted);
+  font-size: 13px;
+  display: grid;
+  gap: 2px;
+}
+.profile__empty { margin: 0; color: var(--muted); font-size: 13px; }
+.profile__settings #settings-close { display: none; }
