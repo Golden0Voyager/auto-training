@@ -44,6 +44,13 @@
     getProfileAnalysis: function () {
       return request('/api/profile/analysis');
     },
+    patchProfileAnalysis: function (key, accepted) {
+      return request('/api/profile/analysis', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: key, accepted: !!accepted }),
+      });
+    },
     getToday: function (date) {
       const query = date ? '?date=' + encodeURIComponent(date) : '';
       return request('/api/today' + query);
@@ -56,6 +63,9 @@
     },
     getActivePlan: function () {
       return request('/api/plans/active');
+    },
+    getPlans: function () {
+      return request('/api/plans');
     },
     getPlanCheck: function (planId, date) {
       const query = date ? '?date=' + encodeURIComponent(date) : '';
