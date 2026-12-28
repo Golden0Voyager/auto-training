@@ -62,6 +62,15 @@ test('matrix highlights top pick and renders life bar', () => {
   });
   assert.ok(html.includes('role__item--top'));
   assert.ok(html.includes('首选'));
+  assert.ok(html.includes('life-bar'));
+  assert.ok(html.includes('width:20%'));
+});
+
+test('pick without wear omits life bar', () => {
+  const html = V.renderMatrix({
+    roles: [{ key: 'SPEED', label: '速度', status: 'covered', picks: [{ shoe: { nickname: '鞋一' }, score: 90 }] }],
+  });
+  assert.ok(!html.includes('life-bar'));
 });
 
 test('shoes render life bar safely without life_km', () => {
