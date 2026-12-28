@@ -28,6 +28,7 @@ test('today render shows check reasons, session and picks', () => {
     shoe_role: 'DAILY',
   }, { picks: [pick] });
 
+  assert.ok(html.includes('today__card--hero'));
   assert.ok(html.includes('轻松跑'));
   assert.ok(html.includes('10 km'));
   assert.ok(html.includes('5:40-6:00'));

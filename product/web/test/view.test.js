@@ -50,6 +50,30 @@ test('matrix renders reasons and remaining km', () => {
   assert.ok(html.includes('585'));
 });
 
+test('matrix highlights top pick and renders life bar', () => {
+  const html = V.renderMatrix({
+    roles: [{
+      key: 'RACE', label: '比赛', status: 'covered',
+      picks: [
+        { shoe: { nickname: '首选鞋' }, score: 90, wear: { remainingKm: 500, pct: 20 }, reasons: [] },
+        { shoe: { nickname: '第二鞋' }, score: 80, wear: { remainingKm: 300, pct: 50 }, reasons: [] },
+      ],
+    }],
+  });
+  assert.ok(html.includes('role__item--top'));
+  assert.ok(html.includes('首选'));
+});
+
+test('shoes render life bar safely without life_km', () => {
+  const html = V.renderShoes([
+    { nickname: '赤兔 7', display_km: 325, remaining_km: 325, life_km: 650, mileage_conflict: false },
+    { nickname: '无寿命鞋', display_km: 100, remaining_km: 300, mileage_conflict: false },
+  ]);
+  assert.ok(html.includes('life-bar__fill--'));
+  assert.ok(html.includes('width:50%'));
+  assert.ok(!html.includes('NaN'));
+});
+
 test('shoes render without undefined', () => {
   const html = V.renderShoes([
     { nickname: '赤兔 7', display_km: 100, remaining_km: 300, mileage_conflict: false },
