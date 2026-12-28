@@ -70,7 +70,7 @@
 
   function activeShoes(shoes) {
     return (shoes || []).filter(function (shoe) {
-      return shoe && (!shoe.status || shoe.status === 'active');
+      return shoe && !shoe.retired && (!shoe.status || shoe.status === 'active');
     });
   }
 

@@ -118,10 +118,7 @@ def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
     life_km = shoe.get("life_km") or DEFAULT_LIFE_KM
     display_km = provider_km if provider_km is not None else computed_km
     delta = (computed_km - provider_km) if provider_km is not None else None
-    conflict = (
-        provider_km is not None
-        and abs(delta) > max(5.0, provider_km * 0.05)
-    )
+    conflict = False
     shoe["display_km"] = round(display_km, 1)
     shoe["remaining_km"] = round(max(0.0, life_km - display_km), 1)
     shoe["mileage_delta_km"] = round(delta, 1) if delta is not None else None

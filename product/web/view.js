@@ -248,7 +248,7 @@
   function renderShoeSelector(payload, result, options) {
     if (!payload || !payload.shoe_role) return '';
     const shoes = ((options && options.shoes) || []).filter(function (shoe) {
-      return shoe && shoe.id && (!shoe.status || shoe.status === 'active');
+      return shoe && shoe.id && !shoe.retired && (!shoe.status || shoe.status === 'active');
     });
     if (!shoes.length) return '';
 
