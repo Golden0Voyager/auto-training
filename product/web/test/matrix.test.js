@@ -7,8 +7,9 @@ const profile = { paces: M.defaultPaces(), cadence: 181, overpronation: false };
 
 test('buildRoleSessions returns five roles', () => {
   const s = M.buildRoleSessions(profile);
-  assert.deepEqual(Object.keys(s), ['DAILY', 'RECOVERY', 'LONG', 'SPEED', 'RACE']);
-  assert.deepEqual(M.buildMatrix(shoes, profile).roles.map((r) => r.key), ['DAILY', 'RECOVERY', 'LONG', 'SPEED', 'RACE']);
+  const expectedKeys = ['DAILY', 'RECOVERY', 'LONG', 'TEMPO', 'SPEED', 'RACE'];
+  assert.deepEqual(Object.keys(s), expectedKeys);
+  assert.deepEqual(M.buildMatrix(shoes, profile).roles.map((r) => r.key), expectedKeys);
   assert.equal(s.RACE.distance, 42.195);
   assert.equal(s.SPEED.type, 'I');
   assert.equal(s.RECOVERY.type, 'R');
@@ -69,6 +70,20 @@ test('product recommendation prioritizes pace fit until 96 percent wear', () => 
   assert.equal(r.picks[0].shoe.id, 'newPerfect');
 });
 
+test('short thin-sole shoe suits I speed but is excluded from 8km tempo', () => {
+  const thin = {
+    id: 'thin', name: '柏油路霸', nickname: '柏油路霸', category: 'D', surface: 'road',
+    mileage: 0, lifeKm: 300, effectiveLifeKm: 300,
+    paceSweet: { fast: 220, slow: 330 }, paceUsable: { fast: 215, slow: 350 },
+    maxDistanceKm: 6, traits: { cushion: 2, stability: 3, propulsion: 2, responsiveness: 5, durability: 1, weight: 4 },
+    notFor: [], rating: 4, retired: false,
+  };
+  const tempo = M.recommendForSession('TEMPO', [thin], profile);
+  assert.equal(tempo.picks.length, 0);
+  assert.ok(tempo.excluded[0].reason.includes('单次上限'));
+  assert.equal(M.recommendForSession('SPEED', [thin], profile).picks[0].shoe.id, 'thin');
+});
+
 test('recovery role does not pick the carbon race shoe', () => {
   const m = M.buildMatrix(shoes, profile);
   const rec = m.roles.find(r => r.key === 'RECOVERY');
@@ -77,7 +92,7 @@ test('recovery role does not pick the carbon race shoe', () => {
 
 test('empty inventory yields gaps without throwing', () => {
   const m = M.buildMatrix([], profile);
-  assert.equal(m.roles.length, 5);
+  assert.equal(m.roles.length, 6);
   assert.ok(m.roles.every(r => r.status === 'gap'));
 });
 
@@ -102,7 +117,7 @@ test('every runnable plan type maps to its shoe role session', () => {
     assert.equal(s.distance, 5, type);
   });
   assert.equal(M.PLAN_ROLE_BY_TYPE.interval, 'SPEED');
-  assert.equal(M.PLAN_ROLE_BY_TYPE.tempo, 'SPEED');
+  assert.equal(M.PLAN_ROLE_BY_TYPE.tempo, 'TEMPO');
 });
 
 test('session_type wins and target pace becomes a fast/slow band', () => {
