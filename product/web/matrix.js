@@ -5,12 +5,14 @@
   'use strict';
 
   const ROLE_DEFS = [
-    { key: 'RACE', label: '比赛', type: 'RACE', distanceKm: 42.195, paceKey: 'M' },
-    { key: 'SPEED', label: '速度', type: 'I', distanceKm: 4, paceKey: 'I' },
-    { key: 'LONG', label: '长距离', type: 'LONG', distanceKm: 24, paceKey: 'E' },
-    { key: 'DAILY', label: '日常', type: 'E', distanceKm: 10, paceKey: 'E' },
-    { key: 'RECOVERY', label: '恢复', type: 'R', distanceKm: 6, paceKey: 'E' },
+    { key: 'RACE', label: '比赛', type: 'RACE', distanceKm: 42.195, paceKey: 'M', desc: '赛日按目标配速跑，穿最对脚的那双。' },
+    { key: 'SPEED', label: '速度', type: 'I', distanceKm: 4, paceKey: 'I', desc: '4 km 最大摄氧间歇，拼推进和回弹。' },
+    { key: 'LONG', label: '长距离', type: 'LONG', distanceKm: 24, paceKey: 'E', desc: '24 km 有氧长跑，考后程缓震和耐久。' },
+    { key: 'DAILY', label: '日常', type: 'E', distanceKm: 10, paceKey: 'E', desc: '10 km 轻松堆量，图舒服、百搭、耐造。' },
+    { key: 'RECOVERY', label: '恢复', type: 'R', distanceKm: 6, paceKey: 'E', desc: '6 km 慢摇放松，要柔和缓震、别穿硬板。' },
   ];
+
+  const RACE_DIST_KM = { '5k': 5, '10k': 10, half: 21.0975, full: 42.195 };
 
   const PLAN_ROLE_BY_TYPE = {
     race: 'RACE',
@@ -34,16 +36,38 @@
     };
   }
 
+  function raceSession(profile, paces, fallback) {
+    const goal = (profile && profile.goal) || {};
+    const distance = RACE_DIST_KM[goal.race_distance] || positiveNumber(goal.race_distance) || 42.195;
+    const targetSeconds = paceFromText(goal.target_time);
+    const mBand = paces.M || fallback;
+    if (targetSeconds && distance > 0) {
+      const secPerKm = targetSeconds / distance;
+      return {
+        type: 'RACE',
+        distance: distance,
+        pace: { fast: Math.round(secPerKm - 3), slow: Math.round(secPerKm + 3) },
+      };
+    }
+    return { type: 'RACE', distance: distance, pace: { fast: mBand.fast, slow: mBand.slow } };
+  }
+
   function buildRoleSessions(profile) {
     const paces = (profile && profile.paces) || defaultPaces();
     const fallback = paces.E || defaultPaces().E;
     const sessions = {};
     ROLE_DEFS.forEach(function (def) {
+      if (def.key === 'RACE') {
+        sessions[def.key] = raceSession(profile, paces, fallback);
+        return;
+      }
       const pace = paces[def.paceKey] || fallback;
       sessions[def.key] = {
         type: def.type,
         distance: def.distanceKm,
-        pace: { fast: pace.fast, slow: pace.slow },
+        pace: def.key === 'RECOVERY'
+          ? { fast: fallback.slow, slow: fallback.slow + 35 }
+          : { fast: pace.fast, slow: pace.slow },
       };
     });
     return sessions;
@@ -95,6 +119,7 @@
       return {
         key: def.key,
         label: def.label,
+        desc: def.desc,
         status: status,
         session: sessions[def.key],
         picks: picks,
