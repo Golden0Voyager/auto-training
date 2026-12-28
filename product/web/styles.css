@@ -170,10 +170,7 @@ button, select { font: inherit; }
 
 .muted { color: var(--muted); margin: 0; }
 
-@media (min-width: 720px) {
-  .matrix { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .role:last-child { grid-column: span 2; }
-}
+.matrix { grid-template-columns: minmax(0, 1fr); }
 
 .topbar__actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 .btn--ghost { background: transparent; color: var(--text); border-color: var(--line); }
