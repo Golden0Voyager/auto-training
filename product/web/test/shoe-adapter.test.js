@@ -107,6 +107,10 @@ test('prefix matching attaches C202 and 2000km specs', () => {
 
   const yt = Adapter.toEngineShoe(apiShoe({ nickname: 'Xtep 特步 一体成型 V3 势如破竹 42' }), catalog);
   assert.ok(yt.notFor.includes('R'));
+
+  const plaid = Adapter.toEngineShoe(apiShoe({ nickname: 'Qiaodan 飞影 Plaid 2.0 耀火红/冰蓝 43' }), catalog);
+  assert.ok(plaid.preferredFor.includes('RACE'));
+  assert.ok(plaid.topFor.includes('RACE'));
 });
 
 test('adapter falls back to conservative defaults for unknown shoes', () => {

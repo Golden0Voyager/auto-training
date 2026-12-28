@@ -27,6 +27,23 @@ test('matrix renders five roles and gap marker', () => {
   ['比赛', '速度', '长距离', '日常', '恢复', '缺口'].forEach((s) => assert.ok(html.includes(s)));
 });
 
+test('matrix renders up to three picks per role', () => {
+  const three = {
+    roles: [{
+      key: 'SPEED', label: '速度', status: 'covered',
+      picks: [
+        { shoe: { nickname: '鞋一' }, score: 90 },
+        { shoe: { nickname: '鞋二' }, score: 80 },
+        { shoe: { nickname: '鞋三' }, score: 70 },
+        { shoe: { nickname: '鞋四' }, score: 60 },
+      ],
+    }],
+  };
+  const html = V.renderMatrix(three);
+  assert.ok(html.includes('鞋三'));
+  assert.ok(!html.includes('鞋四'));
+});
+
 test('matrix renders reasons and remaining km', () => {
   const html = V.renderMatrix(matrix);
   assert.ok(html.includes('配速甜区完全覆盖'));

@@ -35,6 +35,7 @@
   }
 
   const PREFERENCES = {
+    '飞影plaid2': { preferredFor: ['RACE'], topFor: ['RACE'] },
     'c2026代': { preferredFor: ['LONG'] },
     '飞影pb4': { preferredFor: ['LONG'] },
     '强风3tr': { preferredFor: ['RECOVERY'] },
@@ -88,6 +89,7 @@
       traits: spec.traits || DEFAULT_TRAITS,
       notFor: notFor,
       preferredFor: preferredFor,
+      topFor: (spec.topFor || []).concat(preference.topFor || []),
       rating: apiShoe.rating || spec.rating || 3,
       retired: apiShoe.status === 'retired',
       display_km: apiShoe.display_km,

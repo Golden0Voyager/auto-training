@@ -72,7 +72,7 @@
   function renderMatrix(matrix) {
     const roles = (matrix && matrix.roles) || [];
     const rows = roles.map(function (role) {
-      const picks = (role.picks || []).slice(0, 2).map(renderPick).join('');
+      const picks = (role.picks || []).slice(0, 3).map(renderPick).join('');
       const status = role.status || (role.picks && role.picks.length ? 'covered' : 'gap');
       const empty = status === 'gap'
         ? '<div class="role__empty">这个角色还没有合适的鞋。先补一双，或把现有鞋的适用课型放宽。</div>'
