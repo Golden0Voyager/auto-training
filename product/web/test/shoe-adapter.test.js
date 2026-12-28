@@ -111,6 +111,12 @@ test('prefix matching attaches C202 and 2000km specs', () => {
   const plaid = Adapter.toEngineShoe(apiShoe({ nickname: 'Qiaodan 飞影 Plaid 2.0 耀火红/冰蓝 43' }), catalog);
   assert.ok(plaid.preferredFor.includes('RACE'));
   assert.ok(plaid.topFor.includes('RACE'));
+
+  assert.ok(xk.preferredFor.includes('E'));
+
+  const bylb = Adapter.toEngineShoe(apiShoe({ nickname: 'Anta 柏油路霸 V2 荧光黄 43' }), catalog);
+  assert.ok(bylb.usageTags.includes('通勤'));
+  assert.ok(bylb.usageTags.includes('健身房'));
 });
 
 test('adapter falls back to conservative defaults for unknown shoes', () => {

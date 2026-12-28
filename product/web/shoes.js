@@ -33,7 +33,7 @@
     );
     state.matrix = Matrix.buildMatrix(state.engineShoes, state.data.profile);
     el('matrix').innerHTML = View.renderMatrix(state.matrix);
-    el('shoes').innerHTML = View.renderShoes(state.data.shoes);
+    el('shoes').innerHTML = View.renderShoes(state.engineShoes);
     el('unassigned').innerHTML = View.renderUnassigned(state.data.unassigned, state.data.shoes);
 
     el('last-sync').textContent = state.data.last_sync

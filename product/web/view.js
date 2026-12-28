@@ -62,6 +62,13 @@
     );
   }
 
+  function usageTagsHtml(tags) {
+    if (!Array.isArray(tags) || !tags.length) return '';
+    return '<span class="usage-tags">' + tags.map(function (tag) {
+      return '<span class="tag tag--usage">' + esc(tag) + '</span>';
+    }).join('') + '</span>';
+  }
+
   function renderPick(pick) {
     const shoe = pick.shoe || {};
     const wear = pick.wear || {};
@@ -72,6 +79,7 @@
     return (
       '<div class="pick">' +
         '<div class="pick__shoe">' + esc(shoe.nickname || shoe.name || '未命名') + '</div>' +
+        usageTagsHtml(shoe.usageTags) +
         '<div class="pick__meta">' + esc(pick.score == null ? '-' : pick.score) + ' 分' +
           ' · 剩余 ' + esc(wear.remainingKm == null ? '-' : wear.remainingKm) + ' km' +
           ' · 磨损 ' + esc(wear.pct == null ? '-' : Math.round(wear.pct)) + '%</div>' +
@@ -164,6 +172,7 @@
         '<li class="shoe" data-shoe="' + esc(shoe.id) + '" data-status="' + esc(shoe.status) + '">' +
           '<div class="shoe__name">' + esc(shoe.nickname) + conflict +
             (retired ? '<span class="tag">已退役</span>' : '') +
+            usageTagsHtml(shoe.usageTags) +
           '</div>' +
           '<div class="shoe__meta">已用 ' + esc(shoe.display_km == null ? '-' : shoe.display_km) +
             ' km · 剩余 ' + esc(shoe.remaining_km == null ? '-' : shoe.remaining_km) + ' km</div>' +

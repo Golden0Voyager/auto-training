@@ -740,6 +740,9 @@ body {
 .life-bar__fill--bad { background: var(--bad); }
 
 .tag { border: 1px solid var(--line); background: var(--panel-3); color: var(--muted); }
+.usage-tags { display: inline-flex; flex-wrap: wrap; gap: 6px; margin: 2px 0 4px 0; }
+.shoe__name .usage-tags { margin: 0; }
+.tag.tag--usage { color: var(--accent); border-color: rgba(255, 107, 44, 0.35); background: var(--accent-soft); }
 
 /* Plan tables and forms */
 .plan-session--today td { background: var(--accent-soft); color: var(--text); font-weight: 600; }

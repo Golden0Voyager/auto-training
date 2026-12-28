@@ -83,6 +83,14 @@ test('shoes render life bar safely without life_km', () => {
   assert.ok(!html.includes('NaN'));
 });
 
+test('shoes and picks render usage tags', () => {
+  const tags = ['通勤', '健身房'];
+  const shoesHtml = V.renderShoes([{ nickname: '柏油路霸', display_km: 0, remaining_km: 643, life_km: 643, usageTags: tags }]);
+  const recHtml = V.renderRecommendation({ picks: [{ shoe: { nickname: '柏油路霸', usageTags: tags }, score: 70 }], excluded: [] });
+  assert.ok(shoesHtml.includes('通勤') && shoesHtml.includes('健身房'));
+  assert.ok(recHtml.includes('通勤') && recHtml.includes('健身房'));
+});
+
 test('shoes render without undefined', () => {
   const html = V.renderShoes([
     { nickname: '赤兔 7', display_km: 100, remaining_km: 300, mileage_conflict: false },
