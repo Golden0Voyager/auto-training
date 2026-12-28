@@ -495,7 +495,7 @@
   const CATEGORY_RULES = {
     // A 类的降级惩罚按课型区分：纯长距离最不该用竞速鞋（后程足踝代偿 + 烧鞋），
     // 含 MP 段的长距离则可以接受（MP 段本来就需要推进）。
-    A: { label: '比赛日竞速', notFor: ['E', 'R', 'STRIDES'], softPenalty: { LONG: 18, T: 15, MP_LONG: 8 } },
+    A: { label: '比赛日竞速', notFor: ['E', 'R', 'STRIDES'], softPenalty: { LONG: 18, MP_LONG: 8 } },
     B: { label: '全能碳板竞训', notFor: ['R'], softPenalty: { STRIDES: 10 } },
     C: { label: '日常竞训', notFor: ['RACE'], softPenalty: {} },
     D: { label: '薄底竞训', notFor: ['LONG', 'MP_LONG', 'R'], softPenalty: {} },
