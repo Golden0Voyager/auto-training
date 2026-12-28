@@ -694,6 +694,7 @@ body {
 .matrix { gap: 12px; }
 .role { background: var(--panel); border-color: var(--line); border-radius: 16px; }
 .role__head { background: rgba(26, 34, 46, 0.65); padding: 11px 14px; }
+.role__desc { margin: 0; padding: 10px 14px 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
 .role__name { font-size: 15px; font-weight: 800; }
 .role__body { padding: 10px; gap: 8px; }
 .role__item {

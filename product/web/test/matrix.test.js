@@ -12,6 +12,19 @@ test('buildRoleSessions returns five roles', () => {
   assert.equal(s.SPEED.type, 'I');
   assert.equal(s.RECOVERY.type, 'R');
   assert.equal(s.RECOVERY.distance, 6);
+  assert.equal(s.RECOVERY.pace.fast, s.DAILY.pace.slow);
+  assert.equal(s.RECOVERY.pace.slow, s.DAILY.pace.slow + 35);
+});
+
+test('race role uses profile goal race distance and target pace', () => {
+  const p = Object.assign({}, profile, {
+    goal: { type: 'race', race_distance: 'half', target_time: '1:30:00' },
+  });
+  const r = M.buildRoleSessions(p).RACE;
+  assert.ok(Math.abs(r.distance - 21.0975) < 0.01);
+  assert.equal(r.pace.fast, 253);
+  assert.equal(r.pace.slow, 259);
+  assert.ok(M.buildMatrix([], p).roles.every((role) => typeof role.desc === 'string' && role.desc.length > 0));
 });
 
 test('race role picks the race shoe', () => {

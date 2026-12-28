@@ -112,6 +112,7 @@
             '<span class="role__name">' + esc(role.label || role.key) + '</span>' +
             '<span class="role__status">' + esc(STATUS_TEXT[status] || status) + '</span>' +
           '</header>' +
+          (role.desc ? '<p class="role__desc">' + esc(role.desc) + '</p>' : '') +
           '<div class="role__body">' + empty + '</div>' +
         '</article>'
       );
