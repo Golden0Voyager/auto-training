@@ -36,12 +36,23 @@
 
   const PREFERENCES = {
     '飞影plaid2': { preferredFor: ['RACE'], topFor: ['RACE'] },
+    '2000公里2代': { preferredFor: ['E'] },
+    '柏油路霸2': { usageTags: ['通勤', '健身房'] },
     'c2026代': { preferredFor: ['LONG'] },
     '飞影pb4': { preferredFor: ['LONG'] },
     '强风3tr': { preferredFor: ['RECOVERY'] },
     '强风2pro': { notFor: ['LONG'] },
     '一体成型3代': { notFor: ['R'] },
   };
+
+  function findPreference(preferenceKey, nicknameKey) {
+    if (PREFERENCES[preferenceKey]) return PREFERENCES[preferenceKey];
+    const matches = Object.keys(PREFERENCES).filter(function (key) {
+      return nicknameKey && (nicknameKey.indexOf(key) >= 0 || key.indexOf(nicknameKey) >= 0);
+    });
+    matches.sort(function (a, b) { return b.length - a.length; });
+    return matches.length ? PREFERENCES[matches[0]] : {};
+  }
 
   function findSpec(nickname, catalog) {
     const name = normalizeName(nickname);
@@ -61,7 +72,7 @@
   function toEngineShoe(apiShoe, catalog) {
     const spec = findSpec(apiShoe.nickname, catalog) || {};
     const preferenceKey = normalizeName(spec.name || apiShoe.nickname);
-    const preference = PREFERENCES[preferenceKey] || {};
+    const preference = findPreference(preferenceKey, normalizeName(apiShoe.nickname));
     const preferredFor = (spec.preferredFor || []).concat(preference.preferredFor || []);
     const notFor = (spec.notFor || []).concat(preference.notFor || []);
     const mileage = apiShoe.display_km != null
@@ -90,6 +101,7 @@
       notFor: notFor,
       preferredFor: preferredFor,
       topFor: (spec.topFor || []).concat(preference.topFor || []),
+      usageTags: (spec.usageTags || []).concat(preference.usageTags || []),
       rating: apiShoe.rating || spec.rating || 3,
       retired: apiShoe.status === 'retired',
       display_km: apiShoe.display_km,
