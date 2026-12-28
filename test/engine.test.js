@@ -164,6 +164,26 @@ ok('超速+超心率 → 不达标', sc1.verdict !== 'ok', sc1.score + ' 分 · 
 const sc2 = E.scoreSession(ease, { distance: 10.1, paceSec: 320, avgHr: 138, hrBelt: true });
 ok('严格守心率 → 达标', sc2.verdict === 'ok', sc2.score + ' 分');
 
+console.log('\n== 13. paceFirst 配速主导与 96% 寿命降级 ==');
+(function () {
+  const mk = (id, mileage, sweet) => ({
+    id, name: id, category: 'C', surface: 'road', mileage, lifeKm: 1000,
+    paceSweet: sweet, paceUsable: { fast: sweet.fast - 15, slow: sweet.slow + 30 },
+    maxDistanceKm: 25, traits: { cushion: 3, stability: 3, propulsion: 2, responsiveness: 2, durability: 3, weight: 3 },
+    notFor: [], rating: 3,
+  });
+  const s = { type: 'E', distance: 10, pace: { fast: 300, slow: 330 } };
+  const perfectNew = mk('perfectNew', 0, { fast: 290, slow: 340 });
+  const edgeMid = mk('edgeMid', 550, { fast: 325, slow: 345 });
+  const r1 = E.matchShoes(s, [edgeMid, perfectNew], { paceFirst: true });
+  ok('paceFirst 全新甜区鞋优先于磨损55%甜区外鞋', r1.picks[0].shoe.id === 'perfectNew', r1.picks.map(p => p.shoe.id + ':' + p.score).join(' > '));
+  ok('paceFirst 不再输出新鞋留关键课警告', !r1.picks[0].warnings.some(w => w.includes('全新鞋')), r1.picks[0].warnings.join('；'));
+
+  const nearEnd = mk('nearEnd', 970, { fast: 290, slow: 340 });
+  const r2 = E.matchShoes(s, [nearEnd, perfectNew], { paceFirst: true });
+  ok('paceFirst 97% 寿命用量降级排后并提示 96%', r2.picks[0].shoe.id === 'perfectNew' && r2.picks[1].warnings.some(w => w.includes('96%')), r2.picks.map(p => p.shoe.id + ':' + p.score).join(' > '));
+})();
+
 console.log('\n----------------------------------------');
 console.log(fail === 0 ? '\x1b[32m全部通过 (' + pass + ')\x1b[0m' : '\x1b[31m' + fail + ' 项失败\x1b[0m / 通过 ' + pass);
 process.exit(fail === 0 ? 0 : 1);

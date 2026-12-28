@@ -30,6 +30,7 @@
       cadence: profile && profile.cadence,
       overPronation: profile && profile.overpronation,
       recentShoeIds: [],
+      paceFirst: true,
     };
   }
 
