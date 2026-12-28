@@ -38,10 +38,10 @@
     '飞影plaid2': { preferredFor: ['RACE'], topFor: ['RACE'] },
     '2000公里2代': { preferredFor: ['E'] },
     '柏油路霸2': { usageTags: ['通勤', '健身房'] },
-    'c2026代': { preferredFor: ['LONG'] },
+    'c2026代': { preferredFor: ['LONG'], notFor: ['E'] },
     '飞影pb4': { preferredFor: ['LONG'] },
     '强风3tr': { preferredFor: ['RECOVERY'] },
-    '强风2pro': { notFor: ['LONG'] },
+    '强风2pro': { notFor: ['LONG', 'E'] },
     '一体成型3代': { notFor: ['R'] },
   };
 
