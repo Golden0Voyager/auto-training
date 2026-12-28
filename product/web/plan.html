@@ -20,6 +20,10 @@
   </header>
 
   <main class="page page--plan">
+    <header class="page-title">
+      <h1>计划</h1>
+      <p>先确认训练计划，再针对课表配对跑鞋。</p>
+    </header>
     <p id="plan-status" class="status" role="status">正在加载…</p>
     <div id="plan-current"></div>
     <div id="plan-check"></div>
@@ -35,7 +39,7 @@
     <section class="panel">
       <div class="panel__head">
         <h2>同步与切换</h2>
-        <p>Garmin 有跑步计划就同步；没有就上传整份计划。T2/T3 的自动生成后续开放。</p>
+        <p>优先同步 Garmin 跑步计划；也可以上传图片或 PDF 计划，确认识别表格后使用。</p>
       </div>
       <div class="panel__body plan-tools">
         <div class="plan-tools__row">
@@ -43,10 +47,7 @@
           <button id="copy-plan" class="btn btn--ghost" type="button" hidden>复制为可编辑计划</button>
           <button id="activate-plan" class="btn btn--ghost" type="button" hidden>激活此计划</button>
         </div>
-        <div class="plan-tools__row">
-          <button class="btn btn--ghost" type="button" disabled>生成 7 天（后续）</button>
-          <button class="btn btn--ghost" type="button" disabled>比赛周期（后续）</button>
-        </div>
+        <p class="muted">自动生成 7 天滚动计划、比赛周期计划将在后续版本开放。</p>
       </div>
     </section>
 

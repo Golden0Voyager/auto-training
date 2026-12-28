@@ -72,7 +72,15 @@
   function renderMatrix(matrix) {
     const roles = (matrix && matrix.roles) || [];
     const rows = roles.map(function (role) {
-      const picks = (role.picks || []).slice(0, 3).map(renderPick).join('');
+      const rankLabels = ['首选', '次选', '备选'];
+      const picks = (role.picks || []).slice(0, 3).map(function (pick, index) {
+        return (
+          '<div class="role__item' + (index === 0 ? ' role__item--top' : '') + '">' +
+            '<div class="role__rank">' + rankLabels[index] + '</div>' +
+            renderPick(pick) +
+          '</div>'
+        );
+      }).join('');
       const status = role.status || (role.picks && role.picks.length ? 'covered' : 'gap');
       const empty = status === 'gap'
         ? '<div class="role__empty">这个角色还没有合适的鞋。先补一双，或把现有鞋的适用课型放宽。</div>'
@@ -133,6 +141,19 @@
           '</div>' +
         '</details>';
 
+      const usedKm = Number(shoe.display_km);
+      const lifeKm = Number(shoe.life_km);
+      let lifeBar = '';
+      if (Number.isFinite(usedKm) && Number.isFinite(lifeKm) && lifeKm > 0) {
+        const pct = Math.min(100, Math.max(0, Math.round((usedKm / lifeKm) * 100)));
+        const tone = pct >= 85 ? 'bad' : (pct >= 65 ? 'warn' : 'ok');
+        lifeBar =
+          '<div class="life-bar" role="progressbar" aria-label="寿命已用比例" ' +
+            'aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
+            '<div class="life-bar__fill life-bar__fill--' + tone + '" style="width:' + pct + '%"></div>' +
+          '</div>';
+      }
+
       return (
         '<li class="shoe" data-shoe="' + esc(shoe.id) + '" data-status="' + esc(shoe.status) + '">' +
           '<div class="shoe__name">' + esc(shoe.nickname) + conflict +
@@ -140,6 +161,7 @@
           '</div>' +
           '<div class="shoe__meta">已用 ' + esc(shoe.display_km == null ? '-' : shoe.display_km) +
             ' km · 剩余 ' + esc(shoe.remaining_km == null ? '-' : shoe.remaining_km) + ' km</div>' +
+          lifeBar +
           conflictDetail +
           edit +
         '</li>'
@@ -419,7 +441,7 @@
       }
       const heading = sessionHeading(session);
       parts.push(
-        '<article class="today__card">' +
+        '<article class="today__card today__card--hero">' +
           '<p class="today__eyebrow">' + (mode === 'generated_today' ? '今日建议' : '今日计划') + '</p>' +
           '<h2 class="today__session">' + esc(heading.label) +
             (heading.facts.length ? ' <span class="today__facts">' + esc(heading.facts.join(' · ')) + '</span>' : '') +
