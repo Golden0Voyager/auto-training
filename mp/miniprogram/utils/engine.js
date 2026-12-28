@@ -496,7 +496,7 @@
   const CATEGORY_RULES = {
     // A 类的降级惩罚按课型区分：纯长距离最不该用竞速鞋（后程足踝代偿 + 烧鞋），
     // 含 MP 段的长距离则可以接受（MP 段本来就需要推进）。
-    A: { label: '比赛日竞速', notFor: ['E', 'R', 'STRIDES'], softPenalty: { LONG: 18, T: 15, MP_LONG: 8 } },
+    A: { label: '比赛日竞速', notFor: ['E', 'R', 'STRIDES'], softPenalty: { LONG: 18, MP_LONG: 8 } },
     B: { label: '全能碳板竞训', notFor: ['R'], softPenalty: { STRIDES: 10 } },
     C: { label: '日常竞训', notFor: ['RACE'], softPenalty: {} },
     D: { label: '薄底竞训', notFor: ['LONG', 'MP_LONG', 'R'], softPenalty: {} },
@@ -969,14 +969,15 @@
         excluded.push({ shoe, reason: '剩余寿命 ' + wear.remainingKm + 'km 不足本次 ' + dist + 'km' });
         return;
       }
-      // 单次距离上限带 10% 容差：42km 上限的竞速鞋要能跑 42.195km 的全马
-      if (shoe.maxDistanceKm && dist > shoe.maxDistanceKm * 1.1 + 1) {
+      // 单次距离上限容差按上限的 15% 封顶 3km：允许 42km 上限跑 42.195 全马，但不把 6km 短鞋放宽到 7.6km
+      const distToleranceKm = Math.min(3, shoe.maxDistanceKm * 0.15);
+      if (shoe.maxDistanceKm && dist > shoe.maxDistanceKm + distToleranceKm) {
         excluded.push({ shoe, reason: '单次上限 ' + shoe.maxDistanceKm + 'km，本次 ' + dist + 'km' });
         return;
       }
 
       const reasons = [], warnings = [];
-      // 1. 配速甜区 40
+      // 1. 配速甜区（常规模式权重 34；opts.paceFirst 模式权重 60）
       let paceScore = 0.6;
       if (band && shoe.paceSweet) {
         paceScore = overlapScore(band, shoe.paceSweet, shoe.paceUsable);
@@ -986,7 +987,7 @@
         else warnings.push('配速不在设计区间内');
       }
 
-      // 2. 寿命策略 26 —— 旧鞋优先，新鞋留给比赛日与关键课
+      // 2. 寿命策略 26（仅常规模式；配速主导模式改为 ≥96% 寿命才降级）
       // 长距离与 MP 课也算关键课：这两类课决定比赛成败，用未磨合的新鞋是赌博
       const isKey = ['RACE', 'I', 'MP', 'LONG', 'MP_LONG', 'T'].indexOf(session.type) >= 0;
       let lifeScore;
@@ -996,18 +997,30 @@
       else if (wear.pct > 78) lifeScore = 0.3;
       else if (wear.pct >= 18) lifeScore = 0.8;
       else lifeScore = isKey ? 0.55 : 0.12;
-      if (wear.pct >= 40 && wear.pct < 65) reasons.push('磨损 ' + round(wear.pct, 1) + '%，优先消耗库存');
-      if (wear.pct >= 65) warnings.push('磨损 ' + round(wear.pct, 1) + '%，已进入临界区，只适合短距离非关键课');
-      if (wear.pct < 10 && session.type !== 'RACE' && !isKey) warnings.push('全新鞋，留到比赛日与关键课');
+      if (!o.paceFirst) {
+        if (wear.pct >= 40 && wear.pct < 65) reasons.push('磨损 ' + round(wear.pct, 1) + '%，优先消耗库存');
+        if (wear.pct >= 65) warnings.push('磨损 ' + round(wear.pct, 1) + '%，已进入临界区，只适合短距离非关键课');
+        if (wear.pct < 10 && session.type !== 'RACE' && !isKey) warnings.push('全新鞋，留到比赛日与关键课');
+      }
 
       // 3. 课型适配 25
       const tScore = traitScore(shoe, need);
 
       // 4. 状态与评分 15
       let stateScore = (shoe.rating || 3) / 5;
-      if (wear.pct > 90) stateScore *= 0.6;
+      if (!o.paceFirst && wear.pct > 90) stateScore *= 0.6;
 
-      let score = paceScore * 34 + lifeScore * 26 + tScore * 25 + stateScore * 15;
+      let score;
+      if (o.paceFirst) {
+        // 配速主导（60）+ 课型特性（25）+ 评分（15）；寿命仅在 ≥96% 时降级
+        score = paceScore * 60 + tScore * 25 + stateScore * 15;
+        if (wear.pct >= 96) {
+          score -= 20 + (wear.pct - 96) * 2;
+          warnings.push('寿命已用 ' + round(wear.pct, 1) + '%（≥96%），临近报废降级推荐');
+        }
+      } else {
+        score = paceScore * 34 + lifeScore * 26 + tScore * 25 + stateScore * 15;
+      }
 
       let catPenalty = 0;
       const sp = catRule && catRule.softPenalty;
@@ -1018,7 +1031,7 @@
       }
       // 全新鞋去做非关键课，额外压一档（用户原则：能穿旧鞋就不开新鞋）
       // 完全未开封与「穿过两三次」要区别对待：后者已经完成初步磨合
-      if (session.type !== 'RACE' && !isKey) {
+      if (!o.paceFirst && session.type !== 'RACE' && !isKey) {
         if (wear.pct < 2) score -= 8;
         else if (wear.pct < 10) score -= 4;
       }
@@ -1040,7 +1053,7 @@
       if (shoe.noOverPronation && o.overPronation) { score = -1; excluded.push({ shoe, reason: '外翻跑者不推荐' }); return; }
 
       score = clamp(Math.round(score), 0, 100);
-      scored.push({ shoe, score, reasons, warnings, wear });
+      scored.push({ shoe, score, reasons, warnings, wear, paceScore });
     });
 
     scored.sort((a, b) => b.score - a.score);

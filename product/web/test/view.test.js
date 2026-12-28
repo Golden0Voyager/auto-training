@@ -107,7 +107,7 @@ test('shoes render without undefined', () => {
   assert.ok(!html.includes('undefined'));
 });
 
-test('shoe conflict shows provider, computed and delta plus edit controls', () => {
+test('shoes use Garmin mileage without window-comparison conflict warning and keep edit controls', () => {
   const html = V.renderShoes([{
     id: 'shoe_1',
     nickname: '飞影 PB 4.0',
@@ -116,15 +116,31 @@ test('shoe conflict shows provider, computed and delta plus edit controls', () =
     computed_km: 10,
     provider_km: 178.6,
     mileage_delta_km: -168.6,
-    mileage_conflict: true,
+    mileage_conflict: false,
     life_km: 650,
     remaining_km: 471.4,
   }]);
   assert.ok(html.includes('178.6'));
-  assert.ok(html.includes('10'));
-  assert.ok(html.includes('差 -168.6'));
+  assert.ok(!html.includes('差 -168.6'));
+  assert.ok(!html.includes('里程不一致'));
   assert.ok(html.includes('js-save-shoe'));
   assert.ok(html.includes('js-retire-shoe'));
+});
+
+test('renderShoes life bar uses effectiveLifeKm when present and unassigned dropdown omits retired shoes', () => {
+  const html = V.renderShoes([{
+    id: 's1', nickname: '柏油路霸', status: 'active', display_km: 150,
+    life_km: 643, effectiveLifeKm: 300, remaining_km: 150,
+  }]);
+  assert.ok(html.includes('width:50%'));
+  assert.ok(html.includes('剩余 150 km'));
+
+  const dropdown = V.renderUnassigned([{ id: 'a1', distance_m: 8000 }], [
+    { id: 'active-1', nickname: '在役鞋', status: 'active' },
+    { id: 'retired-1', nickname: '退役鞋', status: 'retired' },
+  ]);
+  assert.ok(dropdown.includes('在役鞋'));
+  assert.ok(!dropdown.includes('退役鞋'));
 });
 
 test('recommendation renders primary pick and reasons', () => {

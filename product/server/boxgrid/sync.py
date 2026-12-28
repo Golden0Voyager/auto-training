@@ -86,7 +86,7 @@ def sync_garmin(
                 ON CONFLICT(id) DO UPDATE SET
                   name = excluded.name,
                   type = excluded.type,
-                  distance_km = excluded.distance_km,
+                  distance_km = COALESCE(excluded.distance_km, gear_items.distance_km),
                   max_distance_km = excluded.max_distance_km,
                   retired = excluded.retired,
                   is_default = excluded.is_default,

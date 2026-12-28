@@ -78,3 +78,25 @@ def test_malformed_activity_is_skipped_not_fatal(conn):
     assert out["activities"] == 1
     assert out["errors"]
     assert conn.execute("SELECT COUNT(*) FROM activities").fetchone()[0] == 1
+
+
+def test_sync_gear_with_missing_distance_keeps_previous_provider_km(conn):
+    source = FakeGarminSource()
+    sync_garmin(conn, "u_local", source, "2026-12-01", "2026-12-17")
+    import_gear(conn, "u_local")
+    before = {s["id"]: s["provider_km"] for s in list_shoes(conn, "u_local")}
+    assert all(km is not None and km > 0 for km in before.values())
+
+    class MissingDistanceSource(FakeGarminSource):
+        def fetch_gear(self):
+            items = super().fetch_gear()
+            for item in items:
+                item["distance_km"] = None
+            return items
+
+    sync_garmin(conn, "u_local", MissingDistanceSource(), "2026-12-01", "2026-12-17")
+    import_gear(conn, "u_local")
+    after = {s["id"]: s["provider_km"] for s in list_shoes(conn, "u_local")}
+    assert after == before
+    row = conn.execute("SELECT MIN(distance_km) AS min_km FROM gear_items").fetchone()
+    assert row["min_km"] is not None

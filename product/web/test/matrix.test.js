@@ -5,7 +5,7 @@ const M = require('../matrix.js');
 const shoes = require('./fixtures/shoes.json');
 const profile = { paces: M.defaultPaces(), cadence: 176, overpronation: false };
 
-test('buildRoleSessions returns five roles', () => {
+test('buildRoleSessions returns six roles', () => {
   const s = M.buildRoleSessions(profile);
   const expectedKeys = ['DAILY', 'RECOVERY', 'LONG', 'TEMPO', 'SPEED', 'RACE'];
   assert.deepEqual(Object.keys(s), expectedKeys);
@@ -27,6 +27,52 @@ test('race role uses profile goal race distance and target pace', () => {
   assert.equal(r.pace.fast, 253);
   assert.equal(r.pace.slow, 259);
   assert.ok(M.buildMatrix([], p).roles.every((role) => typeof role.desc === 'string' && role.desc.length > 0));
+});
+
+test('race role handles 0:45:00 target, uppercase distance key and absurd MM:SS input', () => {
+  const tenK = M.buildRoleSessions(Object.assign({}, profile, {
+    goal: { race_distance: '10K', target_time: '0:45:00' },
+  })).RACE;
+  assert.equal(tenK.distance, 10);
+  assert.equal(tenK.pace.fast, 267);
+  assert.equal(tenK.pace.slow, 273);
+
+  const fallback = M.buildRoleSessions(profile).RACE;
+  const ambiguous = M.buildRoleSessions(Object.assign({}, profile, {
+    goal: { race_distance: 'half', target_time: '1:30' },
+  })).RACE;
+  assert.deepEqual(ambiguous.pace, fallback.pace);
+});
+
+test('topFor does not override worn-out shoe or completely off-pace shoe', () => {
+  const mk = (id, mileage, sweet, topFor) => ({
+    id, name: id, nickname: id, category: 'A', surface: 'road', mileage, lifeKm: 1000,
+    paceSweet: sweet, paceUsable: { fast: sweet.fast - 15, slow: sweet.slow + 30 },
+    maxDistanceKm: 25, traits: { cushion: 3, stability: 3, propulsion: 2, responsiveness: 2, durability: 3, weight: 3 },
+    notFor: [], rating: 4, retired: false, topFor: topFor || [],
+  });
+  const offPaceTop = mk('offPaceTop', 100, { fast: 400, slow: 450 }, ['RACE']);
+  const onPace = mk('onPace', 100, { fast: 225, slow: 240 });
+  const raceSession = { type: 'RACE', distance: 10, pace: { fast: 230, slow: 250 } };
+  const speed = M.matchShoes(raceSession, [offPaceTop, onPace], { paceFirst: true });
+  assert.notEqual(speed.picks[0].shoe.id, 'offPaceTop');
+
+  const wornTop = mk('wornTop', 980, { fast: 225, slow: 240 }, ['RACE']);
+  const wornPicks = M.matchShoes(raceSession, [wornTop, onPace], { paceFirst: true });
+  assert.notEqual(wornPicks.picks[0].shoe.id, 'wornTop');
+});
+
+test('6km max-distance tolerance excludes 7km tempo but allows 42.195 marathon on 42km shoe', () => {
+  const thin = {
+    id: 'thin', name: '柏油路霸', nickname: '柏油路霸', category: 'D', surface: 'road',
+    mileage: 0, lifeKm: 300, effectiveLifeKm: 300,
+    paceSweet: { fast: 220, slow: 330 }, paceUsable: { fast: 215, slow: 350 },
+    maxDistanceKm: 6, traits: { cushion: 2, stability: 3, propulsion: 2, responsiveness: 5, durability: 1, weight: 4 },
+    notFor: [], rating: 4, retired: false,
+  };
+  const session = { type: 'T', distance: 7, pace: { fast: 250, slow: 260 } };
+  const res = require('../matrix.js').matchShoes(session, [thin], { paceFirst: true });
+  assert.equal(res.picks.length, 0);
 });
 
 test('race role picks the race shoe', () => {

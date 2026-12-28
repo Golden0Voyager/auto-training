@@ -47,7 +47,7 @@ def import_gear(conn: sqlite3.Connection, user_id: str) -> int:
             if existing:
                 conn.execute(
                     "UPDATE user_shoes SET "
-                    "gear_id = ?, provider_km = ?, "
+                    "gear_id = ?, provider_km = COALESCE(?, provider_km), "
                     "nickname = CASE WHEN nickname_manual THEN nickname ELSE ? END, "
                     "life_km = CASE WHEN life_km_manual THEN life_km ELSE ? END, "
                     "status = CASE WHEN status_manual THEN status ELSE ? END, "
@@ -118,11 +118,10 @@ def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
     life_km = shoe.get("life_km") or DEFAULT_LIFE_KM
     display_km = provider_km if provider_km is not None else computed_km
     delta = (computed_km - provider_km) if provider_km is not None else None
-    conflict = False
     shoe["display_km"] = round(display_km, 1)
     shoe["remaining_km"] = round(max(0.0, life_km - display_km), 1)
     shoe["mileage_delta_km"] = round(delta, 1) if delta is not None else None
-    shoe["mileage_conflict"] = conflict
+    shoe["mileage_conflict"] = False
     return shoe
 
 
