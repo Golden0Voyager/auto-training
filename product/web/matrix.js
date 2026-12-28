@@ -6,7 +6,7 @@
 
   const ROLE_DEFS = [
     { key: 'RACE', label: '比赛', type: 'RACE', distanceKm: 42.195, paceKey: 'M' },
-    { key: 'SPEED', label: '速度', type: 'T', distanceKm: 8, paceKey: 'T' },
+    { key: 'SPEED', label: '速度', type: 'I', distanceKm: 4, paceKey: 'I' },
     { key: 'LONG', label: '长距离', type: 'LONG', distanceKm: 24, paceKey: 'E' },
     { key: 'DAILY', label: '日常', type: 'E', distanceKm: 10, paceKey: 'E' },
     { key: 'RECOVERY', label: '恢复', type: 'R', distanceKm: 6, paceKey: 'E' },
@@ -188,10 +188,12 @@
     if (!role) return null;
     const distance = positiveNumber(planSession.distance_km);
     const pace = parsePaceBand(planSession.target_pace);
+    const isTempo = type === 'tempo';
+    const tempoPace = (profile && profile.paces && profile.paces.T) || defaultPaces().T;
     return {
-      type: role.type,
-      distance: distance == null ? role.distance : distance,
-      pace: pace || { fast: role.pace.fast, slow: role.pace.slow },
+      type: isTempo ? 'T' : role.type,
+      distance: distance == null ? (isTempo ? 8 : role.distance) : distance,
+      pace: pace || { fast: (isTempo ? tempoPace : role.pace).fast, slow: (isTempo ? tempoPace : role.pace).slow },
     };
   }
 

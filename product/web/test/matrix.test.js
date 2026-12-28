@@ -9,7 +9,7 @@ test('buildRoleSessions returns five roles', () => {
   const s = M.buildRoleSessions(profile);
   assert.deepEqual(Object.keys(s), ['RACE', 'SPEED', 'LONG', 'DAILY', 'RECOVERY']);
   assert.equal(s.RACE.distance, 42.195);
-  assert.equal(s.SPEED.type, 'T');
+  assert.equal(s.SPEED.type, 'I');
   assert.equal(s.RECOVERY.type, 'R');
   assert.equal(s.RECOVERY.distance, 6);
 });
@@ -76,7 +76,7 @@ test('plan session maps to shoe role type', () => {
 test('every runnable plan type maps to its shoe role session', () => {
   const cases = [
     ['race', 'RACE'],
-    ['interval', 'T'],
+    ['interval', 'I'],
     ['tempo', 'T'],
     ['long', 'LONG'],
     ['easy', 'E'],
