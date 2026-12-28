@@ -48,13 +48,40 @@
     return sessions;
   }
 
+  function isTopFor(shoe, sessionType) {
+    return !!(shoe && Array.isArray(shoe.topFor) && shoe.topFor.indexOf(sessionType) >= 0);
+  }
+
+  function matchShoes(session, shoes, opts) {
+    const result = Engine.matchShoes(session, shoes || [], opts);
+    const picks = (result.picks || []).map(function (pick, index) {
+      const copy = Object.assign({}, pick);
+      copy.reasons = isTopFor(pick.shoe, session.type) && (pick.reasons || []).indexOf('个人指定首选') === -1
+        ? ['个人指定首选'].concat(pick.reasons || [])
+        : (pick.reasons || []);
+      copy._order = index;
+      return copy;
+    });
+    picks.sort(function (a, b) {
+      const atop = isTopFor(a.shoe, session.type) ? 0 : 1;
+      const btop = isTopFor(b.shoe, session.type) ? 0 : 1;
+      if (atop !== btop) return atop - btop;
+      return a._order - b._order;
+    }).forEach(function (pick) { delete pick._order; });
+    return {
+      picks: picks,
+      excluded: result.excluded || [],
+      note: result.note || '',
+    };
+  }
+
   function buildMatrix(shoes, profile) {
     const sessions = buildRoleSessions(profile);
     const opts = optionsFor(profile);
 
     const roles = ROLE_DEFS.map(function (def) {
-      const result = Engine.matchShoes(sessions[def.key], shoes || [], opts);
-      const picks = (result.picks || []).slice(0, 2).map(function (pick) {
+      const result = matchShoes(sessions[def.key], shoes || [], opts);
+      const picks = (result.picks || []).slice(0, 3).map(function (pick) {
         return {
           shoe: pick.shoe,
           score: pick.score,
@@ -80,7 +107,7 @@
   function recommendForSession(roleKey, shoes, profile) {
     const sessions = buildRoleSessions(profile);
     if (!sessions[roleKey]) throw new Error('unknown role: ' + roleKey);
-    return Engine.matchShoes(sessions[roleKey], shoes || [], optionsFor(profile));
+    return matchShoes(sessions[roleKey], shoes || [], optionsFor(profile));
   }
 
   function planType(planSession) {
@@ -172,7 +199,7 @@
     if (!session) {
       return { picks: [], excluded: [], note: '今天不用跑鞋' };
     }
-    return Engine.matchShoes(session, shoes || [], optionsFor(profile));
+    return matchShoes(session, shoes || [], optionsFor(profile));
   }
 
   return {

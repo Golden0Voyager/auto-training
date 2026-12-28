@@ -21,6 +21,27 @@ test('race role picks the race shoe', () => {
   assert.ok(race.picks[0].score > 60);
 });
 
+test('matrix roles expose up to three picks', () => {
+  const m = M.buildMatrix(shoes, profile);
+  const speed = m.roles.find(r => r.key === 'SPEED');
+  assert.equal(speed.picks.length, 3);
+});
+
+test('topFor shoe ranks first for matching session and plan type', () => {
+  const custom = shoes.concat([{
+    id: 'plaid', name: '飞影 Plaid 2.0', nickname: '飞影 Plaid 2.0', category: 'A',
+    surface: 'road', mileage: 10, lifeKm: 650, paceSweet: { fast: 210, slow: 270 },
+    paceUsable: { fast: 205, slow: 285 }, maxDistanceKm: 42, minCadence: 185,
+    traits: { cushion: 4, stability: 3, propulsion: 5, responsiveness: 5, durability: 4, weight: 5 },
+    preferredFor: ['RACE'], topFor: ['RACE'], rating: 3, notFor: [], retired: false,
+  }]);
+  const m = M.buildMatrix(custom, profile);
+  const race = m.roles.find(r => r.key === 'RACE');
+  assert.equal(race.picks[0].shoe.id, 'plaid');
+  assert.equal(M.recommendForSession('RACE', custom, profile).picks[0].shoe.id, 'plaid');
+  assert.equal(M.recommendForPlan({ type: 'race', distance_km: 21.1 }, custom, profile).picks[0].shoe.id, 'plaid');
+});
+
 test('recovery role does not pick the carbon race shoe', () => {
   const m = M.buildMatrix(shoes, profile);
   const rec = m.roles.find(r => r.key === 'RECOVERY');
