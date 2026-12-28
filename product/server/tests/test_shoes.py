@@ -28,7 +28,7 @@ def test_import_gear_skips_non_running_shoes(conn, seeded_gear):
     assert old["status"] == "retired"
 
 
-def test_mileage_reconciliation_flags_mismatch(conn, seeded_activity, seeded_gear):
+def test_mileage_uses_garmin_provider_km_over_partial_window(conn, seeded_activity, seeded_gear):
     import_gear(conn, "u_local")
     pb = next(s for s in list_shoes(conn, "u_local") if s["nickname"] == "飞影 PB 4.0")
 
@@ -44,7 +44,8 @@ def test_mileage_reconciliation_flags_mismatch(conn, seeded_activity, seeded_gea
     pb = next(s for s in list_shoes(conn, "u_local") if s["id"] == pb["id"])
     assert pb["computed_km"] == 10.0
     assert pb["provider_km"] == 178.6
-    assert pb["mileage_conflict"] is True
+    assert pb["display_km"] == 178.6
+    assert pb["mileage_conflict"] is False
     assert round(pb["mileage_delta_km"], 1) == -168.6
 
 

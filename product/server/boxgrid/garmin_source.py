@@ -178,7 +178,10 @@ class GarminSource:
                     if item.get("maximumMeters")
                     else None
                 ),
-                "retired": bool(item.get("retired", False)),
+                "retired": (
+                    bool(item.get("retired"))
+                    or item.get("gearStatusName") == "retired"
+                ),
                 "default": bool(item.get("defaultGear", False)),
                 "raw": item,
             })
