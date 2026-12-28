@@ -8,6 +8,7 @@
     { key: 'DAILY', label: '日常', type: 'E', distanceKm: 10, paceKey: 'E', desc: '10 km 轻松堆量，图舒服、百搭、耐造。' },
     { key: 'RECOVERY', label: '恢复', type: 'R', distanceKm: 6, paceKey: 'E', desc: '6 km 慢摇放松，要柔和缓震、别穿硬板。' },
     { key: 'LONG', label: '长距离', type: 'LONG', distanceKm: 24, paceKey: 'E', desc: '24 km 有氧长跑，考后程缓震和耐久。' },
+    { key: 'TEMPO', label: '乳酸阈值', type: 'T', distanceKm: 8, paceKey: 'T', desc: '8 km 节奏/门槛跑，要稳要顺、能扛住整堂课。' },
     { key: 'SPEED', label: '速度', type: 'I', distanceKm: 4, paceKey: 'I', desc: '4 km 最大摄氧间歇，拼推进和回弹。' },
     { key: 'RACE', label: '比赛', type: 'RACE', distanceKm: 42.195, paceKey: 'M', desc: '赛日按目标配速跑，穿最对脚的那双。' },
   ];
@@ -17,7 +18,7 @@
   const PLAN_ROLE_BY_TYPE = {
     race: 'RACE',
     interval: 'SPEED',
-    tempo: 'SPEED',
+    tempo: 'TEMPO',
     long: 'LONG',
     easy: 'DAILY',
     recovery: 'RECOVERY',
@@ -213,12 +214,10 @@
     if (!role) return null;
     const distance = positiveNumber(planSession.distance_km);
     const pace = parsePaceBand(planSession.target_pace);
-    const isTempo = type === 'tempo';
-    const tempoPace = (profile && profile.paces && profile.paces.T) || defaultPaces().T;
     return {
-      type: isTempo ? 'T' : role.type,
-      distance: distance == null ? (isTempo ? 8 : role.distance) : distance,
-      pace: pace || { fast: (isTempo ? tempoPace : role.pace).fast, slow: (isTempo ? tempoPace : role.pace).slow },
+      type: role.type,
+      distance: distance == null ? role.distance : distance,
+      pace: pace || { fast: role.pace.fast, slow: role.pace.slow },
     };
   }
 

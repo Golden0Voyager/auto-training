@@ -258,7 +258,7 @@ def test_shoe_role_mapping_covers_plan_types():
     assert SHOE_ROLE_BY_SESSION == {
         "race": "RACE",
         "interval": "SPEED",
-        "tempo": "SPEED",
+        "tempo": "TEMPO",
         "long": "LONG",
         "easy": "DAILY",
         "recovery": "RECOVERY",

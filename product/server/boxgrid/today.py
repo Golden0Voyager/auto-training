@@ -14,7 +14,7 @@ from .profile_service import load_profile
 SHOE_ROLE_BY_SESSION = {
     "race": "RACE",
     "interval": "SPEED",
-    "tempo": "SPEED",
+    "tempo": "TEMPO",
     "long": "LONG",
     "easy": "DAILY",
     "recovery": "RECOVERY",
