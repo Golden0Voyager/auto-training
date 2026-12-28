@@ -7,7 +7,8 @@ const profile = { paces: M.defaultPaces(), cadence: 176, overpronation: false };
 
 test('buildRoleSessions returns five roles', () => {
   const s = M.buildRoleSessions(profile);
-  assert.deepEqual(Object.keys(s), ['RACE', 'SPEED', 'LONG', 'DAILY', 'RECOVERY']);
+  assert.deepEqual(Object.keys(s), ['DAILY', 'RECOVERY', 'LONG', 'SPEED', 'RACE']);
+  assert.deepEqual(M.buildMatrix(shoes, profile).roles.map((r) => r.key), ['DAILY', 'RECOVERY', 'LONG', 'SPEED', 'RACE']);
   assert.equal(s.RACE.distance, 42.195);
   assert.equal(s.SPEED.type, 'I');
   assert.equal(s.RECOVERY.type, 'R');
