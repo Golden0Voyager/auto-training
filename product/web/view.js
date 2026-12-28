@@ -50,6 +50,18 @@
     });
   }
 
+  function lifeBar(pct) {
+    if (pct == null || !Number.isFinite(Number(pct))) return '';
+    const clamped = Math.min(100, Math.max(0, Math.round(Number(pct))));
+    const tone = clamped >= 85 ? 'bad' : (clamped >= 65 ? 'warn' : 'ok');
+    return (
+      '<div class="life-bar" role="progressbar" aria-label="寿命已用比例" ' +
+        'aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + clamped + '">' +
+        '<div class="life-bar__fill life-bar__fill--' + tone + '" style="width:' + clamped + '%"></div>' +
+      '</div>'
+    );
+  }
+
   function renderPick(pick) {
     const shoe = pick.shoe || {};
     const wear = pick.wear || {};
@@ -63,6 +75,7 @@
         '<div class="pick__meta">' + esc(pick.score == null ? '-' : pick.score) + ' 分' +
           ' · 剩余 ' + esc(wear.remainingKm == null ? '-' : wear.remainingKm) + ' km' +
           ' · 磨损 ' + esc(wear.pct == null ? '-' : Math.round(wear.pct)) + '%</div>' +
+        lifeBar(wear.pct) +
         reasons +
         (warning ? '<div class="pick__warn">' + esc(warning) + '</div>' : '') +
       '</div>'
@@ -143,16 +156,9 @@
 
       const usedKm = Number(shoe.display_km);
       const lifeKm = Number(shoe.life_km);
-      let lifeBar = '';
-      if (Number.isFinite(usedKm) && Number.isFinite(lifeKm) && lifeKm > 0) {
-        const pct = Math.min(100, Math.max(0, Math.round((usedKm / lifeKm) * 100)));
-        const tone = pct >= 85 ? 'bad' : (pct >= 65 ? 'warn' : 'ok');
-        lifeBar =
-          '<div class="life-bar" role="progressbar" aria-label="寿命已用比例" ' +
-            'aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '">' +
-            '<div class="life-bar__fill life-bar__fill--' + tone + '" style="width:' + pct + '%"></div>' +
-          '</div>';
-      }
+      const lifePct = Number.isFinite(usedKm) && Number.isFinite(lifeKm) && lifeKm > 0
+        ? (usedKm / lifeKm) * 100
+        : null;
 
       return (
         '<li class="shoe" data-shoe="' + esc(shoe.id) + '" data-status="' + esc(shoe.status) + '">' +
@@ -161,7 +167,7 @@
           '</div>' +
           '<div class="shoe__meta">已用 ' + esc(shoe.display_km == null ? '-' : shoe.display_km) +
             ' km · 剩余 ' + esc(shoe.remaining_km == null ? '-' : shoe.remaining_km) + ' km</div>' +
-          lifeBar +
+          lifeBar(lifePct) +
           conflictDetail +
           edit +
         '</li>'

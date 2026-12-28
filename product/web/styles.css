@@ -709,6 +709,7 @@ body {
 .role__rank { font-size: 11px; font-weight: 800; color: var(--muted); letter-spacing: 0.06em; margin-bottom: 2px; }
 .role__item--top .role__rank { color: var(--accent); }
 .role__item .pick { padding: 0; border-bottom: 0; }
+.pick .life-bar { margin-top: 6px; margin-bottom: 2px; }
 .pick__shoe { font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
 .pick__meta { margin-top: 2px; color: var(--muted); font-size: 12px; }
 .pick__reason { font-size: 12px; line-height: 1.45; color: var(--text); opacity: 0.88; margin-top: 4px; }
