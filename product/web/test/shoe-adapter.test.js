@@ -94,6 +94,7 @@ test('prefix matching attaches C202 and 2000km specs', () => {
   const c202 = Adapter.toEngineShoe(apiShoe({ nickname: 'Anta C 202 V6 涅槃色 43' }), catalog);
   assert.equal(c202.category, 'B');
   assert.ok(c202.preferredFor.includes('LONG'));
+  assert.ok(c202.notFor.includes('E'));
 
   const xk = Adapter.toEngineShoe(apiShoe({ nickname: 'Xtep 特步 2000km V2 亮蓝 42' }), catalog);
   assert.equal(xk.category, 'E');
@@ -104,6 +105,7 @@ test('prefix matching attaches C202 and 2000km specs', () => {
 
   const qf2 = Adapter.toEngineShoe(apiShoe({ nickname: 'Qiandan 强风 2.0 PRO 白/荧光亮黄 42.5' }), catalog);
   assert.ok(qf2.notFor.includes('LONG'));
+  assert.ok(qf2.notFor.includes('E'));
 
   const yt = Adapter.toEngineShoe(apiShoe({ nickname: 'Xtep 特步 一体成型 V3 势如破竹 42' }), catalog);
   assert.ok(yt.notFor.includes('R'));
