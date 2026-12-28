@@ -257,6 +257,6 @@ node test/engine.test.js
 
 ## 说明
 
-- T1 仍只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库在后续版本。T2/T3 的自动生成尚未实现，计划页用占位按钮标注。
+- T1 仍只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库在后续版本。T2/T3 的自动生成尚未实现，计划页用文字提示尚未开放自动生成（计划内容来自 Garmin 同步或图片/PDF 上传确认）。
 - 计算在浏览器：页面加载 `assets/engine.js` 与 `product/web/matrix.js` 算矩阵；M1 把同一份代码搬进 Node 计算侧车。
 - 数据与 token 都不提交：`product/var/`、`*.db`、`~/.garmin-mcp-lite` 已在 `.gitignore` 或本机。

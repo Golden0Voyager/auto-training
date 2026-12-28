@@ -44,3 +44,21 @@ def test_fetch_gear_maps_garmin_status_name_to_retired_and_stats_km():
     assert by_uuid["u-retired-bool"]["retired"] is True
     assert by_uuid["u-active"]["distance_km"] == 565.5
     assert by_uuid["u-active"]["max_distance_km"] == 643.0
+
+
+def test_fetch_gear_returns_none_distance_when_stats_fails():
+    class FailingStatsClient(StubClient):
+        def get_gear_stats(self, uuid):
+            raise RuntimeError("stats temporarily unavailable")
+
+    items = GarminSource(FailingStatsClient()).fetch_gear()
+    assert all(item["distance_km"] is None for item in items)
+
+
+def test_fetch_gear_returns_none_distance_when_stats_missing_total():
+    class EmptyStatsClient(StubClient):
+        def get_gear_stats(self, uuid):
+            return {}
+
+    items = GarminSource(EmptyStatsClient()).fetch_gear()
+    assert all(item["distance_km"] is None for item in items)

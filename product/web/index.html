@@ -2,78 +2,12 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="color-scheme" content="dark">
-  <title>盒练 BoxGrid · 穿对鞋，练对课</title>
-  <link rel="stylesheet" href="/styles.css">
+  <meta http-equiv="refresh" content="0; url=/today">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>盒练 BoxGrid</title>
+  <script>location.replace('/today');</script>
 </head>
 <body>
-  <header class="topbar">
-    <div class="brand">
-      <span class="brand__cn">盒练</span>
-      <span class="brand__en">BoxGrid</span>
-      <span class="brand__tagline">穿对鞋，练对课</span>
-    </div>
-    <div class="topbar__actions">
-      <button id="settings" class="btn btn--ghost btn--small" type="button">设置</button>
-      <button id="logout" class="btn btn--ghost btn--small" type="button">退出</button>
-      <button id="sync" class="btn" type="button">同步 Garmin</button>
-    </div>
-  </header>
-
-  <section id="settings-panel" class="panel settings-panel" hidden></section>
-
-  <main class="page">
-    <p id="status" class="status" role="status">正在加载…</p>
-    <p id="last-sync" class="status status--muted"></p>
-
-    <section class="panel">
-      <div class="panel__head">
-        <h1>鞋盒矩阵</h1>
-        <p>5 个角色，一眼看清主选、备选和缺口。</p>
-      </div>
-      <div id="matrix" class="panel__body"></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel__head">
-        <h2>下次穿哪双</h2>
-        <p>选一个训练类型，看看主选、备选和不推荐的理由。</p>
-      </div>
-      <div id="role-tabs" class="tabs" role="tablist">
-        <button class="tab is-active" type="button" data-role="RACE">比赛</button>
-        <button class="tab" type="button" data-role="SPEED">速度</button>
-        <button class="tab" type="button" data-role="LONG">长距离</button>
-        <button class="tab" type="button" data-role="DAILY">日常</button>
-        <button class="tab" type="button" data-role="RECOVERY">恢复</button>
-      </div>
-      <div id="recommendation" class="panel__body"></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel__head">
-        <h2>鞋柜</h2>
-        <p>Garmin 装备自动导入；里程不一致会标出来。</p>
-      </div>
-      <div id="shoes" class="panel__body"></div>
-    </section>
-
-    <section class="panel">
-      <div class="panel__head">
-        <h2>待归属</h2>
-        <p>最近没有绑定鞋的跑步。选一双，里程会立刻重算。</p>
-      </div>
-      <div id="unassigned" class="panel__body"></div>
-    </section>
-  </main>
-
-  <script src="/js/engine.js"></script>
-  <script src="/js/seed.js"></script>
-  <script src="/matrix.js"></script>
-  <script src="/shoe-adapter.js"></script>
-  <script src="/api.js"></script>
-  <script src="/view.js"></script>
-  <script src="/settings.js"></script>
-  <script src="/app.js"></script>
+  <p><a href="/today">进入盒练</a></p>
 </body>
 </html>

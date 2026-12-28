@@ -968,14 +968,15 @@
         excluded.push({ shoe, reason: '剩余寿命 ' + wear.remainingKm + 'km 不足本次 ' + dist + 'km' });
         return;
       }
-      // 单次距离上限带 10% 容差：42km 上限的竞速鞋要能跑 42.195km 的全马
-      if (shoe.maxDistanceKm && dist > shoe.maxDistanceKm * 1.1 + 1) {
+      // 单次距离上限容差按上限的 15% 封顶 3km：允许 42km 上限跑 42.195 全马，但不把 6km 短鞋放宽到 7.6km
+      const distToleranceKm = Math.min(3, shoe.maxDistanceKm * 0.15);
+      if (shoe.maxDistanceKm && dist > shoe.maxDistanceKm + distToleranceKm) {
         excluded.push({ shoe, reason: '单次上限 ' + shoe.maxDistanceKm + 'km，本次 ' + dist + 'km' });
         return;
       }
 
       const reasons = [], warnings = [];
-      // 1. 配速甜区 40
+      // 1. 配速甜区（常规模式权重 34；opts.paceFirst 模式权重 60）
       let paceScore = 0.6;
       if (band && shoe.paceSweet) {
         paceScore = overlapScore(band, shoe.paceSweet, shoe.paceUsable);
@@ -985,7 +986,7 @@
         else warnings.push('配速不在设计区间内');
       }
 
-      // 2. 寿命策略 26 —— 旧鞋优先，新鞋留给比赛日与关键课
+      // 2. 寿命策略 26（仅常规模式；配速主导模式改为 ≥96% 寿命才降级）
       // 长距离与 MP 课也算关键课：这两类课决定比赛成败，用未磨合的新鞋是赌博
       const isKey = ['RACE', 'I', 'MP', 'LONG', 'MP_LONG', 'T'].indexOf(session.type) >= 0;
       let lifeScore;
@@ -1051,7 +1052,7 @@
       if (shoe.noOverPronation && o.overPronation) { score = -1; excluded.push({ shoe, reason: '外翻跑者不推荐' }); return; }
 
       score = clamp(Math.round(score), 0, 100);
-      scored.push({ shoe, score, reasons, warnings, wear });
+      scored.push({ shoe, score, reasons, warnings, wear, paceScore });
     });
 
     scored.sort((a, b) => b.score - a.score);

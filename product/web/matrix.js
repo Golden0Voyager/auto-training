@@ -13,7 +13,10 @@
     { key: 'RACE', label: '比赛', type: 'RACE', distanceKm: 42.195, paceKey: 'M', desc: '赛日按目标配速跑，穿最对脚的那双。' },
   ];
 
-  const RACE_DIST_KM = { '5k': 5, '10k': 10, half: 21.0975, full: 42.195 };
+  const RACE_DIST_KM = {
+    '5k': 5, '10k': 10, '15k': 15, '20k': 20, 'half': 21.0975, 'hm': 21.0975,
+    'full': 42.195, 'marathon': 42.195, '42k': 42.195,
+  };
 
   const PLAN_ROLE_BY_TYPE = {
     race: 'RACE',
@@ -39,16 +42,19 @@
 
   function raceSession(profile, paces, fallback) {
     const goal = (profile && profile.goal) || {};
-    const distance = RACE_DIST_KM[goal.race_distance] || positiveNumber(goal.race_distance) || 42.195;
+    const distKey = String(goal.race_distance == null ? '' : goal.race_distance).trim().toLowerCase();
+    const distance = RACE_DIST_KM[distKey] || positiveNumber(goal.race_distance) || 42.195;
     const targetSeconds = paceFromText(goal.target_time);
     const mBand = paces.M || fallback;
     if (targetSeconds && distance > 0) {
       const secPerKm = targetSeconds / distance;
-      return {
-        type: 'RACE',
-        distance: distance,
-        pace: { fast: Math.round(secPerKm - 3), slow: Math.round(secPerKm + 3) },
-      };
+      if (secPerKm >= 120 && secPerKm <= 900) {
+        return {
+          type: 'RACE',
+          distance: distance,
+          pace: { fast: Math.round(secPerKm - 3), slow: Math.round(secPerKm + 3) },
+        };
+      }
     }
     return { type: 'RACE', distance: distance, pace: { fast: mBand.fast, slow: mBand.slow } };
   }
@@ -78,22 +84,30 @@
     return !!(shoe && Array.isArray(shoe.topFor) && shoe.topFor.indexOf(sessionType) >= 0);
   }
 
+  function isPromotedTop(pick, sessionType) {
+    if (!isTopFor(pick.shoe, sessionType)) return false;
+    const wornOut = pick.wear && pick.wear.pct >= 96;
+    const offPace = pick.paceScore != null && pick.paceScore <= 0;
+    return !wornOut && !offPace;
+  }
+
   function matchShoes(session, shoes, opts) {
     const result = Engine.matchShoes(session, shoes || [], opts);
+    const order = new Map();
     const picks = (result.picks || []).map(function (pick, index) {
       const copy = Object.assign({}, pick);
-      copy.reasons = isTopFor(pick.shoe, session.type) && (pick.reasons || []).indexOf('个人指定首选') === -1
+      copy.reasons = isPromotedTop(pick, session.type) && (pick.reasons || []).indexOf('个人指定首选') === -1
         ? ['个人指定首选'].concat(pick.reasons || [])
         : (pick.reasons || []);
-      copy._order = index;
+      order.set(copy, index);
       return copy;
     });
     picks.sort(function (a, b) {
-      const atop = isTopFor(a.shoe, session.type) ? 0 : 1;
-      const btop = isTopFor(b.shoe, session.type) ? 0 : 1;
+      const atop = isPromotedTop(a, session.type) ? 0 : 1;
+      const btop = isPromotedTop(b, session.type) ? 0 : 1;
       if (atop !== btop) return atop - btop;
-      return a._order - b._order;
-    }).forEach(function (pick) { delete pick._order; });
+      return order.get(a) - order.get(b);
+    });
     return {
       picks: picks,
       excluded: result.excluded || [],
@@ -172,10 +186,10 @@
     })) return null;
     let seconds;
     if (numbers.length === 2) {
-      if (numbers[0] <= 0 || numbers[1] >= 60) return null;
+      if (numbers[1] >= 60) return null;
       seconds = numbers[0] * 60 + numbers[1];
     } else {
-      if (numbers[0] <= 0 || numbers[1] >= 60 || numbers[2] >= 60) return null;
+      if (numbers[1] >= 60 || numbers[2] >= 60) return null;
       seconds = numbers[0] * 3600 + numbers[1] * 60 + numbers[2];
     }
     return seconds > 0 ? Math.round(seconds) : null;
@@ -233,6 +247,7 @@
     ROLE_DEFS: ROLE_DEFS,
     PLAN_ROLE_BY_TYPE: PLAN_ROLE_BY_TYPE,
     defaultPaces: defaultPaces,
+    matchShoes: matchShoes,
     buildRoleSessions: buildRoleSessions,
     buildMatrix: buildMatrix,
     recommendForSession: recommendForSession,

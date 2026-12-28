@@ -161,18 +161,22 @@ class GarminSource:
         items: list[dict[str, Any]] = []
         for item in gear:
             uuid = item.get("uuid")
-            distance_m = 0
+            distance_m = None
             if uuid:
                 try:
                     stats = self.client.get_gear_stats(uuid)
-                    distance_m = stats.get("totalDistance", 0) or 0
+                    total_m = (stats or {}).get("totalDistance")
+                    if total_m is not None:
+                        distance_m = float(total_m)
                 except Exception:
-                    distance_m = 0
+                    distance_m = None
             items.append({
                 "uuid": uuid,
                 "name": item.get("customMakeModel") or item.get("gearMakeName") or "未知",
                 "type": item.get("gearTypeName"),
-                "distance_km": round(distance_m / 1000, 1),
+                "distance_km": (
+                    round(distance_m / 1000, 1) if distance_m is not None else None
+                ),
                 "max_distance_km": (
                     round(item.get("maximumMeters", 0) / 1000, 1)
                     if item.get("maximumMeters")

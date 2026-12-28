@@ -121,6 +121,12 @@ test('prefix matching attaches C202 and 2000km specs', () => {
   assert.ok(bylb.usageTags.includes('健身房'));
 });
 
+test('short generic nickname does not inherit an unrelated shoe preference', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({ nickname: '鞋' }), catalog);
+  assert.deepEqual(shoe.usageTags || [], []);
+  assert.deepEqual(shoe.topFor || [], []);
+});
+
 test('adapter falls back to conservative defaults for unknown shoes', () => {
   const shoe = Adapter.toEngineShoe(apiShoe({ nickname: '未知品牌 1 代' }), catalog);
   assert.equal(shoe.category, 'C');

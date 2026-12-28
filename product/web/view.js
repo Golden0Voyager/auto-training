@@ -139,14 +139,6 @@
 
   function renderShoes(shoes) {
     const rows = (shoes || []).map(function (shoe) {
-      const conflict = shoe.mileage_conflict
-        ? '<span class="tag tag--warn">里程不一致</span>'
-        : '';
-      const conflictDetail = shoe.mileage_conflict
-        ? '<div class="shoe__conflict">Garmin 记 ' + esc(shoe.provider_km) +
-          ' km，已归属活动算 ' + esc(shoe.computed_km) +
-          ' km（差 ' + esc(shoe.mileage_delta_km) + ' km）。M0 以 Garmin 为准；可在下面改寿命。</div>'
-        : '';
       const retired = shoe.status === 'retired';
       const edit =
         '<details class="shoe__edit">' +
@@ -164,21 +156,24 @@
         '</details>';
 
       const usedKm = Number(shoe.display_km);
-      const lifeKm = Number(shoe.life_km);
+      const rawLifeKm = shoe.effectiveLifeKm || shoe.lifeKm || shoe.life_km;
+      const lifeKm = Number(rawLifeKm);
       const lifePct = Number.isFinite(usedKm) && Number.isFinite(lifeKm) && lifeKm > 0
         ? (usedKm / lifeKm) * 100
         : null;
+      const remainingKm = lifePct != null
+        ? Math.round(Math.max(0, lifeKm - usedKm) * 10) / 10
+        : shoe.remaining_km;
 
       return (
         '<li class="shoe" data-shoe="' + esc(shoe.id) + '" data-status="' + esc(shoe.status) + '">' +
-          '<div class="shoe__name">' + esc(shoe.nickname) + conflict +
+          '<div class="shoe__name">' + esc(shoe.nickname) +
             (retired ? '<span class="tag">已退役</span>' : '') +
             usageTagsHtml(shoe.usageTags) +
           '</div>' +
           '<div class="shoe__meta">已用 ' + esc(shoe.display_km == null ? '-' : shoe.display_km) +
-            ' km · 剩余 ' + esc(shoe.remaining_km == null ? '-' : shoe.remaining_km) + ' km</div>' +
+            ' km · 剩余 ' + esc(remainingKm == null ? '-' : remainingKm) + ' km</div>' +
           lifeBar(lifePct) +
-          conflictDetail +
           edit +
         '</li>'
       );
@@ -190,7 +185,9 @@
     if (!items || !items.length) {
       return '<p class="muted">最近没有待归属的跑步。</p>';
     }
-    const options = (shoes || []).map(function (shoe) {
+    const options = (shoes || []).filter(function (shoe) {
+      return (!shoe.status || shoe.status === 'active') && !shoe.retired;
+    }).map(function (shoe) {
       return '<option value="' + esc(shoe.id) + '">' + esc(shoe.nickname) + '</option>';
     }).join('');
 

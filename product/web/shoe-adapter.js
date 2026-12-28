@@ -48,7 +48,9 @@
   function findPreference(preferenceKey, nicknameKey) {
     if (PREFERENCES[preferenceKey]) return PREFERENCES[preferenceKey];
     const matches = Object.keys(PREFERENCES).filter(function (key) {
-      return nicknameKey && (nicknameKey.indexOf(key) >= 0 || key.indexOf(nicknameKey) >= 0);
+      if (!nicknameKey || key.length < 3) return false;
+      return nicknameKey.indexOf(key) >= 0 ||
+        (nicknameKey.length >= 4 && key.indexOf(nicknameKey) >= 0);
     });
     matches.sort(function (a, b) { return b.length - a.length; });
     return matches.length ? PREFERENCES[matches[0]] : {};
