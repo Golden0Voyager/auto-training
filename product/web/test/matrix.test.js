@@ -42,6 +42,19 @@ test('topFor shoe ranks first for matching session and plan type', () => {
   assert.equal(M.recommendForPlan({ type: 'race', distance_km: 21.1 }, custom, profile).picks[0].shoe.id, 'plaid');
 });
 
+test('product recommendation prioritizes pace fit until 96 percent wear', () => {
+  const mk = (id, mileage, sweet) => ({
+    id, name: id, nickname: id, category: 'C', surface: 'road', mileage, lifeKm: 1000,
+    paceSweet: sweet, paceUsable: { fast: sweet.fast - 15, slow: sweet.slow + 30 },
+    maxDistanceKm: 25, traits: { cushion: 3, stability: 3, propulsion: 2, responsiveness: 2, durability: 3, weight: 3 },
+    notFor: [], rating: 3, retired: false,
+  });
+  const newPerfect = mk('newPerfect', 0, { fast: 300, slow: 390 });
+  const wornEdge = mk('wornEdge', 880, { fast: 355, slow: 395 });
+  const r = M.recommendForSession('DAILY', [wornEdge, newPerfect], profile);
+  assert.equal(r.picks[0].shoe.id, 'newPerfect');
+});
+
 test('recovery role does not pick the carbon race shoe', () => {
   const m = M.buildMatrix(shoes, profile);
   const rec = m.roles.find(r => r.key === 'RECOVERY');

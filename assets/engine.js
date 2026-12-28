@@ -995,18 +995,30 @@
       else if (wear.pct > 78) lifeScore = 0.3;
       else if (wear.pct >= 18) lifeScore = 0.8;
       else lifeScore = isKey ? 0.55 : 0.12;
-      if (wear.pct >= 40 && wear.pct < 65) reasons.push('磨损 ' + round(wear.pct, 1) + '%，优先消耗库存');
-      if (wear.pct >= 65) warnings.push('磨损 ' + round(wear.pct, 1) + '%，已进入临界区，只适合短距离非关键课');
-      if (wear.pct < 10 && session.type !== 'RACE' && !isKey) warnings.push('全新鞋，留到比赛日与关键课');
+      if (!o.paceFirst) {
+        if (wear.pct >= 40 && wear.pct < 65) reasons.push('磨损 ' + round(wear.pct, 1) + '%，优先消耗库存');
+        if (wear.pct >= 65) warnings.push('磨损 ' + round(wear.pct, 1) + '%，已进入临界区，只适合短距离非关键课');
+        if (wear.pct < 10 && session.type !== 'RACE' && !isKey) warnings.push('全新鞋，留到比赛日与关键课');
+      }
 
       // 3. 课型适配 25
       const tScore = traitScore(shoe, need);
 
       // 4. 状态与评分 15
       let stateScore = (shoe.rating || 3) / 5;
-      if (wear.pct > 90) stateScore *= 0.6;
+      if (!o.paceFirst && wear.pct > 90) stateScore *= 0.6;
 
-      let score = paceScore * 34 + lifeScore * 26 + tScore * 25 + stateScore * 15;
+      let score;
+      if (o.paceFirst) {
+        // 配速主导（60）+ 课型特性（25）+ 评分（15）；寿命仅在 ≥96% 时降级
+        score = paceScore * 60 + tScore * 25 + stateScore * 15;
+        if (wear.pct >= 96) {
+          score -= 20 + (wear.pct - 96) * 2;
+          warnings.push('寿命已用 ' + round(wear.pct, 1) + '%（≥96%），临近报废降级推荐');
+        }
+      } else {
+        score = paceScore * 34 + lifeScore * 26 + tScore * 25 + stateScore * 15;
+      }
 
       let catPenalty = 0;
       const sp = catRule && catRule.softPenalty;
@@ -1017,7 +1029,7 @@
       }
       // 全新鞋去做非关键课，额外压一档（用户原则：能穿旧鞋就不开新鞋）
       // 完全未开封与「穿过两三次」要区别对待：后者已经完成初步磨合
-      if (session.type !== 'RACE' && !isKey) {
+      if (!o.paceFirst && session.type !== 'RACE' && !isKey) {
         if (wear.pct < 2) score -= 8;
         else if (wear.pct < 10) score -= 4;
       }
