@@ -29,7 +29,7 @@ from .garmin_source import (
     load_garmin_client_from_ticket,
     load_garmin_client_from_token,
 )
-from .plan_generate import generate_week_draft
+from .plan_generate import generate_race_draft, generate_week_draft
 from .plan_match import match_plan_activities
 from .plan_parser import parse_plan_document
 from .plan_sync import sync_garmin_plans
@@ -93,7 +93,7 @@ class AnalysisOverrideBody(BaseModel):
 class PlanCreateBody(BaseModel):
     draft: dict[str, Any]
     upload_id: str | None = None
-    source: Literal["upload", "manual", "generated_week"] | None = None
+    source: Literal["upload", "manual", "generated_week", "generated_race"] | None = None
 
 
 class SessionPatch(BaseModel):
@@ -636,6 +636,19 @@ def generate_week_plan_endpoint(
     day = today_service.local_today(profile)
     try:
         return generate_week_draft(conn, user["id"], day)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/plans/generate/race")
+def generate_race_plan_endpoint(
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    profile = load_profile(conn, user["id"])
+    day = today_service.local_today(profile)
+    try:
+        return generate_race_draft(conn, user["id"], day)
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
