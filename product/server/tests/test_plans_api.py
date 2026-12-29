@@ -192,7 +192,7 @@ def test_confirm_draft_links_same_day_activity(client):
         conn.close()
 
 
-def test_copy_plan_links_same_day_activity(client, synced_garmin_plan):
+def test_copy_plan_does_not_rematch_same_day_activity(client, synced_garmin_plan):
     now = _now()
     conn = _connect(client)
     try:
@@ -226,12 +226,19 @@ def test_copy_plan_links_same_day_activity(client, synced_garmin_plan):
     assert original["completed_activity_id"] == activity_id
 
     copied = client.post(f"/api/plans/{synced_garmin_plan}/copy").json()["plan"]
-    linked = [
-        session for session in copied["sessions"]
-        if session["completed_activity_id"] == activity_id
-    ]
-    assert len(linked) == 1
-    assert linked[0]["date"] == target["date"]
+    assert all(
+        session["completed_activity_id"] is None for session in copied["sessions"]
+    )
+
+    conn = _connect(client)
+    try:
+        unchanged = conn.execute(
+            "SELECT completed_activity_id FROM plan_sessions WHERE id = ?",
+            (original["id"],),
+        ).fetchone()
+        assert unchanged["completed_activity_id"] == activity_id
+    finally:
+        conn.close()
 
 
 def test_confirm_undated_draft_without_start_date_returns_422(client):
