@@ -31,6 +31,7 @@ SESSION_NOTES = {
     "tempo": "乳酸阈值",
     "interval": "间歇",
     "rest": "休息",
+    "strength": "力量训练",
 }
 INTENSITY_BY_TYPE = {
     "easy": "easy",
@@ -104,10 +105,14 @@ def _pace_band(paces: dict, key: str) -> str | None:
     return f"{fast}-{slow}"
 
 
-def _distances(pattern: list[str], target_km: float) -> dict[str, float]:
+def _distances(
+    pattern: list[str], target_km: float, long_km: float | None = None
+) -> dict[str, float]:
     counts = {kind: pattern.count(kind) for kind in ("easy", "long", "tempo", "interval")}
     distances = {
-        "long": target_km * LONG_SHARE if counts["long"] else 0.0,
+        "long": (
+            long_km if long_km is not None else target_km * LONG_SHARE
+        ) if counts["long"] else 0.0,
         "tempo": target_km * TEMPO_SHARE if counts["tempo"] else 0.0,
         "interval": target_km * INTERVAL_SHARE if counts["interval"] else 0.0,
     }
@@ -175,5 +180,253 @@ def generate_week_draft(
         "baseline_weekly_km": round(baseline, 1),
         "target_weekly_km": round(target, 1),
         "run_days": sum(1 for kind in pattern if kind != "rest"),
+    }
+    return {"draft": draft, "meta": meta}
+
+
+RACE_DISTANCES_KM = {
+    "5k": 5.0, "10k": 10.0, "15k": 15.0, "20k": 20.0,
+    "half": 21.0975, "hm": 21.0975,
+    "full": 42.195, "marathon": 42.195, "42k": 42.195,
+}
+LONG_CAP_KM = {"full": 32.0, "half": 18.0, "other": 14.0}
+RACE_LABELS = {"full": "全马", "half": "半马", "other": "比赛"}
+PHASE_LABELS = {"base": "基础期", "build": "强化期", "peak": "峰值期", "taper": "减量期"}
+WEEKLY_INCREASE = 0.08
+DOWN_WEEK_RATIO = 0.8
+MAX_VOLUME_RATIO = 1.5
+TAPER_RATIOS = (0.75, 0.45)
+MIN_RACE_WEEKS = 4
+MAX_RACE_WEEKS = 16
+
+
+def _monday(day: date) -> date:
+    return day - timedelta(days=day.isoweekday() - 1)
+
+
+def _race_distance_km(profile: dict) -> tuple[float, str]:
+    goal = profile.get("goal") if isinstance(profile, dict) else {}
+    raw = str((goal or {}).get("race_distance") or "").strip().lower()
+    if raw in RACE_DISTANCES_KM:
+        distance = RACE_DISTANCES_KM[raw]
+    else:
+        try:
+            distance = float(raw)
+        except ValueError:
+            distance = 0.0
+    if distance >= 30:
+        return distance, "full"
+    if 15 <= distance < 30:
+        return distance, "half"
+    return distance, "other"
+
+
+def _parse_target_time(value: Any) -> int | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    parts = value.strip().split(":")
+    if len(parts) not in (2, 3):
+        return None
+    try:
+        numbers = [int(part) for part in parts]
+    except ValueError:
+        return None
+    if any(number < 0 for number in numbers) or any(
+        number >= 60 for number in numbers[1:]
+    ):
+        return None
+    if len(numbers) == 2:
+        total = numbers[0] * 60 + numbers[1]
+    else:
+        total = numbers[0] * 3600 + numbers[1] * 60 + numbers[2]
+    return total if total > 0 else None
+
+
+def _race_pace_seconds(profile: dict) -> float | None:
+    goal = profile.get("goal") if isinstance(profile, dict) else {}
+    total = _parse_target_time((goal or {}).get("target_time"))
+    distance, _ = _race_distance_km(profile)
+    if total is None or distance <= 0:
+        return None
+    return total / distance
+
+
+def _phases(weeks: int) -> list[str]:
+    training = weeks - 2
+    base = max(1, round(training * 0.4))
+    peak = max(0, round(training * 0.25))
+    build = training - base - peak
+    if build < 0:
+        base = training - peak
+        build = 0
+    return (
+        ["base"] * base + ["build"] * build + ["peak"] * peak + ["taper"] * 2
+    )
+
+
+def _volume_curve(phases: list[str], baseline: float) -> list[float]:
+    volumes: list[float] = []
+    current = baseline
+    for index, phase in enumerate(phases):
+        week = index + 1
+        if index > 0:
+            if phase == "taper":
+                taper_week = index - (len(phases) - 2)
+                current = volumes[-1] * TAPER_RATIOS[taper_week]
+            elif week % 4 == 0 and phase in ("base", "build"):
+                current = volumes[-1] * DOWN_WEEK_RATIO
+            else:
+                current = min(
+                    volumes[-1] * (1 + WEEKLY_INCREASE),
+                    baseline * MAX_VOLUME_RATIO,
+                )
+        volumes.append(current)
+    return volumes
+
+
+def _long_curve(
+    phases: list[str], start_km: float, cap_km: float, include_race_week: bool = True
+) -> list[float | None]:
+    longs: list[float | None] = []
+    current = min(start_km, cap_km)
+    for index, phase in enumerate(phases):
+        week = index + 1
+        if index == len(phases) - 1 and include_race_week:
+            longs.append(None)
+            continue
+        if index > 0:
+            if phase == "taper":
+                current = current * 0.6
+            elif week % 4 == 0 and phase in ("base", "build"):
+                current = current * 0.7
+            else:
+                current = min(current + 1.0, cap_km)
+        longs.append(current)
+    return longs
+
+
+def generate_race_draft(
+    conn: sqlite3.Connection, user_id: str, today: date
+) -> dict[str, Any]:
+    profile = load_profile(conn, user_id)
+    goal = profile.get("goal") if isinstance(profile, dict) else {}
+    if not isinstance(goal, dict) or goal.get("type") != "race":
+        raise ValueError("先在档案里设置比赛目标（距离与日期）")
+    race_date_raw = goal.get("race_date")
+    try:
+        race_day = date.fromisoformat(str(race_date_raw)[:10])
+    except ValueError:
+        raise ValueError("比赛目标缺少有效的比赛日期") from None
+    if race_day < today:
+        raise ValueError("比赛日期已过，请更新比赛目标")
+
+    weeks = (_monday(race_day) - _monday(today)).days // 7 + 1
+    warnings: list[str] = []
+    if weeks < MIN_RACE_WEEKS:
+        raise ValueError("距比赛不足 4 周，建议先用滚动 7 天计划")
+    truncated = weeks > MAX_RACE_WEEKS
+    if truncated:
+        warnings.append("距离比赛超过 16 周，先生成前 16 周，之后重新生成")
+        weeks = MAX_RACE_WEEKS
+
+    baseline, basis = _baseline_weekly_km(conn, user_id, today, profile)
+    if basis == "self_reported":
+        warnings.append("无近期实测跑量，按自报周量生成")
+
+    distance_km, race_kind = _race_distance_km(profile)
+    race_pace = _race_pace_seconds(profile)
+    paces = profile.get("paces") if isinstance(profile, dict) else {}
+    if race_pace is not None:
+        m_band = paces.get("M") if isinstance(paces, dict) else None
+        m_fast = m_band.get("fast") if isinstance(m_band, dict) else None
+        if isinstance(m_fast, (int, float)) and race_pace < m_fast - 10:
+            warnings.append("目标配速明显快于当前马拉松配速区间，目标激进")
+
+    phases = _phases(weeks + 2)[:weeks] if truncated else _phases(weeks)
+    volumes = _volume_curve(phases, baseline)
+    level = profile.get("level") if isinstance(profile, dict) else {}
+    longest = level.get("longest_km") if isinstance(level, dict) else None
+    start_long = (
+        float(longest)
+        if isinstance(longest, (int, float)) and not isinstance(longest, bool) and longest > 0
+        else baseline * LONG_SHARE
+    )
+    longs = _long_curve(
+        phases, start_long, LONG_CAP_KM[race_kind], include_race_week=not truncated
+    )
+    run_days = max(3, _run_days(profile))
+    strength_habit = bool(level.get("strength")) if isinstance(level, dict) else False
+
+    draft_weeks = []
+    for index, phase in enumerate(phases):
+        week_monday = _monday(today) + timedelta(weeks=index)
+        is_race_week = not truncated and index == weeks - 1
+        pattern = list(PATTERNS[run_days])
+        if phase == "base" or is_race_week:
+            pattern = ["easy" if k == "interval" else k for k in pattern]
+        if phase in ("peak", "taper") and not is_race_week:
+            pattern = ["tempo" if k == "interval" else k for k in pattern]
+        if is_race_week:
+            pattern = ["easy" if k in ("tempo", "interval", "long") else k for k in pattern]
+        if strength_habit and pattern.count("rest") >= 2 and not is_race_week:
+            pattern[pattern.index("rest")] = "strength"
+        if is_race_week:
+            pattern[race_day.isoweekday() - 1] = "race"
+
+        distances = _distances(pattern, volumes[index], longs[index])
+        sessions = []
+        for offset, kind in enumerate(pattern):
+            day = week_monday + timedelta(days=offset)
+            if kind == "race":
+                distance = distance_km or None
+                pace = (
+                    f"{_format_pace(race_pace - 5)}-{_format_pace(race_pace + 5)}"
+                    if race_pace
+                    else _pace_band(paces, "M")
+                )
+                intensity = "hard"
+                note = "比赛日"
+            else:
+                distance = round(distances[kind], 1) if kind in distances else None
+                pace_key = PACE_KEY_BY_TYPE.get(kind)
+                if kind == "tempo" and phase in ("peak", "taper"):
+                    pace_key = "M"
+                pace = _pace_band(paces, pace_key) if pace_key else None
+                intensity = INTENSITY_BY_TYPE.get(kind, "easy")
+                note = SESSION_NOTES.get(kind, kind)
+            sessions.append(
+                {
+                    "day_of_week": day.isoweekday(),
+                    "date": day.isoformat(),
+                    "type": kind,
+                    "distance_km": distance,
+                    "duration_min": None,
+                    "target_pace": pace,
+                    "intensity": intensity,
+                    "notes": note,
+                }
+            )
+        focus = "比赛周" if is_race_week else PHASE_LABELS[phase]
+        draft_weeks.append(
+            {
+                "week_index": index + 1,
+                "focus": f"{focus} · 周量约 {volumes[index]:.1f} km",
+                "sessions": sessions,
+            }
+        )
+
+    draft = {
+        "plan_name": f"{RACE_LABELS[race_kind]}比赛周期 · {race_day.isoformat()}",
+        "start_date": _monday(today).isoformat(),
+        "race_date": race_day.isoformat(),
+        "weeks": draft_weeks,
+    }
+    meta = {
+        "source": "generated_race",
+        "basis": basis,
+        "baseline_weekly_km": round(baseline, 1),
+        "peak_weekly_km": round(max(volumes), 1),
+        "weeks": weeks,
+        "warnings": warnings,
     }
     return {"draft": draft, "meta": meta}
