@@ -496,7 +496,6 @@ def copy_plan(
                 ),
             )
     copied = _plan_row(conn, user_id, copy_id)
-    match_plan_activities(conn, user_id, copy_id)
     return _plan_payload(conn, user_id, copied)
 
 
