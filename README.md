@@ -8,6 +8,10 @@
 > 项目代号 `auto_training`，当前只实现马拉松场景。引擎（VDOT 校准、周期化生成、装备匹配）与距离无关，
 > 后续扩到半马/10K/越野只需改 `planCfg.raceDistance` 与 `DIST_M`。
 
+**当前主线是 `product/` 下的多用户 Web 产品「盒练 BoxGrid」**（计划优先：onboarding → 今日课 + 选鞋，
+FastAPI + SQLite + Docker，邀请制），见 [`product/README.md`](product/README.md)。
+本 README 其余部分描述单文件网页版与两端共用引擎。
+
 ---
 
 ## 它解决什么
@@ -173,11 +177,15 @@ assets/
   ui.js             渲染与交互
   app.css           样式
 test/engine.test.js 引擎单测（node test/engine.test.js）
+product/            盒练 BoxGrid 多用户 Web 产品（当前主线）
+  server/           FastAPI + SQLite 后端与 pytest 测试
+  web/              Web 前端与 node --test 测试
 mp/                 微信小程序工程
   miniprogram/      小程序源码
   project.config.json
   test/store.test.js 数据层冒烟测试（node mp/test/store.test.js）
 docs/
+  brand-copy-v1.md  盒练品牌文案包
   个体工商户上架流程.md
 scripts/sync-shared.sh  把 engine.js / seed.js 同步到小程序
 ```
@@ -213,11 +221,18 @@ scripts/sync-shared.sh  把 engine.js / seed.js 同步到小程序
 引擎是纯函数，不碰 DOM，所以能直接跑单测验证数值：
 
 ```bash
-node test/engine.test.js      # 34 项，覆盖算法
+node test/engine.test.js      # 37 项，覆盖算法
 node mp/test/store.test.js    # 18 项，覆盖小程序数据层
 ```
 
-34 项断言覆盖 VDOT 反算（对 Daniels 表）、配速区间、PB 加权、锚点校准、目标可行性、课表结构硬约束、选鞋排序、磨损推演、门禁、单课评分。
+产品端（盒练 BoxGrid）：
+
+```bash
+cd product/server && uv run pytest -q   # 后端，334 项
+node --test product/web/test/*.test.js  # Web 前端
+```
+
+37 项断言覆盖 VDOT 反算（对 Daniels 表）、配速区间、PB 加权、锚点校准、目标可行性、课表结构硬约束、选鞋排序、磨损推演、门禁、单课评分。
 18 项冒烟覆盖小程序端 derive / 选鞋 / 记录写入 / 导出链路。
 
 ---
