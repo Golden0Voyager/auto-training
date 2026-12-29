@@ -203,3 +203,34 @@ test('recommendForPlan yields no picks for rest or strength', () => {
   assert.deepEqual(M.recommendForPlan({type: 'rest'}, shoes, profile).picks, []);
   assert.deepEqual(M.recommendForPlan({type: 'strength'}, shoes, profile).picks, []);
 });
+
+function mkAllrounder(id, rating) {
+  return {
+    id, name: id, nickname: id, category: 'C', surface: 'road',
+    mileage: 100, lifeKm: 800,
+    paceSweet: { fast: 240, slow: 420 }, paceUsable: { fast: 220, slow: 450 },
+    maxDistanceKm: 30,
+    traits: { cushion: 4, stability: 3, propulsion: 2, responsiveness: 2, durability: 4, weight: 3 },
+    notFor: [], rating, retired: false, topFor: [],
+  };
+}
+
+test('buildMatrix flags a shoe that is primary for multiple roles', () => {
+  const m = M.buildMatrix([mkAllrounder('allrounder', 5)], profile);
+  assert.equal(m.redundancy.length, 1);
+  assert.equal(m.redundancy[0].shoe.id, 'allrounder');
+  const keys = m.redundancy[0].roles.map((r) => r.key);
+  assert.ok(keys.includes('DAILY'));
+  assert.ok(keys.includes('RECOVERY'));
+  const labels = m.redundancy[0].roles.map((r) => r.label);
+  assert.ok(labels.includes('日常'));
+});
+
+test('buildMatrix returns empty redundancy without shoes', () => {
+  assert.deepEqual(M.buildMatrix([], profile).redundancy, []);
+});
+
+test('backup picks do not count as redundancy', () => {
+  const m = M.buildMatrix([mkAllrounder('strong', 5), mkAllrounder('weak', 1)], profile);
+  assert.ok(m.redundancy.every((entry) => entry.shoe.id !== 'weak'));
+});
