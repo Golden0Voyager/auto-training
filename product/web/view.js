@@ -118,7 +118,22 @@
       );
     }).join('');
 
-    return '<section class="matrix" aria-label="鞋盒矩阵">' + rows + '</section>';
+    const redundancy = ((matrix && matrix.redundancy) || []).map(function (entry) {
+      const shoe = entry.shoe || {};
+      const name = shoe.nickname || shoe.name || '未命名';
+      const labels = (entry.roles || []).map(function (role) {
+        return role.label || role.key;
+      }).join('、');
+      return (
+        '<li><strong>' + esc(name) + '</strong> 同时是 ' + esc(labels) +
+        ' 的首选。多个角色靠同一双鞋，磨损会更集中，建议分担给备选或补一双。</li>'
+      );
+    }).join('');
+    const notice = redundancy
+      ? '<div class="matrix__redundancy"><strong>轮换提示</strong><ul>' + redundancy + '</ul></div>'
+      : '';
+
+    return '<section class="matrix" aria-label="鞋盒矩阵">' + notice + rows + '</section>';
   }
 
   function renderRecommendation(result) {
