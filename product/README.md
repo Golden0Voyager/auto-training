@@ -29,6 +29,7 @@
 - 也可以随时上传整份计划（无论是否已有 Garmin 计划）：PNG / JPEG / WebP / PDF，单文件 ≤ 10 MB，PDF ≤ 5 页。
 - 上传前需勾选隐私确认；解析结果进入确认表，可增删行、改课型/距离/配速，**确认后才会保存并生效**。
 - 解析失败、超时或未配置视觉 provider 时，页面提供「手动填表」入口，不阻塞使用。
+- 滚动 7 天生成（T2，后端已就绪，前端入口待接入）：`POST /api/plans/generate/week` 按画像与最近 28 天跑量返回草稿。实测基线 +10%，无实测时用自报周量且不加量，都无数据返回 422；≤6 跑日、至少 1 天休息、强度课 ≤2 且不相邻；周量 <20km 或恢复目标全部轻松跑；配速取画像 E/T/I 区间。确认走 `POST /api/plans`（`source=generated_week`）后才生效。
 - 计划检查按周给出结论、理由和依据；数据不足时明确说明，不编造结论。
 
 ### 今日页
@@ -257,6 +258,6 @@ node test/engine.test.js
 
 ## 说明
 
-- T1 仍只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库在后续版本。T2/T3 的自动生成尚未实现，计划页用文字提示尚未开放自动生成（计划内容来自 Garmin 同步或图片/PDF 上传确认）。
+- T1 仍只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库在后续版本。T2 滚动 7 天生成的后端已实现（见上），前端入口待接入；T3 比赛周期尚未实现。
 - 计算在浏览器：页面加载 `assets/engine.js` 与 `product/web/matrix.js` 算矩阵；M1 把同一份代码搬进 Node 计算侧车。
 - 数据与 token 都不提交：`product/var/`、`*.db`、`~/.garmin-mcp-lite` 已在 `.gitignore` 或本机。
