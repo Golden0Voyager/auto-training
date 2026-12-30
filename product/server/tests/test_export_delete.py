@@ -1,5 +1,5 @@
 import json
-from datetime import date, datetime, timezone
+from datetime import UTC, date, datetime
 
 from boxgrid import db
 from boxgrid.api import get_source
@@ -47,7 +47,7 @@ def test_export_includes_v2_data_without_raw_payloads(client):
     assert created.status_code == 200
     plan = created.json()["plan"]
     session_id = plan["sessions"][0]["id"]
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
 
     conn = db.connect(client.app.state.settings.db_path)
     try:

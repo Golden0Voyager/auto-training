@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from boxgrid.plan_match import match_plan_activities
 
@@ -8,7 +8,7 @@ DAY = "2026-12-28"
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _insert_plan(conn, plan_id="manual:u_local:match") -> str:

@@ -8,7 +8,6 @@ import zlib
 import pypdfium2 as pdfium
 from pypdf import PdfReader
 
-
 MAX_FILE_BYTES = 10 * 1024 * 1024
 MAX_PDF_PAGES = 5
 TEXT_MIN_CHARS = 200
@@ -95,7 +94,7 @@ def render_pixel_size(
     return width, height
 
 
-class _TextBudgetExceeded(Exception):
+class _TextBudgetExceededError(Exception):
     pass
 
 
@@ -108,7 +107,7 @@ def _extract_page_text(page, limit: int) -> str:
             return
         used += len(text)
         if used > limit:
-            raise _TextBudgetExceeded
+            raise _TextBudgetExceededError
 
     return page.extract_text(visitor_text=visit) or ""
 
@@ -135,7 +134,7 @@ def _extract_pdf(data: bytes) -> tuple[list[bytes], str | None]:
             page_text = _extract_page_text(page, remaining)
             remaining -= len(page_text)
             texts.append(page_text)
-    except _TextBudgetExceeded as exc:
+    except _TextBudgetExceededError as exc:
         raise ValueError(TEXT_TOO_LONG) from exc
     except Exception as exc:
         raise ValueError("无法读取 PDF 文件") from exc

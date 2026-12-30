@@ -1,9 +1,8 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
-
 
 DEFAULT_LIFE_KM = 650.0
 NON_RUNNING_KEYWORDS = ("羽毛球", "登山", "徒步", "训练鞋", "篮球", "足球", "网球", "靴")
@@ -19,7 +18,7 @@ UPDATABLE_FIELDS = {
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def import_gear(conn: sqlite3.Connection, user_id: str) -> int:

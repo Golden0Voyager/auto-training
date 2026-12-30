@@ -1,4 +1,4 @@
-from boxgrid.assignments import assign_from_garmin_gear, assign_manual
+from boxgrid.assignments import assign_from_garmin_gear
 from boxgrid.shoes import import_gear, list_shoes, recompute_mileage
 from boxgrid.sync import sync_garmin
 from tests.fakes import FakeGarminSource

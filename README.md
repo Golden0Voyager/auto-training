@@ -228,7 +228,13 @@ node mp/test/store.test.js    # 18 项，覆盖小程序数据层
 产品端（盒练 BoxGrid）：
 
 ```bash
-cd product/server && uv run pytest -q   # 后端，334 项
+bash scripts/quality.sh                # 一键质检：后端 lint/类型/覆盖率/依赖审计 + 前端/引擎/小程序测试
+```
+
+也可以单独运行：
+
+```bash
+(cd product/server && uv run pytest -q)
 node --test product/web/test/*.test.js  # Web 前端
 ```
 
