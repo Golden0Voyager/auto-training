@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from boxgrid import db
 from boxgrid.plan_generate import _long_curve, _phases, _volume_curve
@@ -21,7 +21,7 @@ def _set_profile(client, profile: dict) -> None:
             "VALUES ('u_local', ?, ?) "
             "ON CONFLICT(user_id) DO UPDATE SET profile_json = excluded.profile_json",
             (json.dumps(profile, ensure_ascii=False),
-             datetime.now(timezone.utc).isoformat()),
+             datetime.now(UTC).isoformat()),
         )
         conn.commit()
     finally:

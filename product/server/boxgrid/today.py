@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import date, datetime, timedelta, timezone, tzinfo
+from datetime import UTC, date, datetime, timedelta, timezone, tzinfo
 from typing import Any
 from uuid import uuid4
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -57,14 +57,14 @@ def _zone(profile: dict) -> tzinfo:
 
 
 def local_today(profile: dict, now_utc: datetime | None = None) -> date:
-    now = now_utc or datetime.now(timezone.utc)
+    now = now_utc or datetime.now(UTC)
     if now.tzinfo is None:
-        now = now.replace(tzinfo=timezone.utc)
+        now = now.replace(tzinfo=UTC)
     return now.astimezone(_zone(profile)).date()
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _as_date(value: Any) -> date | None:
@@ -307,10 +307,11 @@ def get_today(
 
     payload["mode"] = "planned"
     session = _today_session(plan, day)
-    if session is None:
-        base = _rest_session(plan["id"], day)
-    else:
-        base = _session_payload(session, day)
+    base = (
+        _rest_session(plan["id"], day)
+        if session is None
+        else _session_payload(session, day)
+    )
 
     effective, role = _effective_session(base, choice)
     payload["session"] = effective

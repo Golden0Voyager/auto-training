@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -12,11 +12,11 @@ TZ = ZoneInfo("Asia/Shanghai")
 
 
 def _today() -> date:
-    return datetime.now(timezone.utc).astimezone(TZ).date()
+    return datetime.now(UTC).astimezone(TZ).date()
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _connect(client):
@@ -169,14 +169,14 @@ def test_today_generates_for_new_user(client):
 
 
 def test_today_uses_profile_timezone():
-    now = datetime(2026, 12, 26, 16, 30, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 26, 16, 30, tzinfo=UTC)
     assert local_today({"timezone": "Asia/Shanghai"}, now) == date(
         2026, 12, 27
     )
 
 
 def test_local_today_defaults_and_falls_back_to_shanghai():
-    now = datetime(2026, 12, 26, 16, 30, tzinfo=timezone.utc)
+    now = datetime(2026, 12, 26, 16, 30, tzinfo=UTC)
     assert local_today({}, now) == date(2026, 12, 27)
     assert local_today({"timezone": "Not/AZone"}, now) == date(2026, 12, 27)
 

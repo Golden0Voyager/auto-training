@@ -1,0 +1,86 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: product/server
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install uv
+        # 钉 commit SHA（# v5）：mutable tag 可被重指，属供应链攻击面。
+        uses: astral-sh/setup-uv@d4b2f3b6ecc6e67c4457f6d3e41ec42d3d0fcb86 # v5
+        with:
+          enable-cache: true
+
+      - name: Set up Python
+        run: uv python install 3.12
+
+      - name: Install dependencies
+        run: uv sync --dev --frozen
+
+      - name: Audit dependencies
+        # 读冻结的 uv.lock，避免审计的是另一套重新解析的版本。
+        run: |
+          uv export --frozen --no-emit-project --format requirements-txt --no-hashes > "$RUNNER_TEMP/requirements.txt"
+          uvx pip-audit@2.10.1 --disable-pip --no-deps -r "$RUNNER_TEMP/requirements.txt" --progress-spinner off
+
+      - name: Run ruff check
+        run: uv run ruff check boxgrid tests
+
+      - name: Run mypy
+        # 工作区规范允许 mypy 软失败；保持可见但不阻塞合并。
+        run: uv run mypy boxgrid || true
+
+      - name: Run security scan (bandit)
+        # bandit 只作可见性提示，不算安全证据。
+        run: uvx bandit -c pyproject.toml -r boxgrid -q || true
+
+      - name: Run tests with coverage
+        run: uv run pytest --cov --cov-report=term-missing
+
+      - name: Enforce coverage threshold
+        run: uv run coverage report
+
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Check JS syntax
+        run: |
+          find product/web assets test mp -name '*.js' -not -path '*/node_modules/*' -print0 \
+            | xargs -0 -n1 node --check
+
+      - name: Run web tests
+        run: node --test product/web/test/*.test.js
+
+      - name: Run engine tests
+        run: node test/engine.test.js
+
+      - name: Run miniprogram store tests
+        run: node mp/test/store.test.js
