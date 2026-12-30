@@ -44,7 +44,7 @@ ok('profile 完整', s.profile.weightKg === Seed.profile.weightKg && s.profile.w
 
 console.log('\n== 2. derive ==');
 const d = store.derive();
-ok('VDOT 在合理区间', d.vdot > 35 && d.vdot < 60, 'vdot=' + d.vdot + '（PB ' + d.cal.pbVdot + '）');
+ok('VDOT 采用锚点校准且等于锚点 VDOT', d.cal.method === 'anchor' && d.cal.anchorVdot != null && Math.abs(d.vdot - d.cal.anchorVdot) < 1e-9, 'vdot=' + d.vdot + '（PB ' + d.cal.pbVdot + '）');
 const eOverride = Seed.profile.paceOverrides.E;
 ok('E 配速采用实测覆盖且 fast<slow', d.paces.E.fast === eOverride.fast && d.paces.E.slow === eOverride.slow && d.paces.E.source === '实测' && d.paces.E.fast < d.paces.E.slow,
   V.pace(d.paces.E.fast) + '–' + V.pace(d.paces.E.slow));
