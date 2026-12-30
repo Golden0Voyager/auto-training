@@ -302,7 +302,7 @@ def test_confirm_undated_draft_with_start_date_resolves_today(client):
     plan = r.json()["plan"]
     assert plan["start_date"] == start.isoformat()
 
-    body = client.get("/api/today").json()
+    body = client.get("/api/today", params={"date": today.isoformat()}).json()
     assert body["session"]["type"] == "easy"
     assert body["session"]["date"] == today.isoformat()
 
@@ -326,7 +326,7 @@ def test_confirm_undated_draft_with_current_week_sets_start(client):
     assert plan["start_date"] == _week_start().isoformat()
     assert plan["current_week"] == 1
 
-    body = client.get("/api/today").json()
+    body = client.get("/api/today", params={"date": today.isoformat()}).json()
     assert body["session"]["type"] == "easy"
 
 
