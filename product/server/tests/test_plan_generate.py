@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import json
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from boxgrid import db
 
@@ -9,7 +9,7 @@ HARD_TYPES = {"tempo", "interval"}
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _connect(client):
@@ -31,7 +31,7 @@ def _set_profile(client, profile: dict) -> None:
 
 
 def _add_run(client, days_ago: int, km: float) -> None:
-    started = (datetime.now(timezone.utc) - timedelta(days=days_ago)).isoformat()
+    started = (datetime.now(UTC) - timedelta(days=days_ago)).isoformat()
     conn = _connect(client)
     try:
         conn.execute(
@@ -84,7 +84,7 @@ def test_generate_week_uses_self_reported_baseline(client):
     assert dates[0] >= date.today()
     assert all(
         later - earlier == timedelta(days=1)
-        for earlier, later in zip(dates, dates[1:])
+        for earlier, later in zip(dates, dates[1:], strict=False)
     )
 
 
@@ -146,7 +146,7 @@ def test_generate_week_limits_to_six_run_days(client):
     assert len([k for k in kinds if k in HARD_TYPES]) <= 2
     assert all(
         not (a in HARD_TYPES and b in HARD_TYPES)
-        for a, b in zip(kinds, kinds[1:])
+        for a, b in zip(kinds, kinds[1:], strict=False)
     )
 
 

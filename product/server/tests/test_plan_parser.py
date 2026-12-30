@@ -21,7 +21,6 @@ from boxgrid.vision import (
 )
 from tests.fakes import make_blank_pdf, make_text_pdf
 
-
 PNG = b"\x89PNG\r\n\x1a\n" + b"pixels"
 JPEG = b"\xff\xd8\xff\xe0" + b"pixels"
 WEBP = b"RIFF\x00\x00\x00\x00WEBP" + b"pixels"

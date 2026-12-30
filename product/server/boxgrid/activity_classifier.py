@@ -2,12 +2,11 @@ from __future__ import annotations
 
 import sqlite3
 from dataclasses import dataclass
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from statistics import median
 from typing import Any
 
 from .profile_service import load_profile
-
 
 LONG_DURATION_S = 90 * 60
 MIN_LONG_DISTANCE_M = 15000.0
@@ -33,7 +32,7 @@ class Classification:
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _number(value: Any) -> float | None:
@@ -53,7 +52,7 @@ def _parse_started_at(value: Any) -> datetime | None:
     except ValueError:
         return None
     if parsed.tzinfo is not None:
-        parsed = parsed.astimezone(timezone.utc).replace(tzinfo=None)
+        parsed = parsed.astimezone(UTC).replace(tzinfo=None)
     return parsed
 
 
@@ -188,7 +187,7 @@ def _upsert_classification(
 
 def _fetch_recent_runs(conn: sqlite3.Connection, user_id: str) -> list[dict]:
     since = (
-        datetime.now(timezone.utc) - timedelta(days=HISTORY_WINDOW_DAYS)
+        datetime.now(UTC) - timedelta(days=HISTORY_WINDOW_DAYS)
     ).date()
     rows = conn.execute(
         "SELECT * FROM activities WHERE user_id = ? AND sport = 'run' "
@@ -200,7 +199,7 @@ def _fetch_recent_runs(conn: sqlite3.Connection, user_id: str) -> list[dict]:
 
 def _target_cutoff() -> str:
     return (
-        datetime.now(timezone.utc) - timedelta(days=CLASSIFY_WINDOW_DAYS)
+        datetime.now(UTC) - timedelta(days=CLASSIFY_WINDOW_DAYS)
     ).date().isoformat()
 
 

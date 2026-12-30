@@ -235,10 +235,11 @@ def _parse_target_time(value: Any) -> int | None:
         number >= 60 for number in numbers[1:]
     ):
         return None
-    if len(numbers) == 2:
-        total = numbers[0] * 60 + numbers[1]
-    else:
-        total = numbers[0] * 3600 + numbers[1] * 60 + numbers[2]
+    total = (
+        numbers[0] * 60 + numbers[1]
+        if len(numbers) == 2
+        else numbers[0] * 3600 + numbers[1] * 60 + numbers[2]
+    )
     return total if total > 0 else None
 
 
