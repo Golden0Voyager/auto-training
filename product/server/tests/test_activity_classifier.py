@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -13,7 +13,7 @@ from boxgrid.profile_service import save_profile
 
 
 def _iso(days_ago: float) -> str:
-    moment = datetime.now(timezone.utc) - timedelta(days=days_ago)
+    moment = datetime.now(UTC) - timedelta(days=days_ago)
     return moment.strftime("%Y-%m-%dT%H:%M:%S")
 
 
