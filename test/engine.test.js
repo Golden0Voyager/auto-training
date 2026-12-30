@@ -31,9 +31,9 @@ Object.keys(expect).forEach(k => {
 
 console.log('\n== 3. 多 PB 加权 ==');
 const pbs = [
-  { distance: '10k', timeSec: 43 * 60 + 52, date: '2025-12-14' },
-  { distance: 'half', timeSec: 93 * 60 + 31, date: '2025-12-13' },
-  { distance: 'marathon', timeSec: 3 * 3600 + 9 * 60 + 15, date: '2025-12-13' },
+  { distance: '10k', timeSec: 43 * 60, date: '2026-01-10' },
+  { distance: 'half', timeSec: 96 * 60, date: '2026-03-15' },
+  { distance: 'marathon', timeSec: 3 * 3600 + 15 * 60, date: '2026-06-21' },
 ];
 const wr = E.vdotFromPBs(pbs);
 ok('加权 VDOT', wr.vdot > 46 && wr.vdot < 53, '=' + wr.vdot);
@@ -41,8 +41,8 @@ console.log('    明细: ' + wr.rows.map(r => r.label + ' ' + r.vdot).join(' | '
 
 console.log('\n== 4. 实测锚点校准（核心：PB 过时 vs 实测能力）==');
 const cal = E.calibrateVDOT({
-  pbs, lthr: 166,
-  anchor: { kind: 'mp', paceSec: E.parsePace('4:13'), avgHr: 162, date: '2026-11-15', note: '24km 末段' },
+  pbs, lthr: 158,
+  anchor: { kind: 'mp', paceSec: E.parsePace('4:15'), avgHr: 150, date: '2026-10-25', note: '演示锚点' },
 });
 ok('PB VDOT 约 49', cal.pbVdot > 47 && cal.pbVdot < 51, '=' + cal.pbVdot);
 ok('锚点 VDOT 约 54', cal.anchorVdot > 52 && cal.anchorVdot < 56, '=' + cal.anchorVdot);
@@ -52,16 +52,16 @@ console.log('    ' + cal.warning);
 
 console.log('\n== 5. 目标可行性（用校准后的 VDOT）==');
 const g = E.assessGoal({
-  pbs, targetDistance: 'marathon', targetTimeSec: 2 * 3600 + 58 * 60 + 30,
+  pbs, targetDistance: 'marathon', targetTimeSec: 3 * 3600 + 20 * 60,
   weeksAvailable: 5, vdot: cal.vdot,
 });
 console.log('    PB 推算成绩: ' + E.fmtTime(g.predicted) + ' · 缺口 ' + g.gapPct + '% · ' + g.verdict);
 ok('可行性判定可输出', ['feasible', 'challenging', 'high_risk', 'unrealistic', 'comfortable', 'conflict'].includes(g.verdict), g.verdict);
 
-console.log('\n== 6. 课表生成（5 周 · 全马 · 5 天 · 11/17 起）==');
+console.log('\n== 6. 课表生成（5 周 · 全马 · 5 天演示参数）==');
 const plan = E.generatePlan({
-  raceDate: '2026-12-20', raceDistance: 'marathon', targetTimeSec: 2 * 3600 + 58 * 60 + 30,
-  startDate: '2026-11-17', startWeeklyKm: 48, runDays: 5, vdot: cal.vdot,
+  raceDate: '2027-03-07', raceDistance: 'marathon', targetTimeSec: 3 * 3600 + 20 * 60,
+  startDate: '2027-02-02', startWeeklyKm: 45, runDays: 5, vdot: cal.vdot,
 });
 ok('周数 = 5', plan.weeks.length === 5, plan.weeks.length + ' 周');
 ok('含 taper', plan.weeks.some(w => w.phase === 'taper'));

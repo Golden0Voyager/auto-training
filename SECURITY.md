@@ -29,5 +29,9 @@ token / API key），然后联系维护者清理历史。
 
 ## 凭据的存放方式（现状）
 
-- Garmin token 在服务端加密存储（`crypto` 模块，密钥来自环境变量），数据库与代码库中均无明文。
+- Garmin token 在服务端数据库中使用 Python `cryptography` 的 `Fernet` 对称加密存储（密钥由 `BOXGRID_SECRET_KEY` 经 SHA-256 派生），数据库字段不存明文 token。
+- **默认密钥限制**：未设置 `BOXGRID_SECRET_KEY` 时，`product/server/boxgrid/security.py` 会使用代码中公开的固定开发默认值（`dev-only-change-me`）。这只能用于本地演示/测试，一旦数据库泄露不能保护 token。凡存放真实 Garmin token 的环境都必须配置随机密钥（用 `openssl rand -base64 32` 生成并写入服务端 `.env`）；更换密钥后原有密文无法解密，需重新连接 Garmin。
+- **明文 token 文件的生命周期与位置**：
+  - 网页同步（`garmin_source.py` 的 `load_garmin_client_from_token`）会把解密的 token JSON 短暂写入系统临时目录下的 `garmin_tokens.json`（`tempfile.TemporaryDirectory()`，通常位于 `/tmp` 或 `$TMPDIR`，目录权限 `0700`），供 Garmin 客户端登录并读取刷新后的 token；`with` 代码块退出时临时目录和明文文件会被自动删除。
+  - 本地登录 / CLI 同步方式（`garmin-mcp-lite-login` 与 `load_garmin_client`）会在 token 目录（常见为 `~/.garmin-mcp-lite/`）持久保存明文 `garmin_tokens.json`。该文件已被 `.gitignore` 的 `**/garmin_tokens.json` 忽略；请确保其目录权限为 `0700`、文件权限为 `0600`，绝不要提交或粘贴到公开 issue。
 - 模型 API key（如 `VISION_API_KEY`）只存于服务端环境变量 / 部署配置，不进入前端代码与仓库。

@@ -226,7 +226,7 @@
       "source_gear_id": "garmin:shoe-uuid",
       "name": "飞影 PB 4.0",
       "type": "shoes",
-      "distance_km": 178.6,
+      "distance_km": 120.0,
       "max_distance_km": 643,
       "retired": false,
       "default": false
@@ -234,16 +234,16 @@
   ],
   "health_daily": [
     {
-      "date": "2026-12-16",
-      "hrv_ms": 46,
-      "hrv_baseline_low": 49,
-      "hrv_baseline_high": 66,
-      "resting_hr": 45,
-      "sleep_score": 74,
-      "readiness_score": 53,
-      "training_status": "Unproductive",
-      "acute_load": 725,
-      "acwr": 1.12
+      "date": "2026-12-07",
+      "hrv_ms": 56,
+      "hrv_baseline_low": 50,
+      "hrv_baseline_high": 64,
+      "resting_hr": 52,
+      "sleep_score": 80,
+      "readiness_score": 72,
+      "training_status": "Productive",
+      "acute_load": 460,
+      "acwr": 0.95
     }
   ]
 }
