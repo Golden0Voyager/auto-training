@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>计划 · 盒练 BoxGrid</title>
-  <link rel="stylesheet" href="/styles.css?v=20261228i">
+  <link rel="stylesheet" href="/styles.css?v=20261229a">
 </head>
 <body>
   <header class="topbar">
@@ -44,10 +44,12 @@
       <div class="panel__body plan-tools">
         <div class="plan-tools__row">
           <button id="sync-garmin" class="btn" type="button">同步 Garmin 计划</button>
+          <button id="generate-week" class="btn btn--ghost" type="button">生成 7 天</button>
+          <button id="generate-race" class="btn btn--ghost" type="button">生成比赛周期</button>
           <button id="copy-plan" class="btn btn--ghost" type="button" hidden>复制为可编辑计划</button>
           <button id="activate-plan" class="btn btn--ghost" type="button" hidden>激活此计划</button>
         </div>
-        <p class="muted">自动生成 7 天滚动计划、比赛周期计划将在后续版本开放。</p>
+        <p class="muted">生成结果会先进入确认表，核对并保存后才会启用；生成计划无需上传文件。</p>
       </div>
     </section>
 
@@ -77,9 +79,9 @@
 
   <div data-bottom-nav></div>
 
-  <script src="/api.js?v=20261228i"></script>
-  <script src="/plan-view.js?v=20261228i"></script>
-  <script src="/nav.js?v=20261228i"></script>
-  <script src="/plan.js?v=20261228i"></script>
+  <script src="/api.js?v=20261229a"></script>
+  <script src="/plan-view.js?v=20261229a"></script>
+  <script src="/nav.js?v=20261229a"></script>
+  <script src="/plan.js?v=20261229a"></script>
 </body>
 </html>
