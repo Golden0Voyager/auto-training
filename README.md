@@ -32,30 +32,30 @@ FastAPI + SQLite + Docker，邀请制），见 [`product/README.md`](product/REA
 
 PB 推算用 Daniels 的 VDOT 模型（`vdotFromRace`）。但 PB 会过时。
 
-所以支持填**实测锚点**：一次「目标 MP 配速与对应心率跑完长距离」的记录。引擎会：
+所以支持填**实测锚点**：一次「4:55/km @ 152bpm 跑完 24km 末段」的记录。引擎会：
 
 - 按 MP 强度（83% VO2max）反算等效 VDOT
 - 用心率修正：实测心率低于 LTHR 说明还有余力，VDOT 上调
 - 与 PB 推算对比，分歧 > 4% 时**显式警告**，默认采用锚点
 
-当前数据：PB 推算 VDOT 48.0，实测锚点 VDOT 50.0，存在分歧。这个分歧不是噪声，是「全马 PB 停在 3:30:00（2025-12）而能力已经涨了」的明确信号。
+两条线的分歧不是噪声。如果全马 PB 停在几个月前、而近期锚点明显更快，那就是「PB 过时、能力已经涨了」的明确信号；反过来则说明锚点那天的状态不可复现。引擎把分歧百分比显式摆出来，默认以锚点为准。
 
 ### 2. 配速区间：实测优先于模型
 
 VDOT 是人群平均模型。当个体耐力曲线偏离标准时，它会同时说错两头：
 
-- 按 MP 4:15 反算 VDOT 50.0 → E 配速被推到 4:41（实测 E 课 5:20 心率才 142）
-- 按 PB 反算 VDOT 48.0 → M 配速被压到 4:26（实测可守 4:13）
+- 按 MP 锚点反算的 VDOT 偏高时，E 配速会被推到心率根本压不住的区间
+- 按 PB 反算的 VDOT 偏低时，M 配速会被压到明显低于当前能力
 
-所以 `profile.paceOverrides` 支持逐区间实测覆盖，优先级高于模型推导：
+所以 `profile.paceOverrides` 支持逐区间实测覆盖，优先级高于模型推导；但 M 区间还会被目标成绩覆盖。下表是演示种子在叠加目标成绩约束后的实际区间：
 
 | 强度 | 区间 | 来源 |
 |---|---|---|
-| R | 5:35–6:00 | 实测 |
-| E | 5:10–5:30 | 实测 |
-| M | 4:12–4:15 | 目标成绩 |
-| T | 4:05–4:08 | 实测 |
-| I | 3:45–3:50 | 实测 |
+| R | 5:40–6:10 | 实测 |
+| E | 5:00–5:25 | 实测 |
+| M | 4:57–5:01 | 目标成绩 |
+| T | 4:20–4:26 | 实测 |
+| I | 3:50–3:56 | 实测 |
 
 区间表上会标出来源。模型只在没有实测值时兜底。
 
@@ -131,17 +131,13 @@ VDOT 是人群平均模型。当个体耐力曲线偏离标准时，它会同时
 
 ## 数据来源
 
-首次打开灌的是种子数据，来源都在 `assets/seed.js` 顶部注明。原始文档在容器仓库的
-`docs/running/`（`docs/running/`），本项目只读不改：
+首次打开灌的是种子数据。公开仓库内置的 `assets/seed.js` 是**通用虚构演示种子**（DemoRunner
+演示档案 + 13 双虚构里程的演示跑鞋），不含任何真实用户数据，可直接用于试用与测试。
 
-| 数据 | 来源（相对 `docs/running/`） |
-|---|---|
-| 档案与体成分 | `archive/demo-body.csv`（示例体成分设备） |
-| PB | Garmin `personal_records`（2026-11-20 拉取） |
-| 鞋库 | `demo-shoe-catalog.md` + Garmin `gear` 实测里程 |
-| 恢复数据 | Garmin `training_status`（2026-11-20） |
-| 实测锚点 | `demo-training-log.md` 演示锚点 |
-| 配速区间 | `demo-race-plan.md` 第三节 |
+想用自己的数据：把个人种子写成本地完整的 UMD 覆盖文件 `assets/seed.local.js`。它被
+`.gitignore` 忽略、不会进仓库；网页版会在 `assets/seed.js` 之后自动加载它并覆盖
+`window.Seed`，`sh scripts/sync-shared.sh` 生成小程序种子时也优先用它（设
+`SEED_PUBLIC_ONLY=1` 可强制走公共种子）。
 
 ### 怎么更新
 
@@ -171,7 +167,7 @@ VDOT 是人群平均模型。当个体耐力曲线偏离标准时，它会同时
 index.html          网页版入口（双击即用）
 assets/
   engine.js         算法引擎（纯函数，Node 可单测）
-  seed.js           种子数据（UMD，网页与小程序共用）
+  seed.js           演示种子数据（UMD，虚构数据；个人种子用本地 seed.local.js 覆盖）
   store.js          状态与持久化（localStorage）
   ai.js             AI 层（云端 + 本地降级）
   ui.js             渲染与交互
@@ -187,11 +183,13 @@ mp/                 微信小程序工程
 docs/
   brand-copy-v1.md  盒练品牌文案包
   个体工商户上架流程.md
-scripts/sync-shared.sh  把 engine.js / seed.js 同步到小程序
+scripts/sync-shared.sh  生成小程序侧 engine.js / seed.js（本机有 seed.local.js 时优先用私有种子）
 ```
 
 算法层与数据在两端共用：`engine.js` 和 `seed.js` 是 UMD，网页用 `<script>` 引入，
-小程序用 `require`。改完源文件跑一次 `./scripts/sync-shared.sh`，不要直接改 `mp/` 下的副本。
+小程序用 `require`。`mp/miniprogram/utils/seed.js` 是由脚本生成的**本地产物**（已被
+git 忽略、不入库）。改完 `assets/` 下的源文件跑一次 `sh scripts/sync-shared.sh`，
+不要直接改 `mp/` 下的副本；设 `SEED_PUBLIC_ONLY=1` 可强制用公共演示种子生成。
 
 ---
 
@@ -199,6 +197,8 @@ scripts/sync-shared.sh  把 engine.js / seed.js 同步到小程序
 
 需要**微信开发者工具 Nightly ≥ 2.02.2608312**（[下载](https://developers.weixin.qq.com/miniprogram/dev/devtools/nightly.html)）。
 
+0. 干净克隆后 `mp/miniprogram/utils/seed.js` 并不存在（本地产物），先在仓库根目录跑
+   `sh scripts/sync-shared.sh` 生成；直接跑 `node mp/test/store.test.js` 也会自动用公共种子生成
 1. 打开工具 → 导入项目 → 目录选 `mp/`
 2. AppID 处填自己的 AppID；没有就点「测试号」，能预览但**不能云开发和发布**
 3. 编译即可看到四个 tab：概览 / 课表 / 装备 / 档案
@@ -221,8 +221,8 @@ scripts/sync-shared.sh  把 engine.js / seed.js 同步到小程序
 引擎是纯函数，不碰 DOM，所以能直接跑单测验证数值：
 
 ```bash
-node test/engine.test.js      # 37 项，覆盖算法
-node mp/test/store.test.js    # 18 项，覆盖小程序数据层
+node test/engine.test.js      # 39 项，覆盖算法（含覆盖机制文件检查）
+node mp/test/store.test.js    # 19 项，覆盖小程序数据层（缺生成物时自动用公共种子生成）
 ```
 
 产品端（盒练 BoxGrid）：
@@ -238,8 +238,8 @@ bash scripts/quality.sh                # 一键质检：后端 lint/类型/覆�
 node --test product/web/test/*.test.js  # Web 前端
 ```
 
-37 项断言覆盖 VDOT 反算（对 Daniels 表）、配速区间、PB 加权、锚点校准、目标可行性、课表结构硬约束、选鞋排序、磨损推演、门禁、单课评分。
-18 项冒烟覆盖小程序端 derive / 选鞋 / 记录写入 / 导出链路。
+39 项断言覆盖 VDOT 反算（对 Daniels 表）、配速区间、PB 加权、锚点校准、目标可行性、课表结构硬约束、选鞋排序、磨损推演、门禁、单课评分、公开仓库覆盖机制文件检查。
+19 项冒烟覆盖小程序端 derive / 选鞋 / 记录写入 / 导出链路。
 
 ---
 
@@ -250,3 +250,13 @@ node --test product/web/test/*.test.js  # Web 前端
 3. **磨损百分比**按「Garmin 累计里程 ÷ 自定义寿命上限」算，不是厂商标准。柏油路霸 2 用实测 300km 作为上限而非标称 800km。
 4. **没有自动同步**。Garmin 数据要手动搬。
 5. **周评分只在有记录的课才算分**，没记录的课不计入，不会被当成 0 分。所以周评分反映的是「已执行部分的偏差」，不是「完成度」。
+
+---
+
+## 许可证
+
+本项目采用 [GNU Affero General Public License v3.0（AGPL-3.0）](LICENSE)。
+
+仓库内置的种子数据（`assets/seed.js` 等）均为虚构演示数据。请不要在公开 issue / PR 中提交
+`garmin_tokens.json`、`.env` 或任何个人健康数据导出；个人数据请走本地被忽略的
+`assets/seed.local.js`。安全问题请按 [`SECURITY.md`](SECURITY.md) 私下报告。

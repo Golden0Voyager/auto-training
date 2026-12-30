@@ -27,4 +27,21 @@ product/var/
 product/server/.venv/
 product/server/.pytest_cache/
 *.db
-product/.env
+
+# 秘密与环境（.env.example 保留入库）
+.env
+.env.*
+!.env.example
+**/garmin_tokens.json
+
+# 本地数据库
+*.sqlite
+*.sqlite3
+
+# 个人数据与本地生成物（不入库）
+assets/seed.local.js
+product/config/profile.local.json
+mp/miniprogram/utils/seed.js
+
+# 独立数据集仓库（单独维护）
+exercises-dataset/
