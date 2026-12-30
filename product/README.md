@@ -74,7 +74,7 @@ BOXGRID_EMAIL_BACKEND=log uv run --env-file ../.env uvicorn boxgrid.main:app --p
 
 ```bash
 cd product/server
-uv run boxgrid invite create --email you@example.com
+uv run --env-file ../.env boxgrid invite create --email you@example.com
 ```
 
 打开 `http://127.0.0.1:8787/`，会跳转到 `/today`。
@@ -135,6 +135,7 @@ token 默认在 `~/.garmin-mcp-lite/garmin_tokens.json`；可用 `GARMIN_TOKEN_D
 ```bash
 cd product/server
 uv sync
+cp -n ../.env.example ../.env
 ```
 
 ### 同步 + 打开页面
@@ -143,7 +144,7 @@ uv sync
 cd product/server
 uv run --env-file ../.env boxgrid sync --since 2026-09-01
 uv run --env-file ../.env boxgrid report --out ../var/m0-report.json
-uv run --env-file ../.env uvicorn boxgrid.main:app --port 8787
+BOXGRID_EMAIL_BACKEND=log uv run --env-file ../.env uvicorn boxgrid.main:app --port 8787
 ```
 
 打开 `http://127.0.0.1:8787/`。

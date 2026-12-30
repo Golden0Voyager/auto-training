@@ -44,7 +44,7 @@ ok('profile 完整', s.profile.weightKg === Seed.profile.weightKg && s.profile.w
 
 console.log('\n== 2. derive ==');
 const d = store.derive();
-ok('VDOT 采用锚点校准且等于锚点 VDOT', d.cal.method === 'anchor' && d.cal.anchorVdot != null && Math.abs(d.vdot - d.cal.anchorVdot) < 1e-9, 'vdot=' + d.vdot + '（PB ' + d.cal.pbVdot + '）');
+ok('VDOT 在合理区间', d.vdot > 35 && d.vdot < 60, 'vdot=' + d.vdot + '（PB ' + d.cal.pbVdot + '）');
 const eOverride = Seed.profile.paceOverrides.E;
 ok('E 配速采用实测覆盖且 fast<slow', d.paces.E.fast === eOverride.fast && d.paces.E.slow === eOverride.slow && d.paces.E.source === '实测' && d.paces.E.fast < d.paces.E.slow,
   V.pace(d.paces.E.fast) + '–' + V.pace(d.paces.E.slow));
@@ -108,6 +108,15 @@ const json = store.exportJson();
 ok('导出 JSON 可解析', (() => { try { JSON.parse(json); return true; } catch (e) { return false; } })(),
   Math.round(json.length / 1024) + ' KB');
 ok('导出含用户改动', json.indexOf(String(after.mileage)) >= 0);
+
+console.log('\n== 7. 受控锚点夹具校准 ==');
+const savedAnchor = s.anchor ? JSON.parse(JSON.stringify(s.anchor)) : null;
+store.updateAnchor({ kind: 'mp', paceSec: 270, avgHr: 155, date: '2026-10-25', note: '测试受控锚点' });
+const dAnchor = store.derive();
+ok('受控锚点走锚点校准且 VDOT 等于锚点 VDOT',
+  dAnchor.cal.method === 'anchor' && dAnchor.cal.anchorVdot != null && Math.abs(dAnchor.vdot - dAnchor.cal.anchorVdot) < 1e-9,
+  'vdot=' + dAnchor.vdot + ' method=' + dAnchor.cal.method);
+store.updateAnchor(savedAnchor);
 
 console.log('\n----------------------------------------');
 console.log(fail === 0 ? '\x1b[32m全部通过 (' + pass + ')\x1b[0m' : '\x1b[31m' + fail + ' 项失败\x1b[0m / 通过 ' + pass);
