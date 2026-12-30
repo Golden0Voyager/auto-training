@@ -4,7 +4,13 @@ import sqlite3
 from datetime import date, timedelta
 from typing import Any
 
-from .profile_service import load_profile
+from .profile_service import (
+    HANSONS_MIN_DAYS,
+    HANSONS_MIN_WEEKLY_KM,
+    TRAINING_METHOD_LABELS,
+    TRAINING_METHODS,
+    load_profile,
+)
 
 LOOKBACK_DAYS = 28
 VOLUME_INCREASE = 0.10
@@ -24,6 +30,15 @@ PATTERNS = {
     5: ["tempo", "easy", "rest", "interval", "easy", "rest", "long"],
     6: ["tempo", "easy", "rest", "interval", "easy", "easy", "long"],
 }
+
+HANSONS_PATTERNS = {
+    5: ["interval", "easy", "tempo", "easy", "rest", "long", "rest"],
+    6: ["interval", "easy", "tempo", "easy", "easy", "long", "rest"],
+}
+HANSONS_LONG_SHARE = 0.30
+HANSONS_TEMPO_SHARE = 0.15
+HANSONS_INTERVAL_SHARE = 0.10
+HANSONS_LONG_CAP_KM = {"full": 26.0, "half": 16.0, "other": 14.0}
 
 SESSION_NOTES = {
     "easy": "轻松跑",
@@ -71,6 +86,50 @@ def _run_days(profile: dict) -> int:
     return min(days, 6)
 
 
+def _training_method(profile: dict) -> str:
+    method = profile.get("training_method") if isinstance(profile, dict) else None
+    return method if method in TRAINING_METHODS else "balanced"
+
+
+def _method_meta(method: str) -> dict[str, str]:
+    return {
+        "training_method": method,
+        "training_method_label": TRAINING_METHOD_LABELS[method],
+    }
+
+
+def _hansons_pattern(run_days: int) -> list[str]:
+    bounded = min(max(run_days, HANSONS_MIN_DAYS), 6)
+    return list(HANSONS_PATTERNS[bounded])
+
+
+def _hansons_week_long_cap(profile: dict) -> float:
+    if _goal_type(profile) == "race":
+        _, race_kind = _race_distance_km(profile)
+        return HANSONS_LONG_CAP_KM[race_kind]
+    return HANSONS_LONG_CAP_KM["full"]
+
+
+def _ensure_hansons_eligible(
+    profile: dict, baseline_weekly_km: float, basis: str
+) -> None:
+    if _goal_type(profile) == "recovery":
+        raise ValueError("减量/恢复目标请使用通用均衡方法，汉森训练法需要正常训练周期")
+    if _run_days(profile) < HANSONS_MIN_DAYS:
+        raise ValueError(
+            "汉森训练法需要每周至少 5 天训练；请调整档案，或改用通用均衡方法"
+        )
+    if baseline_weekly_km < HANSONS_MIN_WEEKLY_KM:
+        if basis == "recent_28d":
+            raise ValueError(
+                f"最近 28 天实测周跑量 {baseline_weekly_km:.1f} km，"
+                "低于汉森训练法要求的 30 km；请先改用通用均衡方法，或增加跑量后再切换"
+            )
+        raise ValueError(
+            "汉森训练法需要当前周跑量至少 30 km；请调整档案，或改用通用均衡方法"
+        )
+
+
 def _goal_type(profile: dict) -> str:
     goal = profile.get("goal") if isinstance(profile, dict) else None
     value = goal.get("type") if isinstance(goal, dict) else None
@@ -106,42 +165,91 @@ def _pace_band(paces: dict, key: str) -> str | None:
 
 
 def _distances(
-    pattern: list[str], target_km: float, long_km: float | None = None
+    pattern: list[str],
+    target_km: float,
+    long_km: float | None = None,
+    *,
+    long_share: float = LONG_SHARE,
+    tempo_share: float = TEMPO_SHARE,
+    interval_share: float = INTERVAL_SHARE,
+    long_cap: float | None = None,
 ) -> dict[str, float]:
     counts = {kind: pattern.count(kind) for kind in ("easy", "long", "tempo", "interval")}
+    if counts["long"]:
+        long_value = long_km if long_km is not None else target_km * long_share
+        if long_cap is not None:
+            long_value = min(long_value, long_cap)
+    else:
+        long_value = 0.0
     distances = {
-        "long": (
-            long_km if long_km is not None else target_km * LONG_SHARE
-        ) if counts["long"] else 0.0,
-        "tempo": target_km * TEMPO_SHARE if counts["tempo"] else 0.0,
-        "interval": target_km * INTERVAL_SHARE if counts["interval"] else 0.0,
+        "long": long_value,
+        "tempo": target_km * tempo_share if counts["tempo"] else 0.0,
+        "interval": target_km * interval_share if counts["interval"] else 0.0,
     }
     easy_total = target_km - sum(distances.values())
     each_easy = easy_total / counts["easy"] if counts["easy"] else 0.0
     if each_easy > EASY_MAX_KM and counts["long"]:
+        extra_cap = target_km * LONG_MAX_SHARE
+        if long_cap is not None:
+            extra_cap = min(extra_cap, long_cap)
+        extra_cap = max(distances["long"], extra_cap)
         distances["long"] = min(
             distances["long"] + (each_easy - EASY_MAX_KM) * counts["easy"],
-            target_km * LONG_MAX_SHARE,
+            extra_cap,
         )
         each_easy = EASY_MAX_KM
     distances["easy"] = each_easy
     return distances
 
 
+def _distances_for_method(
+    pattern: list[str],
+    target_km: float,
+    long_km: float | None,
+    method: str,
+    long_cap: float | None = None,
+) -> dict[str, float]:
+    if method == "hansons":
+        return _distances(
+            pattern,
+            target_km,
+            long_km,
+            long_share=HANSONS_LONG_SHARE,
+            tempo_share=HANSONS_TEMPO_SHARE,
+            interval_share=HANSONS_INTERVAL_SHARE,
+            long_cap=long_cap,
+        )
+    return _distances(pattern, target_km, long_km)
+
+
 def generate_week_draft(
     conn: sqlite3.Connection, user_id: str, today: date
 ) -> dict[str, Any]:
     profile = load_profile(conn, user_id)
+    method = _training_method(profile)
     baseline, basis = _baseline_weekly_km(conn, user_id, today, profile)
+    if method == "hansons":
+        _ensure_hansons_eligible(profile, baseline, basis)
     increase = VOLUME_INCREASE if basis == "recent_28d" else 0.0
     target = baseline * (1 + increase)
 
-    pattern = list(PATTERNS[_run_days(profile)])
-    if target < HARD_MIN_WEEKLY_KM or _goal_type(profile) == "recovery":
+    if method == "hansons":
+        pattern = _hansons_pattern(_run_days(profile))
+    else:
+        pattern = list(PATTERNS[_run_days(profile)])
+    if target < HARD_MIN_WEEKLY_KM or (
+        method == "balanced" and _goal_type(profile) == "recovery"
+    ):
         pattern = [
             "easy" if kind in ("tempo", "interval") else kind for kind in pattern
         ]
-    distances = _distances(pattern, target)
+    distances = _distances_for_method(
+        pattern,
+        target,
+        None,
+        method,
+        long_cap=_hansons_week_long_cap(profile) if method == "hansons" else None,
+    )
     paces = profile.get("paces") if isinstance(profile, dict) else {}
 
     sessions = []
@@ -149,6 +257,8 @@ def generate_week_draft(
         day = today + timedelta(days=offset)
         distance = round(distances[kind], 1) if kind != "rest" else None
         pace_key = PACE_KEY_BY_TYPE.get(kind)
+        if method == "hansons" and kind == "tempo":
+            pace_key = "M"
         sessions.append(
             {
                 "day_of_week": day.isoweekday(),
@@ -162,14 +272,19 @@ def generate_week_draft(
             }
         )
 
+    plan_name = "滚动 7 天计划"
+    focus = f"周量约 {target:.1f} km"
+    if method == "hansons":
+        plan_name = "滚动 7 天计划 · 汉森"
+        focus = f"汉森训练法 · 周量约 {target:.1f} km"
     draft = {
-        "plan_name": "滚动 7 天计划",
+        "plan_name": plan_name,
         "start_date": today.isoformat(),
         "race_date": _race_date(profile),
         "weeks": [
             {
                 "week_index": 1,
-                "focus": f"周量约 {target:.1f} km",
+                "focus": focus,
                 "sessions": sessions,
             }
         ],
@@ -180,6 +295,7 @@ def generate_week_draft(
         "baseline_weekly_km": round(baseline, 1),
         "target_weekly_km": round(target, 1),
         "run_days": sum(1 for kind in pattern if kind != "rest"),
+        **_method_meta(method),
     }
     return {"draft": draft, "meta": meta}
 
@@ -309,6 +425,7 @@ def generate_race_draft(
     conn: sqlite3.Connection, user_id: str, today: date
 ) -> dict[str, Any]:
     profile = load_profile(conn, user_id)
+    method = _training_method(profile)
     goal = profile.get("goal") if isinstance(profile, dict) else {}
     if not isinstance(goal, dict) or goal.get("type") != "race":
         raise ValueError("先在档案里设置比赛目标（距离与日期）")
@@ -330,6 +447,8 @@ def generate_race_draft(
         weeks = MAX_RACE_WEEKS
 
     baseline, basis = _baseline_weekly_km(conn, user_id, today, profile)
+    if method == "hansons":
+        _ensure_hansons_eligible(profile, baseline, basis)
     if basis == "self_reported":
         warnings.append("无近期实测跑量，按自报周量生成")
 
@@ -351,29 +470,55 @@ def generate_race_draft(
         if isinstance(longest, (int, float)) and not isinstance(longest, bool) and longest > 0
         else baseline * LONG_SHARE
     )
-    longs = _long_curve(
-        phases, start_long, LONG_CAP_KM[race_kind], include_race_week=not truncated
+    long_cap = (
+        HANSONS_LONG_CAP_KM[race_kind]
+        if method == "hansons"
+        else LONG_CAP_KM[race_kind]
     )
-    run_days = max(3, _run_days(profile))
+    longs = _long_curve(
+        phases, start_long, long_cap, include_race_week=not truncated
+    )
+    run_days = (
+        min(max(_run_days(profile), HANSONS_MIN_DAYS), 6)
+        if method == "hansons"
+        else max(3, _run_days(profile))
+    )
     strength_habit = bool(level.get("strength")) if isinstance(level, dict) else False
 
     draft_weeks = []
     for index, phase in enumerate(phases):
         week_monday = _monday(today) + timedelta(weeks=index)
         is_race_week = not truncated and index == weeks - 1
-        pattern = list(PATTERNS[run_days])
-        if phase == "base" or is_race_week:
-            pattern = ["easy" if k == "interval" else k for k in pattern]
-        if phase in ("peak", "taper") and not is_race_week:
-            pattern = ["tempo" if k == "interval" else k for k in pattern]
-        if is_race_week:
-            pattern = ["easy" if k in ("tempo", "interval", "long") else k for k in pattern]
+        if method == "hansons":
+            pattern = _hansons_pattern(run_days)
+            if is_race_week:
+                pattern = [
+                    "easy" if k in ("tempo", "interval", "long") else k
+                    for k in pattern
+                ]
+        else:
+            pattern = list(PATTERNS[run_days])
+            if phase == "base" or is_race_week:
+                pattern = ["easy" if k == "interval" else k for k in pattern]
+            if phase in ("peak", "taper") and not is_race_week:
+                pattern = ["tempo" if k == "interval" else k for k in pattern]
+            if is_race_week:
+                pattern = [
+                    "easy" if k in ("tempo", "interval", "long") else k
+                    for k in pattern
+                ]
         if strength_habit and pattern.count("rest") >= 2 and not is_race_week:
             pattern[pattern.index("rest")] = "strength"
         if is_race_week:
             pattern[race_day.isoweekday() - 1] = "race"
 
-        distances = _distances(pattern, volumes[index], longs[index])
+        distances = _distances_for_method(
+            pattern,
+            volumes[index],
+            longs[index],
+            method,
+            long_cap=long_cap if method == "hansons" else None,
+        )
         sessions = []
         for offset, kind in enumerate(pattern):
             day = week_monday + timedelta(days=offset)
@@ -389,7 +534,9 @@ def generate_race_draft(
             else:
                 distance = round(distances[kind], 1) if kind in distances else None
                 pace_key = PACE_KEY_BY_TYPE.get(kind)
-                if kind == "tempo" and phase in ("peak", "taper"):
+                if kind == "tempo" and (
+                    method == "hansons" or phase in ("peak", "taper")
+                ):
                     pace_key = "M"
                 pace = _pace_band(paces, pace_key) if pace_key else None
                 intensity = INTENSITY_BY_TYPE.get(kind, "easy")
@@ -415,8 +562,11 @@ def generate_race_draft(
             }
         )
 
+    method_suffix = "（汉森）" if method == "hansons" else ""
     draft = {
-        "plan_name": f"{RACE_LABELS[race_kind]}比赛周期 · {race_day.isoformat()}",
+        "plan_name": (
+            f"{RACE_LABELS[race_kind]}比赛周期{method_suffix} · {race_day.isoformat()}"
+        ),
         "start_date": _monday(today).isoformat(),
         "race_date": race_day.isoformat(),
         "weeks": draft_weeks,
@@ -428,5 +578,6 @@ def generate_race_draft(
         "peak_weekly_km": round(max(volumes), 1),
         "weeks": weeks,
         "warnings": warnings,
+        **_method_meta(method),
     }
     return {"draft": draft, "meta": meta}
