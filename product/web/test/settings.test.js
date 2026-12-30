@@ -16,3 +16,11 @@ test('settings escape html and show missing paces', () => {
   assert.ok(!html.includes('<script>x</script>'));
   assert.ok(html.includes('未设置'));
 });
+
+test('settings include Garmin account region selector', () => {
+  const html = S.renderSettings({});
+  assert.ok(html.includes('Garmin 账号区域'));
+  assert.ok(html.includes('id="settings-garmin-region"'));
+  assert.ok(html.includes('value="cn"'));
+  assert.ok(html.includes('value="global"'));
+});

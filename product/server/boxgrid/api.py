@@ -128,6 +128,7 @@ class TodayChoiceBody(BaseModel):
 
 class GarminTokenBody(BaseModel):
     token: str
+    is_cn: bool | None = None
 
 
 class GarminTicketBody(BaseModel):
@@ -149,7 +150,7 @@ def get_source(
     user: dict = Depends(current_user), conn=Depends(get_conn)
 ) -> GarminSource:
     row = conn.execute(
-        "SELECT encrypted_token, status FROM connections "
+        "SELECT encrypted_token, status, garmin_is_cn FROM connections "
         "WHERE user_id = ? AND provider = 'garmin'",
         (user["id"],),
     ).fetchone()
@@ -163,7 +164,10 @@ def get_source(
             status_code=400, detail="Garmin 连接已失效，请重新粘贴 token"
         ) from exc
 
-    is_cn = os.environ.get("GARMIN_IS_CN", "").lower() in ("1", "true", "yes")
+    if row["garmin_is_cn"] is None:
+        is_cn = _env_garmin_is_cn()
+    else:
+        is_cn = bool(row["garmin_is_cn"])
     try:
         client, refreshed = load_garmin_client_from_token(token_json, is_cn)
     except SyncAuthError as exc:
@@ -232,13 +236,21 @@ def list_connections(
     }
 
 
-def _save_garmin_token(conn, user_id: str, token_json: str) -> None:
+def _env_garmin_is_cn() -> bool:
+    return os.environ.get("GARMIN_IS_CN", "").lower() in ("1", "true", "yes")
+
+
+def _save_garmin_token(
+    conn, user_id: str, token_json: str, is_cn: bool | None
+) -> None:
+    stored_region = None if is_cn is None else int(bool(is_cn))
     conn.execute(
-        "INSERT INTO connections (id, user_id, provider, status, encrypted_token) "
-        "VALUES (?, ?, 'garmin', 'active', ?) "
+        "INSERT INTO connections (id, user_id, provider, status, encrypted_token, garmin_is_cn) "
+        "VALUES (?, ?, 'garmin', 'active', ?, ?) "
         "ON CONFLICT(user_id, provider) DO UPDATE SET "
-        "encrypted_token = excluded.encrypted_token, status = 'active'",
-        (f"conn_{user_id}_garmin", user_id, encrypt_secret(token_json)),
+        "encrypted_token = excluded.encrypted_token, status = 'active', "
+        "garmin_is_cn = excluded.garmin_is_cn",
+        (f"conn_{user_id}_garmin", user_id, encrypt_secret(token_json), stored_region),
     )
     conn.commit()
 
@@ -251,7 +263,8 @@ def save_garmin_token(
 ) -> dict:
     if not body.token.strip():
         raise HTTPException(status_code=400, detail="token 不能为空")
-    _save_garmin_token(conn, user["id"], body.token)
+    is_cn = body.is_cn if body.is_cn is not None else _env_garmin_is_cn()
+    _save_garmin_token(conn, user["id"], body.token, is_cn)
     return {"provider": "garmin", "status": "active"}
 
 
@@ -267,9 +280,7 @@ def save_garmin_ticket(
     if service_url not in ALLOWED_GARMIN_SERVICE_URLS:
         raise HTTPException(status_code=400, detail="不支持的 Garmin 登录来源")
 
-    is_cn = "garmin.cn" in service_url or os.environ.get(
-        "GARMIN_IS_CN", ""
-    ).lower() in ("1", "true", "yes")
+    is_cn = "garmin.cn" in service_url or _env_garmin_is_cn()
     try:
         client = load_garmin_client_from_ticket(body.ticket, service_url, is_cn)
         profile = client.get_user_profile()
@@ -279,7 +290,7 @@ def save_garmin_ticket(
             status_code=400, detail="Garmin ticket 无效或已过期，请重新登录"
         ) from exc
 
-    _save_garmin_token(conn, user["id"], token_json)
+    _save_garmin_token(conn, user["id"], token_json, is_cn)
     return {
         "provider": "garmin",
         "status": "active",

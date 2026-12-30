@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS connections (
   status TEXT NOT NULL DEFAULT 'active',
   token_dir TEXT,
   encrypted_token TEXT,
+  garmin_is_cn INTEGER,
   last_sync_at TEXT,
   UNIQUE(user_id, provider)
 );

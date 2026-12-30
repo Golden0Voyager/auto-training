@@ -171,11 +171,12 @@
     getConnections: function () {
       return request('/api/connections');
     },
-    saveGarminToken: function (token) {
+    saveGarminToken: function (token, isCn) {
+      const payload = isCn === undefined ? { token: token } : { token: token, is_cn: Boolean(isCn) };
       return request('/api/connections/garmin/token', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token: token }),
+        body: JSON.stringify(payload),
       });
     },
     deleteGarmin: function () {
