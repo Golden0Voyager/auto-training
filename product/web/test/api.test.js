@@ -1,0 +1,56 @@
+const test = require('node:test');
+const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'api.js'), 'utf8');
+
+function loadApi() {
+  const calls = [];
+  const context = {
+    self: {},
+    window: { location: { href: '' } },
+    FormData: function () { this.append = function () {}; },
+    fetch: async function (url, options) {
+      calls.push({ url, options });
+      return { ok: true, status: 200, text: async () => '{}' };
+    },
+  };
+  vm.runInNewContext(source, context);
+  return { api: context.self.BoxGridAPI, calls };
+}
+
+test('generation APIs POST to week and race endpoints', async () => {
+  const { api, calls } = loadApi();
+  await api.generateWeekPlan();
+  await api.generateRacePlan();
+  assert.equal(calls[0].url, '/api/plans/generate/week');
+  assert.equal(calls[0].options.method, 'POST');
+  assert.equal(calls[1].url, '/api/plans/generate/race');
+  assert.equal(calls[1].options.method, 'POST');
+});
+
+test('confirmPlan preserves generated sources and null upload ids', async () => {
+  const { api, calls } = loadApi();
+  const draft = { weeks: [{ week_index: 1, sessions: [{ type: 'easy' }] }] };
+  await api.confirmPlan(draft, null, 'generated_week');
+  await api.confirmPlan(draft, null, 'generated_race');
+  const week = JSON.parse(calls[0].options.body);
+  const race = JSON.parse(calls[1].options.body);
+  assert.equal(week.source, 'generated_week');
+  assert.equal(week.upload_id, null);
+  assert.deepEqual(week.draft, draft);
+  assert.equal(race.source, 'generated_race');
+  assert.equal(race.upload_id, null);
+});
+
+test('confirmPlan keeps upload and manual compatibility', async () => {
+  const { api, calls } = loadApi();
+  await api.confirmPlan({ weeks: [] }, 'up-1');
+  await api.confirmPlan({ weeks: [] });
+  assert.equal(JSON.parse(calls[0].options.body).source, 'upload');
+  assert.equal(JSON.parse(calls[0].options.body).upload_id, 'up-1');
+  assert.equal(JSON.parse(calls[1].options.body).source, 'manual');
+  assert.equal(JSON.parse(calls[1].options.body).upload_id, null);
+});
