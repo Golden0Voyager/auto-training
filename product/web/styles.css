@@ -76,6 +76,17 @@ button, select { font: inherit; }
 .panel__body { padding: 14px 16px 16px; }
 
 .matrix { display: grid; gap: 10px; }
+.matrix__redundancy {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--panel-2);
+  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.55;
+}
+.matrix__redundancy > strong { color: var(--warn); }
+.matrix__redundancy ul { margin: 6px 0 0; padding-left: 18px; }
+.matrix__redundancy li + li { margin-top: 4px; }
 .role {
   border: 1px solid var(--line);
   border-radius: 12px;
