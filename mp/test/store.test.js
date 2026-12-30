@@ -60,8 +60,11 @@ console.log('\n== 4. view 层格式化 ==');
 const dv = V.dayView(longSess, store);
 ok('dayView 可渲染', typeof dv.distText === 'string' && dv.shoes.length > 0,
   dv.dow + ' ' + dv.distText + ' @ ' + dv.paceText);
-const sv = V.shoeView(s.shoes.find(x => x.id === 'qf3tr'));
-ok('shoeView 磨损正确', sv.wearPct === 67, sv.name + ' ' + sv.wearPct + '% 剩 ' + sv.remaining + 'km');
+const qf = s.shoes.find(x => x.id === 'qf3tr');
+const sv = V.shoeView(qf);
+ok('shoeView 磨损正确', sv.wearPct === Math.round(qf.mileage / qf.lifeKm * 100)
+  && sv.remaining === Math.round(qf.lifeKm - qf.mileage),
+  sv.name + ' ' + sv.wearPct + '% 剩 ' + sv.remaining + 'km');
 
 console.log('\n== 5. 写入与持久化 ==');
 store.saveLog('2027-02-02', { distance: 6.5, paceSec: 320, avgHr: 138, hrBelt: true, note: '' });
@@ -71,9 +74,11 @@ const w1 = d2.plan.weeks[0];
 const sc = E.scoreWeek(w1, store.get().logs);
 ok('周评分可计算', sc.total != null, '总分 ' + sc.total);
 
+const beforeMileage = store.get().shoes.find(x => x.id === 'qf3tr').mileage;
 store.addMileage('qf3tr', 10);
 const after = store.get().shoes.find(x => x.id === 'qf3tr');
-ok('加里程生效', after.mileage === 443.3, after.mileage + ' km → ' + Math.round(E.shoeWear(after).pct) + '%');
+ok('加里程生效', after.mileage === Math.round((beforeMileage + 10) * 10) / 10,
+  after.mileage + ' km → ' + Math.round(E.shoeWear(after).pct) + '%');
 
 store.updateProfile({ weightKg: 72.5 });
 ok('改档案触发重算', store.get().profile.weightKg === 72.5, '72.5kg');
@@ -82,7 +87,7 @@ console.log('\n== 6. 导出 ==');
 const json = store.exportJson();
 ok('导出 JSON 可解析', (() => { try { JSON.parse(json); return true; } catch (e) { return false; } })(),
   Math.round(json.length / 1024) + ' KB');
-ok('导出含用户改动', json.indexOf('443.3') >= 0);
+ok('导出含用户改动', json.indexOf(String(after.mileage)) >= 0);
 
 console.log('\n----------------------------------------');
 console.log(fail === 0 ? '\x1b[32m全部通过 (' + pass + ')\x1b[0m' : '\x1b[31m' + fail + ' 项失败\x1b[0m / 通过 ' + pass);

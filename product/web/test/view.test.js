@@ -152,3 +152,21 @@ test('recommendation renders primary pick and reasons', () => {
   assert.ok(html.includes('配速甜区完全覆盖'));
   assert.ok(html.includes('不用于有氧/恢复课'));
 });
+
+test('matrix renders redundancy notice for shared primary shoe', () => {
+  const html = V.renderMatrix({
+    roles: [{ key: 'DAILY', label: '日常', status: 'covered', picks: [] }],
+    redundancy: [{
+      shoe: { nickname: '赤兔 7' },
+      roles: [{ key: 'DAILY', label: '日常' }, { key: 'RECOVERY', label: '恢复' }],
+    }],
+  });
+  assert.ok(html.includes('matrix__redundancy'));
+  assert.ok(html.includes('赤兔 7'));
+  assert.ok(html.includes('日常、恢复'));
+});
+
+test('matrix without redundancy renders no notice', () => {
+  const html = V.renderMatrix(matrix);
+  assert.ok(!html.includes('matrix__redundancy'));
+});

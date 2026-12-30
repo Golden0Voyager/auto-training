@@ -142,7 +142,19 @@
       };
     });
 
-    return { roles: roles, generated_at: new Date().toISOString() };
+    const primaryByShoe = new Map();
+    roles.forEach(function (role) {
+      const top = role.picks[0];
+      if (!top || !top.shoe || top.shoe.id == null) return;
+      const id = String(top.shoe.id);
+      if (!primaryByShoe.has(id)) primaryByShoe.set(id, { shoe: top.shoe, roles: [] });
+      primaryByShoe.get(id).roles.push({ key: role.key, label: role.label });
+    });
+    const redundancy = Array.from(primaryByShoe.values())
+      .filter(function (entry) { return entry.roles.length > 1; })
+      .sort(function (a, b) { return b.roles.length - a.roles.length; });
+
+    return { roles: roles, redundancy: redundancy, generated_at: new Date().toISOString() };
   }
 
   function recommendForSession(roleKey, shoes, profile) {
