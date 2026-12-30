@@ -1,11 +1,18 @@
-(function () {
+(function (root, factory) {
+  const api = factory(root);
+  if (typeof module === 'object' && module.exports) module.exports = api;
+  else {
+    root.BoxGridShoes = api;
+    api.boot();
+  }
+})(typeof self !== 'undefined' ? self : this, function (root) {
   'use strict';
 
-  const API = window.BoxGridAPI;
-  const View = window.BoxGridView;
-  const Matrix = window.BoxGridMatrix;
-  const Adapter = window.BoxGridShoeAdapter;
-  const Settings = window.BoxGridSettings;
+  const API = root.BoxGridAPI;
+  const View = root.BoxGridView;
+  const Matrix = root.BoxGridMatrix;
+  const Adapter = root.BoxGridShoeAdapter;
+  const Settings = root.BoxGridSettings;
 
   const state = {
     data: null,
@@ -25,6 +32,31 @@
     node.className = 'status' + (kind ? ' status--' + kind : '');
   }
 
+  function captureMatrixFocus(container, activeElement) {
+    if (!container || !activeElement || !container.contains(activeElement)) return null;
+    const tab = activeElement.closest('[role="tab"]');
+    if (tab) return { type: 'tab', id: tab.id };
+    const panel = activeElement.closest('[role="tabpanel"]');
+    if (panel) return { type: 'panel', id: panel.id };
+    return null;
+  }
+
+  function restoreMatrixFocus(container, focus) {
+    if (!container || !focus) return false;
+    let target = null;
+    if (focus.type === 'tab') {
+      const tab = container.querySelector('[id="' + focus.id + '"]');
+      if (tab && tab.getAttribute('role') === 'tab') target = tab;
+    } else if (focus.type === 'panel') {
+      const panel = container.querySelector('[id="' + focus.id + '"]');
+      if (panel && panel.getAttribute('role') === 'tabpanel' && !panel.hidden) target = panel;
+    }
+    if (!target) target = container.querySelector('[role="tab"][aria-selected="true"]');
+    if (!target) return false;
+    target.focus({ preventScroll: true });
+    return true;
+  }
+
   function render() {
     if (!state.data) return;
 
@@ -33,7 +65,10 @@
       window.Seed ? window.Seed.shoes : []
     );
     state.matrix = Matrix.buildMatrix(state.engineShoes, state.data.profile);
-    el('matrix').innerHTML = View.renderMatrix(state.matrix, state.matrixRole);
+    const matrixContainer = el('matrix');
+    const matrixFocus = captureMatrixFocus(matrixContainer, document.activeElement);
+    matrixContainer.innerHTML = View.renderMatrix(state.matrix, state.matrixRole);
+    restoreMatrixFocus(matrixContainer, matrixFocus);
     el('shoes').innerHTML = View.renderShoes(state.engineShoes);
     el('unassigned').innerHTML = View.renderUnassigned(state.data.unassigned, state.data.shoes);
 
@@ -240,7 +275,76 @@
     });
   }
 
+  function bindEvents() {
+    el('sync').addEventListener('click', syncGarmin);
+    el('settings').addEventListener('click', openSettings);
+    el('logout').addEventListener('click', logout);
+    bindSettings();
+    if (root.BoxGridNav) root.BoxGridNav.mount('/shoes');
+
+    el('matrix').addEventListener('click', function (event) {
+      const button = event.target.closest('[role="tab"]');
+      if (button) selectMatrixRole(button.dataset.role, false);
+    });
+
+    el('matrix').addEventListener('keydown', function (event) {
+      const button = event.target.closest('[role="tab"]');
+      if (!button) return;
+      const tabs = Array.from(el('matrix').querySelectorAll('[role="tab"]'));
+      const index = tabs.indexOf(button);
+      let nextIndex = null;
+      if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+      else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+      else if (event.key === 'Home') nextIndex = 0;
+      else if (event.key === 'End') nextIndex = tabs.length - 1;
+      if (nextIndex === null) return;
+      event.preventDefault();
+      selectMatrixRole(tabs[nextIndex].dataset.role, true);
+    });
+
+    el('role-tabs').addEventListener('click', function (event) {
+      const button = event.target.closest('[data-role]');
+      if (!button) return;
+      state.role = button.dataset.role;
+      Array.from(el('role-tabs').querySelectorAll('[data-role]')).forEach(function (node) {
+        node.classList.toggle('is-active', node === button);
+      });
+      renderRecommendation();
+    });
+
+    el('unassigned').addEventListener('click', function (event) {
+      const button = event.target.closest('.js-assign');
+      if (!button) return;
+      const item = button.closest('[data-activity]');
+      const select = item && item.querySelector('.unassigned__select');
+      if (!item || !select || !select.value) return;
+      assign(item.dataset.activity, select.value);
+    });
+
+    el('shoes').addEventListener('click', function (event) {
+      const item = event.target.closest('[data-shoe]');
+      if (!item) return;
+
+      if (event.target.closest('.js-save-shoe')) {
+        const input = item.querySelector('.js-life');
+        const value = Number(input && input.value);
+        if (!Number.isFinite(value) || value <= 0) {
+          setStatus('寿命要填一个正数。', 'error');
+          return;
+        }
+        patchShoe(item.dataset.shoe, { life_km: value });
+        return;
+      }
+
+      if (event.target.closest('.js-retire-shoe')) {
+        const next = item.dataset.status === 'retired' ? 'active' : 'retired';
+        patchShoe(item.dataset.shoe, { status: next });
+      }
+    });
+  }
+
   async function boot() {
+    bindEvents();
     try {
       const me = await API.getMe();
       state.user = me.user;
@@ -251,71 +355,9 @@
     await load();
   }
 
-  el('sync').addEventListener('click', syncGarmin);
-  el('settings').addEventListener('click', openSettings);
-  el('logout').addEventListener('click', logout);
-  bindSettings();
-  if (window.BoxGridNav) window.BoxGridNav.mount('/shoes');
-
-  el('matrix').addEventListener('click', function (event) {
-    const button = event.target.closest('[role="tab"]');
-    if (button) selectMatrixRole(button.dataset.role, false);
-  });
-
-  el('matrix').addEventListener('keydown', function (event) {
-    const button = event.target.closest('[role="tab"]');
-    if (!button) return;
-    const tabs = Array.from(el('matrix').querySelectorAll('[role="tab"]'));
-    const index = tabs.indexOf(button);
-    let nextIndex = null;
-    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
-    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
-    else if (event.key === 'Home') nextIndex = 0;
-    else if (event.key === 'End') nextIndex = tabs.length - 1;
-    if (nextIndex === null) return;
-    event.preventDefault();
-    selectMatrixRole(tabs[nextIndex].dataset.role, true);
-  });
-
-  el('role-tabs').addEventListener('click', function (event) {
-    const button = event.target.closest('[data-role]');
-    if (!button) return;
-    state.role = button.dataset.role;
-    Array.from(el('role-tabs').querySelectorAll('[data-role]')).forEach(function (node) {
-      node.classList.toggle('is-active', node === button);
-    });
-    renderRecommendation();
-  });
-
-  el('unassigned').addEventListener('click', function (event) {
-    const button = event.target.closest('.js-assign');
-    if (!button) return;
-    const item = button.closest('[data-activity]');
-    const select = item && item.querySelector('.unassigned__select');
-    if (!item || !select || !select.value) return;
-    assign(item.dataset.activity, select.value);
-  });
-
-  el('shoes').addEventListener('click', function (event) {
-    const item = event.target.closest('[data-shoe]');
-    if (!item) return;
-
-    if (event.target.closest('.js-save-shoe')) {
-      const input = item.querySelector('.js-life');
-      const value = Number(input && input.value);
-      if (!Number.isFinite(value) || value <= 0) {
-        setStatus('寿命要填一个正数。', 'error');
-        return;
-      }
-      patchShoe(item.dataset.shoe, { life_km: value });
-      return;
-    }
-
-    if (event.target.closest('.js-retire-shoe')) {
-      const next = item.dataset.status === 'retired' ? 'active' : 'retired';
-      patchShoe(item.dataset.shoe, { status: next });
-    }
-  });
-
-  boot();
-})();
+  return {
+    boot: boot,
+    captureMatrixFocus: captureMatrixFocus,
+    restoreMatrixFocus: restoreMatrixFocus,
+  };
+});
