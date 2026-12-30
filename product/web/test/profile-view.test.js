@@ -76,3 +76,25 @@ test('profile render shows rejected findings with a restore control', () => {
   assert.ok(html.includes('data-analysis-accepted="true"'));
   assert.ok(html.includes('恢复'));
 });
+
+test('profile render shows training method answer and selector', () => {
+  const html = P.renderProfile({
+    name: 'DemoRunner',
+    training_method: 'hansons',
+    goal: { type: 'general' },
+    improve: [],
+    level: { weekly_km: 40, days_per_week: 5 },
+  }, { strengths: [], weaknesses: [] });
+  assert.ok(html.includes('训练方法'));
+  assert.ok(html.includes('汉森训练法'));
+  assert.ok(html.includes('id="profile-training-method"'));
+  assert.ok(html.includes('id="profile-save-method"'));
+  assert.ok(html.includes('value="hansons" selected'));
+  assert.ok(html.includes('value="balanced"'));
+});
+
+test('profile render defaults training method to balanced', () => {
+  const html = P.renderProfile({ name: 'DemoRunner' }, null);
+  assert.ok(html.includes('通用均衡'));
+  assert.ok(html.includes('value="balanced" selected'));
+});
