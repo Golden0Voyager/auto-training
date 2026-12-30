@@ -161,6 +161,15 @@
         <h1>连接手表（可选）</h1>
         <p class="muted">Garmin 会同步活动、装备和进行中的训练计划。也可以先跳过，之后在「我的」里连接。</p>
         <label class="field">
+          <span>Garmin 账号区域</span>
+          <select id="garmin-region">
+            <option value="">请选择</option>
+            <option value="cn">中国大陆（garmin.cn）</option>
+            <option value="global">国际区（garmin.com）</option>
+          </select>
+        </label>
+        <p class="muted">大陆手机号 / 佳明中国账号选中国区，其他选国际区。</p>
+        <label class="field">
           <span>粘贴 garmin_tokens.json 的内容</span>
           <textarea id="garmin-token" rows="4" autocomplete="off" spellcheck="false" placeholder='{"oauth1_token": "..."}'></textarea>
         </label>
