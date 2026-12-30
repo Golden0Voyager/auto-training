@@ -58,10 +58,10 @@ const g = E.assessGoal({
 console.log('    PB 推算成绩: ' + E.fmtTime(g.predicted) + ' · 缺口 ' + g.gapPct + '% · ' + g.verdict);
 ok('可行性判定可输出', ['feasible', 'challenging', 'high_risk', 'unrealistic', 'comfortable', 'conflict'].includes(g.verdict), g.verdict);
 
-console.log('\n== 6. 课表生成（5 周 · 全马 · 5 天 · 11/17 起）==');
+console.log('\n== 6. 课表生成（5 周 · 全马 · 5 天演示参数）==');
 const plan = E.generatePlan({
   raceDate: '2027-03-07', raceDistance: 'marathon', targetTimeSec: 3 * 3600 + 20 * 60,
-  startDate: '2027-02-02', startWeeklyKm: 48, runDays: 5, vdot: cal.vdot,
+  startDate: '2027-02-02', startWeeklyKm: 45, runDays: 5, vdot: cal.vdot,
 });
 ok('周数 = 5', plan.weeks.length === 5, plan.weeks.length + ' 周');
 ok('含 taper', plan.weeks.some(w => w.phase === 'taper'));

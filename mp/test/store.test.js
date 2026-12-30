@@ -45,9 +45,11 @@ ok('profile 完整', s.profile.weightKg === Seed.profile.weightKg && s.profile.w
 console.log('\n== 2. derive ==');
 const d = store.derive();
 ok('VDOT 在合理区间', d.vdot > 35 && d.vdot < 60, 'vdot=' + d.vdot + '（PB ' + d.cal.pbVdot + '）');
-ok('E 配速为正且 fast<slow', d.paces.E.fast > 0 && d.paces.E.slow > d.paces.E.fast,
+const eOverride = Seed.profile.paceOverrides.E;
+ok('E 配速采用实测覆盖且 fast<slow', d.paces.E.fast === eOverride.fast && d.paces.E.slow === eOverride.slow && d.paces.E.source === '实测' && d.paces.E.fast < d.paces.E.slow,
   V.pace(d.paces.E.fast) + '–' + V.pace(d.paces.E.slow));
-ok('M 配速为正且 fast<slow', d.paces.M.fast > 0 && d.paces.M.slow > d.paces.M.fast,
+const targetPace = s.planCfg.targetTimeSec / (E.DIST_M[s.planCfg.raceDistance] / 1000);
+ok('M 配速按目标成绩 ±2 秒覆盖', Math.abs(d.paces.M.fast - (targetPace - 2)) < 1e-9 && Math.abs(d.paces.M.slow - (targetPace + 2)) < 1e-9 && d.paces.M.source === '目标成绩',
   V.pace(d.paces.M.fast) + '–' + V.pace(d.paces.M.slow));
 ok('配速区间带 label', typeof d.paces.E.label === 'string' && typeof d.paces.M.label === 'string',
   d.paces.E.label + ' / ' + d.paces.M.label);
