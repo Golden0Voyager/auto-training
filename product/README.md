@@ -65,7 +65,9 @@ VISION_TIMEOUT_SECONDS=60                    # 单次请求超时，默认 60
 ```bash
 cd product/server
 uv sync
-BOXGRID_EMAIL_BACKEND=log uv run uvicorn boxgrid.main:app --port 8787
+cp -n ../.env.example ../.env
+# 存放真实 Garmin token 前，先把 ../.env 中的 BOXGRID_SECRET_KEY 改成 openssl rand -base64 32 的随机输出
+BOXGRID_EMAIL_BACKEND=log uv run --env-file ../.env uvicorn boxgrid.main:app --port 8787
 ```
 
 首次登录需要邀请码；`log` 邮件后端会把魔法链接写到 `product/var/outbox.log`：
@@ -139,9 +141,9 @@ uv sync
 
 ```bash
 cd product/server
-uv run boxgrid sync --since 2026-09-01
-uv run boxgrid report --out ../var/m0-report.json
-uv run uvicorn boxgrid.main:app --port 8787
+uv run --env-file ../.env boxgrid sync --since 2026-09-01
+uv run --env-file ../.env boxgrid report --out ../var/m0-report.json
+uv run --env-file ../.env uvicorn boxgrid.main:app --port 8787
 ```
 
 打开 `http://127.0.0.1:8787/`。
