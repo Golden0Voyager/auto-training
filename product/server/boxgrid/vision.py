@@ -9,7 +9,6 @@ import httpx
 
 from .config import Settings
 
-
 SYSTEM_PROMPT = (
     "You extract a training plan from the supplied images or text.\n"
     "Return ONLY one JSON object, with no markdown fences and no explanation.\n"

@@ -6,7 +6,6 @@ import pytest
 
 from boxgrid.activities import normalize_garmin_activity, upsert_activities
 
-
 FIX = pathlib.Path(__file__).parent / "fixtures"
 
 

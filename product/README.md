@@ -249,12 +249,23 @@ docker compose exec app uv run boxgrid invite create --email friend@example.com
 - SMTP 当前用 587 STARTTLS；465 直连未实现。
 - 只有 Caddy 暴露 80/443；app 只在 Compose 内网。M1a 还没做登录限流，邀请制内测够用，公开注册前必须补。
 
-## 测试
+## 测试与质检
+
+本地一键质检（与 GitHub Actions CI 一致）：
 
 ```bash
-cd product/server && uv run pytest -q
+bash scripts/quality.sh
+```
+
+会依次运行后端 `ruff check`、`mypy`（软门禁）、`bandit`（提示）、依赖审计（冻结 `uv.lock` + `pip-audit@2.10.1`）、`pytest --cov` 与 85% 覆盖率门禁，以及前端 / 引擎 / 小程序 Node 测试与 JS 语法检查。CI 配置见 `.github/workflows/ci.yml`。
+
+也可以单独运行：
+
+```bash
+(cd product/server && uv run pytest -q)
 node --test product/web/test/*.test.js
 node test/engine.test.js
+node mp/test/store.test.js
 ```
 
 ## 说明
