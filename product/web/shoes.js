@@ -10,6 +10,7 @@
   const state = {
     data: null,
     matrix: null,
+    matrixRole: 'DAILY',
     role: 'RACE',
     user: null,
   };
@@ -32,7 +33,7 @@
       window.Seed ? window.Seed.shoes : []
     );
     state.matrix = Matrix.buildMatrix(state.engineShoes, state.data.profile);
-    el('matrix').innerHTML = View.renderMatrix(state.matrix);
+    el('matrix').innerHTML = View.renderMatrix(state.matrix, state.matrixRole);
     el('shoes').innerHTML = View.renderShoes(state.engineShoes);
     el('unassigned').innerHTML = View.renderUnassigned(state.data.unassigned, state.data.shoes);
 
@@ -41,6 +42,28 @@
       : '还没有同步记录。';
 
     renderRecommendation();
+  }
+
+  function selectMatrixRole(roleKey, focus) {
+    const container = el('matrix');
+    const tabs = Array.from(container.querySelectorAll('[role="tab"]'));
+    const selected = tabs.find(function (tab) { return tab.dataset.role === roleKey; });
+    if (!selected) return;
+    state.matrixRole = roleKey;
+    tabs.forEach(function (tab) {
+      const active = tab === selected;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-selected', active ? 'true' : 'false');
+      tab.tabIndex = active ? 0 : -1;
+      const panel = el('matrix-panel-' + tab.dataset.role);
+      if (panel) {
+        panel.hidden = !active;
+        if (active) panel.setAttribute('tabindex', '0');
+        else panel.removeAttribute('tabindex');
+      }
+    });
+    selected.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    if (focus) selected.focus();
   }
 
   function renderRecommendation() {
@@ -233,6 +256,26 @@
   el('logout').addEventListener('click', logout);
   bindSettings();
   if (window.BoxGridNav) window.BoxGridNav.mount('/shoes');
+
+  el('matrix').addEventListener('click', function (event) {
+    const button = event.target.closest('[role="tab"]');
+    if (button) selectMatrixRole(button.dataset.role, false);
+  });
+
+  el('matrix').addEventListener('keydown', function (event) {
+    const button = event.target.closest('[role="tab"]');
+    if (!button) return;
+    const tabs = Array.from(el('matrix').querySelectorAll('[role="tab"]'));
+    const index = tabs.indexOf(button);
+    let nextIndex = null;
+    if (event.key === 'ArrowRight') nextIndex = (index + 1) % tabs.length;
+    else if (event.key === 'ArrowLeft') nextIndex = (index - 1 + tabs.length) % tabs.length;
+    else if (event.key === 'Home') nextIndex = 0;
+    else if (event.key === 'End') nextIndex = tabs.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    selectMatrixRole(tabs[nextIndex].dataset.role, true);
+  });
 
   el('role-tabs').addEventListener('click', function (event) {
     const button = event.target.closest('[data-role]');
