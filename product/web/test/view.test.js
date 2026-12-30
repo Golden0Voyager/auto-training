@@ -22,10 +22,22 @@ const matrix = {
   ],
 };
 
-test('matrix renders five roles and gap marker', () => {
+test('matrix renders role buttons with one selected panel and keeps other panels hidden', () => {
   const html = V.renderMatrix(matrix);
   assert.ok(!html.includes('undefined'));
   ['比赛', '速度', '长距离', '日常', '恢复', '缺口'].forEach((s) => assert.ok(html.includes(s)));
+  assert.ok(html.includes('role="tablist"'));
+  assert.strictEqual((html.match(/role="tab"/g) || []).length, 5);
+  assert.strictEqual((html.match(/role="tabpanel"/g) || []).length, 5);
+  assert.strictEqual((html.match(/aria-selected="true"/g) || []).length, 1);
+  assert.strictEqual((html.match(/role="tabpanel"[^>]* hidden/g) || []).length, 4);
+});
+
+test('matrix renders requested role as selected tab and visible panel', () => {
+  const html = V.renderMatrix(matrix, 'LONG');
+  assert.match(html, /id="matrix-tab-LONG"[^>]*aria-selected="true"/);
+  assert.match(html, /id="matrix-panel-LONG"[^>]*aria-labelledby="matrix-tab-LONG"(?! hidden)/);
+  assert.match(html, /id="matrix-panel-RACE"[^>]* hidden/);
 });
 
 test('matrix renders up to three picks per role', () => {
