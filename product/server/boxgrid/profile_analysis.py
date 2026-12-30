@@ -8,7 +8,6 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from .activity_classifier import classify_user_activities
 from .profile_service import load_profile, save_profile
 
-
 ENDURANCE_WINDOW_DAYS = 28
 CONSISTENCY_WINDOW_DAYS = 56
 HARD_WINDOW_DAYS = 28
@@ -502,11 +501,9 @@ def _analysis_overrides(profile: dict) -> dict:
 
 def _is_overridden(overrides: dict, key: str) -> bool:
     value = overrides.get(key)
-    if value is False:
-        return True
-    if isinstance(value, dict) and value.get("accepted") is False:
-        return True
-    return False
+    return value is False or (
+        isinstance(value, dict) and value.get("accepted") is False
+    )
 
 
 def analyze_profile(conn, user_id: str) -> dict:
