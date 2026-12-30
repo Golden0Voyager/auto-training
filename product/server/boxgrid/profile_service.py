@@ -2,9 +2,8 @@ from __future__ import annotations
 
 import copy
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
-
 
 DEFAULT_PROFILE: dict[str, Any] = {
     "name": "跑者",
@@ -44,7 +43,7 @@ def save_profile(conn, user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
     for key in ("onboarding_completed_at", "analysis_overrides"):
         if key in existing and key not in patch:
             merged[key] = existing[key]
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     conn.execute(
         "INSERT INTO user_profiles (user_id, profile_json, updated_at) VALUES (?, ?, ?) "
         "ON CONFLICT(user_id) DO UPDATE SET profile_json = excluded.profile_json, "
