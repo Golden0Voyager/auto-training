@@ -21,7 +21,7 @@
 2. 你想提高什么：可多选（耐力、速度、比赛成绩、稳定性、跑姿等）。
 3. 你现在的水平：平均周跑量、最长距离、每周可训练天数；可选填最近比赛/PB 与力量习惯。
 
-第 4 屏可选粘贴 `garmin_tokens.json` 连接 Garmin，也可跳过，之后在「我的」里连接。完成后进入 `/today`；未完成 onboarding 会被引导回 `/onboarding`。
+第 4 屏可选粘贴 `garmin_tokens.json` 连接 Garmin，也可跳过，之后在「我的」里连接。粘贴时需选择账号区域：中国大陆（`garmin.cn`）或国际区（`garmin.com`），区服按用户保存并用于后续同步/token 刷新。完成后进入 `/today`；未完成 onboarding 会被引导回 `/onboarding`。
 
 ### 计划：Garmin 同步或上传
 

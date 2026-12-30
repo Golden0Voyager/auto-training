@@ -137,8 +137,14 @@
 
     if (step === 4) {
       const action = text(source.watchAction) || 'skip';
-      if (action === 'connect' && !text(source.garminToken)) {
-        return ['请粘贴 garmin_token.json 的内容，或选择先跳过。'];
+      if (action === 'connect') {
+        if (!text(source.garminToken)) {
+          return ['请粘贴 garmin_token.json 的内容，或选择先跳过。'];
+        }
+        const region = text(source.garminRegion);
+        if (region !== 'cn' && region !== 'global') {
+          return ['请选择 Garmin 账号区域（中国大陆或国际区）。'];
+        }
       }
       return [];
     }
@@ -235,6 +241,7 @@
       pbTime: value('pb-time'),
       strength: Boolean(el('strength') && el('strength').checked),
       garminToken: value('garmin-token'),
+      garminRegion: value('garmin-region'),
     };
   }
 
@@ -315,7 +322,10 @@
     setSaving(true);
     setStatus('正在连接 Garmin…');
     try {
-      await window.BoxGridAPI.saveGarminToken(data.garminToken.trim());
+      await window.BoxGridAPI.saveGarminToken(
+        data.garminToken.trim(),
+        data.garminRegion === 'cn'
+      );
       await finish(data, 'Garmin 已连接，正在保存…');
     } catch (error) {
       setStatus(error.message || '连接失败，可以先跳过，稍后在「我的」里连接。', 'error');

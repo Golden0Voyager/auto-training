@@ -102,3 +102,114 @@ def test_ticket_endpoint_rejects_unknown_service(client):
         json={"ticket": "ST-test", "service_url": "https://evil.example/callback"},
     )
     assert r.status_code == 400
+
+
+def test_token_endpoint_stores_garmin_region_per_user(client):
+    assert client.post(
+        "/api/connections/garmin/token",
+        json={"token": "cn-token", "is_cn": True},
+    ).status_code == 200
+    other = _client_for(client.app, "u_other", "other@example.com")
+    assert other.post(
+        "/api/connections/garmin/token",
+        json={"token": "intl-token", "is_cn": False},
+    ).status_code == 200
+
+    conn = db.connect(client.app.state.settings.db_path)
+    rows = {
+        row["user_id"]: row["garmin_is_cn"]
+        for row in conn.execute(
+            "SELECT user_id, garmin_is_cn FROM connections WHERE provider = 'garmin'"
+        )
+    }
+    conn.close()
+    assert rows == {"u_local": 1, "u_other": 0}
+
+
+def test_get_source_uses_each_users_garmin_region(client, monkeypatch):
+    import boxgrid.api as api
+
+    used = []
+
+    def fake_loader(token_json, is_cn):
+        used.append((token_json, is_cn))
+        return token_json, token_json
+
+    monkeypatch.setattr(api, "load_garmin_client_from_token", fake_loader)
+    monkeypatch.setattr(api, "GarminSource", lambda client: client)
+
+    client.post(
+        "/api/connections/garmin/token",
+        json={"token": "cn-token", "is_cn": True},
+    )
+    other = _client_for(client.app, "u_other", "other@example.com")
+    other.post(
+        "/api/connections/garmin/token",
+        json={"token": "intl-token", "is_cn": False},
+    )
+
+    conn = db.connect(client.app.state.settings.db_path)
+    assert api.get_source(user={"id": "u_local"}, conn=conn) == "cn-token"
+    assert api.get_source(user={"id": "u_other"}, conn=conn) == "intl-token"
+    conn.close()
+    assert used == [("cn-token", True), ("intl-token", False)]
+
+
+def test_get_source_legacy_connection_falls_back_to_env_region(client, monkeypatch):
+    import boxgrid.api as api
+
+    client.post("/api/connections/garmin/token", json={"token": "old-token"})
+    conn = db.connect(client.app.state.settings.db_path)
+    conn.execute(
+        "UPDATE connections SET garmin_is_cn = NULL "
+        "WHERE user_id = 'u_local' AND provider = 'garmin'"
+    )
+    conn.commit()
+
+    monkeypatch.setenv("GARMIN_IS_CN", "true")
+    used = []
+
+    def fake_loader(token_json, is_cn):
+        used.append(is_cn)
+        return token_json, token_json
+
+    monkeypatch.setattr(api, "load_garmin_client_from_token", fake_loader)
+    monkeypatch.setattr(api, "GarminSource", lambda client: client)
+
+    assert api.get_source(user={"id": "u_local"}, conn=conn) == "old-token"
+    conn.close()
+    assert used == [True]
+
+
+def test_ticket_endpoint_stores_china_region(client, monkeypatch):
+    import json
+    from types import SimpleNamespace
+
+    import boxgrid.api as api
+
+    fake = SimpleNamespace(
+        get_user_profile=lambda: {"id": "123"},
+        client=SimpleNamespace(
+            dumps=lambda: json.dumps({"di_token": "t", "di_refresh_token": "r"})
+        ),
+    )
+    seen = []
+    monkeypatch.setattr(
+        api,
+        "load_garmin_client_from_ticket",
+        lambda ticket, service_url, is_cn: seen.append(is_cn) or fake,
+    )
+
+    r = client.post(
+        "/api/connections/garmin/ticket",
+        json={"ticket": "ST-test", "service_url": "https://sso.garmin.cn/sso/embed"},
+    )
+    assert r.status_code == 200
+    conn = db.connect(client.app.state.settings.db_path)
+    row = conn.execute(
+        "SELECT garmin_is_cn FROM connections "
+        "WHERE user_id = 'u_local' AND provider = 'garmin'"
+    ).fetchone()
+    conn.close()
+    assert seen == [True]
+    assert row["garmin_is_cn"] == 1

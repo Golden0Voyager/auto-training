@@ -54,3 +54,13 @@ test('confirmPlan keeps upload and manual compatibility', async () => {
   assert.equal(JSON.parse(calls[1].options.body).source, 'manual');
   assert.equal(JSON.parse(calls[1].options.body).upload_id, null);
 });
+
+test('saveGarminToken sends selected account region', async () => {
+  const { api, calls } = loadApi();
+  await api.saveGarminToken('token-cn', true);
+  await api.saveGarminToken('token-global', false);
+  assert.equal(calls[0].url, '/api/connections/garmin/token');
+  assert.equal(calls[0].options.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].options.body), { token: 'token-cn', is_cn: true });
+  assert.deepEqual(JSON.parse(calls[1].options.body), { token: 'token-global', is_cn: false });
+});

@@ -53,7 +53,7 @@ def load_garmin_client_from_token(token_json: str, is_cn: bool) -> tuple[Garmin,
         except GarminConnectAuthenticationError as exc:
             raise SyncAuthError(
                 f"Garmin token expired or authentication failed ({exc}). "
-                "请重新粘贴 garmin_tokens.json 内容。"
+                "请检查账号区域（中国大陆 / 国际区）后重新粘贴 garmin_tokens.json 内容。"
             ) from exc
         except GarminConnectTooManyRequestsError as exc:
             raise SyncAuthError("Garmin rate-limited the request. Try again later.") from exc
