@@ -90,9 +90,21 @@
     );
   }
 
-  function renderMatrix(matrix) {
+  function renderMatrix(matrix, selectedRole) {
     const roles = (matrix && matrix.roles) || [];
-    const rows = roles.map(function (role) {
+    const activeRole = roles.some(function (role) { return role.key === selectedRole; })
+      ? selectedRole
+      : (roles[0] && roles[0].key);
+    const tabs = roles.map(function (role) {
+      const active = role.key === activeRole;
+      return (
+        '<button type="button" class="tab matrix__tab' + (active ? ' is-active' : '') + '" role="tab" id="matrix-tab-' +
+          esc(role.key) + '" data-role="' + esc(role.key) + '" aria-selected="' + (active ? 'true' : 'false') +
+          '" tabindex="' + (active ? '0' : '-1') + '">' + esc(role.label || role.key) + '</button>'
+      );
+    }).join('');
+    const panels = roles.map(function (role) {
+      const active = role.key === activeRole;
       const rankLabels = ['首选', '次选', '备选'];
       const picks = (role.picks || []).slice(0, 3).map(function (pick, index) {
         return (
@@ -107,16 +119,23 @@
         ? '<div class="role__empty">这个角色还没有合适的鞋。先补一双，或把现有鞋的适用课型放宽。</div>'
         : (picks || '<div class="role__empty">待评估。</div>');
       return (
-        '<article class="role role--' + esc(status) + '">' +
-          '<header class="role__head">' +
-            '<span class="role__name">' + esc(role.label || role.key) + '</span>' +
-            '<span class="role__status">' + esc(STATUS_TEXT[status] || status) + '</span>' +
-          '</header>' +
-          (role.desc ? '<p class="role__desc">' + esc(role.desc) + '</p>' : '') +
-          '<div class="role__body">' + empty + '</div>' +
-        '</article>'
+        '<div class="matrix__panel" role="tabpanel" id="matrix-panel-' + esc(role.key) +
+          '" aria-labelledby="matrix-tab-' + esc(role.key) + '"' +
+          (active ? ' tabindex="0">' : ' hidden>') +
+          '<article class="role role--' + esc(status) + '">' +
+            '<header class="role__head">' +
+              '<span class="role__name">' + esc(role.label || role.key) + '</span>' +
+              '<span class="role__status">' + esc(STATUS_TEXT[status] || status) + '</span>' +
+            '</header>' +
+            (role.desc ? '<p class="role__desc">' + esc(role.desc) + '</p>' : '') +
+            '<div class="role__body">' + empty + '</div>' +
+          '</article>' +
+        '</div>'
       );
     }).join('');
+    const tablist = tabs
+      ? '<div class="tabs matrix__tabs" role="tablist" aria-label="跑鞋矩阵分类">' + tabs + '</div>' + panels
+      : '<p class="muted">暂无跑鞋角色数据。</p>';
 
     const redundancy = ((matrix && matrix.redundancy) || []).map(function (entry) {
       const shoe = entry.shoe || {};
@@ -133,7 +152,7 @@
       ? '<div class="matrix__redundancy"><strong>轮换提示</strong><ul>' + redundancy + '</ul></div>'
       : '';
 
-    return '<section class="matrix" aria-label="鞋盒矩阵">' + notice + rows + '</section>';
+    return '<section class="matrix" aria-label="鞋盒矩阵">' + notice + tablist + '</section>';
   }
 
   function renderRecommendation(result) {

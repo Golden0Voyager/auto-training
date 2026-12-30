@@ -22,10 +22,52 @@ const matrix = {
   ],
 };
 
-test('matrix renders five roles and gap marker', () => {
+test('matrix renders role buttons with one selected panel and keeps other panels hidden', () => {
   const html = V.renderMatrix(matrix);
   assert.ok(!html.includes('undefined'));
   ['比赛', '速度', '长距离', '日常', '恢复', '缺口'].forEach((s) => assert.ok(html.includes(s)));
+  assert.ok(html.includes('role="tablist"'));
+  assert.strictEqual((html.match(/role="tab"/g) || []).length, 5);
+  assert.strictEqual((html.match(/role="tabpanel"/g) || []).length, 5);
+  assert.strictEqual((html.match(/aria-selected="true"/g) || []).length, 1);
+  assert.strictEqual((html.match(/role="tabpanel"[^>]* hidden/g) || []).length, 4);
+});
+
+function openingTag(html, id) {
+  const match = new RegExp('<div[^>]*id="' + id + '"[^>]*>').exec(html);
+  assert.ok(match, 'expected an opening tag for #' + id);
+  return match[0];
+}
+
+function hasHiddenAttribute(tag) {
+  return /(^|\s)hidden(=|\s|>)/.test(tag);
+}
+
+function assertPanelVisible(html, id, tabId) {
+  const tag = openingTag(html, id);
+  assert.ok(tag.includes('aria-labelledby="' + tabId + '"'), 'missing aria-labelledby on ' + id + ': ' + tag);
+  assert.ok(!hasHiddenAttribute(tag), id + ' panel must not render a hidden attribute: ' + tag);
+}
+
+test('matrix renders requested role as selected tab and visible panel', () => {
+  const html = V.renderMatrix(matrix, 'LONG');
+  assert.match(html, /id="matrix-tab-LONG"[^>]*aria-selected="true"/);
+  assertPanelVisible(html, 'matrix-panel-LONG', 'matrix-tab-LONG');
+  const raceTag = openingTag(html, 'matrix-panel-RACE');
+  assert.ok(hasHiddenAttribute(raceTag), 'RACE panel must render hidden: ' + raceTag);
+});
+
+test('visible panel check catches a panel rendered with tabindex and hidden', () => {
+  const html = V.renderMatrix(matrix, 'LONG');
+  const mutated = html.replace(
+    'aria-labelledby="matrix-tab-LONG" tabindex="0"',
+    'aria-labelledby="matrix-tab-LONG" tabindex="0" hidden'
+  );
+  assert.notStrictEqual(mutated, html, 'mutation fixture must actually change the html');
+  assert.throws(
+    () => assertPanelVisible(mutated, 'matrix-panel-LONG', 'matrix-tab-LONG'),
+    /must not render a hidden attribute/
+  );
 });
 
 test('matrix renders up to three picks per role', () => {
