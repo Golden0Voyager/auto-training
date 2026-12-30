@@ -1,6 +1,79 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 const P = require('../profile.js');
+
+const original = fs.readFileSync(path.join(__dirname, '..', 'profile.js'), 'utf8');
+const source = original.replace(
+  "  if (document.readyState === 'loading') {",
+  '  window.__profileTest = { saveTrainingMethod, render };\n\n' +
+  "  if (document.readyState === 'loading') {"
+);
+
+function fakeNode() {
+  return {
+    innerHTML: '', textContent: '', className: '', value: '',
+    hidden: false, disabled: false, checked: false,
+    addEventListener() {},
+  };
+}
+
+function loadController(apiOverrides) {
+  const nodes = {};
+  const document = {
+    readyState: 'loading',
+    addEventListener() {},
+    getElementById(id) {
+      if (!nodes[id]) nodes[id] = fakeNode();
+      return nodes[id];
+    },
+    querySelector() { return null; },
+  };
+  const api = Object.assign({
+    async getProfile() { return { profile: {} }; },
+    async saveProfile() { throw new Error('unexpected save'); },
+  }, apiOverrides);
+  const window = {
+    BoxGridAPI: api,
+    BoxGridProfile: P,
+    location: { href: '' },
+    confirm: () => true,
+    addEventListener() {},
+  };
+  vm.runInNewContext(source, { window, document, console });
+  for (const id of ['profile', 'profile-training-method', 'profile-method-status']) {
+    document.getElementById(id);
+  }
+  return { controller: window.__profileTest, nodes, window };
+}
+
+test('saving training method shows success without error status', async () => {
+  const { controller, nodes } = loadController({
+    async saveProfile() {
+      return { profile: { training_method: 'hansons', goal: { type: 'general' } } };
+    },
+  });
+  nodes['profile-training-method'].value = 'hansons';
+  await controller.saveTrainingMethod();
+  const status = nodes['profile-method-status'];
+  assert.equal(status.textContent, '训练方法已更新为「汉森训练法」。');
+  assert.equal(status.className, 'status status--ok');
+  assert.ok(!status.className.includes('error'));
+  assert.ok(!status.textContent.includes('is not defined'));
+});
+
+test('saving training method maps failure to error status', async () => {
+  const { controller, nodes } = loadController({
+    async saveProfile() { throw new Error('汉森训练法需要每周至少 5 天训练'); },
+  });
+  nodes['profile-training-method'].value = 'hansons';
+  await controller.saveTrainingMethod();
+  const status = nodes['profile-method-status'];
+  assert.ok(status.className.includes('error'));
+  assert.ok(status.textContent.includes('汉森训练法需要每周至少 5 天训练'));
+});
 
 test('profile render shows goal and analysis evidence', () => {
   const html = P.renderProfile(

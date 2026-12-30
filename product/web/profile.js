@@ -280,7 +280,10 @@
     ].join('');
   }
 
-  return { renderProfile: renderProfile };
+  return {
+    renderProfile: renderProfile,
+    TRAINING_METHOD_LABELS: TRAINING_METHOD_LABELS,
+  };
 });
 
 (function () {
@@ -389,7 +392,8 @@
       state.profile = (payload && payload.profile) ||
         Object.assign({}, state.profile || {}, { training_method: method });
       render();
-      const label = TRAINING_METHOD_LABELS[method] || method;
+      const labels = (Profile && Profile.TRAINING_METHOD_LABELS) || {};
+      const label = labels[method] || method;
       setMethodStatus('训练方法已更新为「' + label + '」。', 'ok');
     } catch (error) {
       setMethodStatus(error.message || '保存失败，请重试。', 'error');

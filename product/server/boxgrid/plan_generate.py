@@ -107,7 +107,7 @@ def _hansons_week_long_cap(profile: dict) -> float:
     if _goal_type(profile) == "race":
         _, race_kind = _race_distance_km(profile)
         return HANSONS_LONG_CAP_KM[race_kind]
-    return HANSONS_LONG_CAP_KM["full"]
+    return HANSONS_LONG_CAP_KM["other"]
 
 
 def _ensure_hansons_eligible(
@@ -179,27 +179,38 @@ def _distances(
         long_value = long_km if long_km is not None else target_km * long_share
         if long_cap is not None:
             long_value = min(long_value, long_cap)
+        long_value = max(0.0, long_value)
     else:
         long_value = 0.0
-    distances = {
-        "long": long_value,
-        "tempo": target_km * tempo_share if counts["tempo"] else 0.0,
-        "interval": target_km * interval_share if counts["interval"] else 0.0,
-    }
-    easy_total = target_km - sum(distances.values())
+    tempo_value = target_km * tempo_share if counts["tempo"] else 0.0
+    interval_value = target_km * interval_share if counts["interval"] else 0.0
+    reserved = long_value + tempo_value + interval_value
+    if reserved > target_km:
+        if long_value > 0:
+            long_value = max(0.0, long_value - (reserved - target_km))
+            reserved = long_value + tempo_value + interval_value
+        if reserved > target_km and tempo_value + interval_value > target_km:
+            scale = target_km / (tempo_value + interval_value)
+            tempo_value *= scale
+            interval_value *= scale
+            reserved = target_km
+    easy_total = target_km - reserved
     each_easy = easy_total / counts["easy"] if counts["easy"] else 0.0
-    if each_easy > EASY_MAX_KM and counts["long"]:
-        extra_cap = target_km * LONG_MAX_SHARE
-        if long_cap is not None:
-            extra_cap = min(extra_cap, long_cap)
-        extra_cap = max(distances["long"], extra_cap)
-        distances["long"] = min(
-            distances["long"] + (each_easy - EASY_MAX_KM) * counts["easy"],
-            extra_cap,
-        )
+    if each_easy > EASY_MAX_KM:
+        overflow = (each_easy - EASY_MAX_KM) * counts["easy"]
+        if counts["long"]:
+            extra_cap = target_km * LONG_MAX_SHARE
+            if long_cap is not None:
+                extra_cap = min(extra_cap, long_cap)
+            extra_cap = max(long_value, extra_cap)
+            long_value = min(long_value + overflow, extra_cap)
         each_easy = EASY_MAX_KM
-    distances["easy"] = each_easy
-    return distances
+    return {
+        "long": long_value,
+        "tempo": tempo_value,
+        "interval": interval_value,
+        "easy": each_easy,
+    }
 
 
 def _distances_for_method(
@@ -272,11 +283,23 @@ def generate_week_draft(
             }
         )
 
+    sessions_km = round(sum(s["distance_km"] or 0 for s in sessions), 1)
+    target_planned = round(target, 1)
+    warnings: list[str] = []
+    if sessions_km < target_planned - 0.5:
+        target_display = sessions_km
+        warnings.append(
+            f"受长距离/单课距离上限限制，本周量按约 {sessions_km:.1f} km 安排"
+            f"（原目标 {target_planned:.1f} km）"
+        )
+    else:
+        target_display = target_planned
+
     plan_name = "滚动 7 天计划"
-    focus = f"周量约 {target:.1f} km"
+    focus = f"周量约 {target_display:.1f} km"
     if method == "hansons":
         plan_name = "滚动 7 天计划 · 汉森"
-        focus = f"汉森训练法 · 周量约 {target:.1f} km"
+        focus = f"汉森训练法 · 周量约 {target_display:.1f} km"
     draft = {
         "plan_name": plan_name,
         "start_date": today.isoformat(),
@@ -293,8 +316,9 @@ def generate_week_draft(
         "source": "generated_week",
         "basis": basis,
         "baseline_weekly_km": round(baseline, 1),
-        "target_weekly_km": round(target, 1),
+        "target_weekly_km": target_display,
         "run_days": sum(1 for kind in pattern if kind != "rest"),
+        "warnings": warnings,
         **_method_meta(method),
     }
     return {"draft": draft, "meta": meta}
@@ -486,6 +510,8 @@ def generate_race_draft(
     strength_habit = bool(level.get("strength")) if isinstance(level, dict) else False
 
     draft_weeks = []
+    week_volumes: list[float] = []
+    volume_limited = False
     for index, phase in enumerate(phases):
         week_monday = _monday(today) + timedelta(weeks=index)
         is_race_week = not truncated and index == weeks - 1
@@ -510,14 +536,20 @@ def generate_race_draft(
         if strength_habit and pattern.count("rest") >= 2 and not is_race_week:
             pattern[pattern.index("rest")] = "strength"
         if is_race_week:
-            pattern[race_day.isoweekday() - 1] = "race"
+            race_index = race_day.isoweekday() - 1
+            if pattern[race_index] == "rest":
+                easy_indexes = [i for i, kind in enumerate(pattern) if kind == "easy"]
+                if easy_indexes:
+                    before_race = [i for i in easy_indexes if i < race_index]
+                    pattern[before_race[-1] if before_race else easy_indexes[0]] = "rest"
+            pattern[race_index] = "race"
 
         distances = _distances_for_method(
             pattern,
             volumes[index],
             longs[index],
             method,
-            long_cap=long_cap if method == "hansons" else None,
+            long_cap=long_cap,
         )
         sessions = []
         for offset, kind in enumerate(pattern):
@@ -554,12 +586,25 @@ def generate_race_draft(
                 }
             )
         focus = "比赛周" if is_race_week else PHASE_LABELS[phase]
+        week_km = round(
+            sum(s["distance_km"] or 0 for s in sessions if s["type"] != "race"), 1
+        )
+        if week_km < round(volumes[index], 1) - 0.5:
+            volume_limited = True
         draft_weeks.append(
             {
                 "week_index": index + 1,
-                "focus": f"{focus} · 周量约 {volumes[index]:.1f} km",
+                "focus": f"{focus} · 周量约 {week_km:.1f} km",
                 "sessions": sessions,
             }
+        )
+        week_volumes.append(week_km)
+
+    if volume_limited:
+        warnings.append(
+            "受长距离/单课距离上限限制，部分周量低于目标；"
+            f"峰值周量约 {max(week_volumes):.1f} km"
+            f"（原计划 {round(max(volumes), 1):.1f} km）"
         )
 
     method_suffix = "（汉森）" if method == "hansons" else ""
@@ -575,7 +620,7 @@ def generate_race_draft(
         "source": "generated_race",
         "basis": basis,
         "baseline_weekly_km": round(baseline, 1),
-        "peak_weekly_km": round(max(volumes), 1),
+        "peak_weekly_km": round(max(week_volumes), 1),
         "weeks": weeks,
         "warnings": warnings,
         **_method_meta(method),

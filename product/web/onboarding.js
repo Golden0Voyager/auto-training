@@ -119,6 +119,8 @@
       const method = text(source.trainingMethod) || 'balanced';
       if (TRAINING_METHODS.indexOf(method) === -1) {
         errors.push('训练方法不在可选范围内。');
+      } else if (text(source.goalType) === 'recovery' && method === 'hansons') {
+        errors.push('减量/恢复目标请使用通用均衡方法。');
       } else if (
         method === 'hansons' &&
         Number.isFinite(weeklyKm) &&
