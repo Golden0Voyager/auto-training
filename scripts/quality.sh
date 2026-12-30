@@ -19,6 +19,8 @@ uv run pytest --cov --cov-report=term-missing
 uv run coverage report
 
 cd "$ROOT"
+# 质检统一走公共演示种子，避免本机私有 seed.local.js 影响语法检查与测试
+SEED_PUBLIC_ONLY=1 sh scripts/sync-shared.sh
 find product/web assets test mp -name '*.js' -not -path '*/node_modules/*' -print0 \
   | xargs -0 -n1 node --check
 node --test product/web/test/*.test.js

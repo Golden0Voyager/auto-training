@@ -9,10 +9,10 @@ function ok(name, cond, extra) {
 
 console.log('\n== 1. VDOT 反算（与 Daniels 表对照）==');
 const cases = [
-  ['5K 20:00', '5k', 1211, 47, 51],
-  ['10K 45:00', '10k', 2542, 46, 50],
-  ['半马 1:40:00', 'half', 5597, 46, 50],
-  ['全马 3:30:00', 'marathon', 11355, 48, 52],
+  ['5K 20:00', '5k', 1200, 48, 51],
+  ['10K 45:00', '10k', 2700, 44, 47],
+  ['半马 1:40:00', 'half', 6000, 44, 47],
+  ['全马 3:30:00', 'marathon', 12600, 43, 46],
 ];
 cases.forEach(([label, d, t, lo, hi]) => {
   const v = E.vdotFromRace(E.DIST_M[d], t);
@@ -182,6 +182,22 @@ console.log('\n== 13. paceFirst 配速主导与 96% 寿命降级 ==');
   const nearEnd = mk('nearEnd', 970, { fast: 290, slow: 340 });
   const r2 = E.matchShoes(s, [nearEnd, perfectNew], { paceFirst: true });
   ok('paceFirst 97% 寿命用量降级排后并提示 96%', r2.picks[0].shoe.id === 'perfectNew' && r2.picks[1].warnings.some(w => w.includes('96%')), r2.picks.map(p => p.shoe.id + ':' + p.score).join(' > '));
+})();
+
+console.log('\n== 14. 公开仓库覆盖机制文件检查 ==');
+(function () {
+  const fs = require('fs');
+  const path = require('path');
+  const html = fs.readFileSync(path.join(__dirname, '../index.html'), 'utf8');
+  const idxSeed = html.indexOf('assets/seed.js');
+  const idxLocal = html.indexOf('assets/seed.local.js');
+  const idxStore = html.indexOf('assets/store.js');
+  ok('index.html: seed.local.js 在 seed.js 之后、store.js 之前',
+    idxSeed >= 0 && idxLocal > idxSeed && idxStore > idxLocal,
+    'seed@' + idxSeed + ' local@' + idxLocal + ' store@' + idxStore);
+  const gi = fs.readFileSync(path.join(__dirname, '../.gitignore'), 'utf8');
+  ok('.gitignore 含私有种子与小程序生成物规则',
+    /^assets\/seed\.local\.js$/m.test(gi) && /^mp\/miniprogram\/utils\/seed\.js$/m.test(gi));
 })();
 
 console.log('\n----------------------------------------');

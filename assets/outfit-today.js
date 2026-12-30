@@ -18,7 +18,7 @@ window.OUTFIT_TODAY = {
     "distance_km": 10.0,
     "name": "E 有氧 10 km",
     "constraint": "≤140",
-    "source": "docs/running/demo-race-plan.md"
+    "source": "demo-plan"
   },
   "summary": "indoor，21°C，E 有氧 10 km 60min：Trail 跑步速干短袖-黑色（Ronhill） + 深蓝色跑步速干短裤（Spider） + 跑步防滑包裹马拉松中袜-红/蓝（361 Degrees）",
   "rest_day": false,

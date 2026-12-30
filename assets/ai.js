@@ -189,7 +189,7 @@
       if (x.type === 'MP') return b + x.distance * 0.7;
       return b;
     }, 0), 0);
-    out.push('- MP 总剂量约 **' + Math.round(mpKm) + 'km**，全部嵌在长距离或专门 MP 课里。这是破三的关键变量，不是可选项。');
+    out.push('- MP 总剂量约 **' + Math.round(mpKm) + 'km**，全部嵌在长距离或专门 MP 课里。这是当前目标的关键变量，不是可选项。');
     const longest = Math.max.apply(null, d.plan.weeks.map(w => Math.max.apply(null,
       w.sessions.filter(x => ['LONG', 'MP_LONG'].indexOf(x.type) >= 0).map(x => x.distance || 0))));
     out.push('- 训练最长单次 **' + longest + 'km**。' + (longest < 30
