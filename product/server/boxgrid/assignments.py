@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from .garmin_source import normalize_gear_id
@@ -9,7 +9,7 @@ from .shoes import recompute_mileage
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def assign_from_garmin_gear(conn: sqlite3.Connection, user_id: str) -> int:

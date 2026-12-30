@@ -2,7 +2,6 @@ import io
 import json
 import pathlib
 
-
 FIX = pathlib.Path(__file__).parent / "fixtures"
 
 

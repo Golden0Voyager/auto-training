@@ -7,7 +7,6 @@ from typing import Any
 from .documents import extract_document
 from .vision import VisionClient
 
-
 MAX_WEEKS = 30
 MAX_SESSIONS_PER_WEEK = 14
 SESSION_TYPES = {

@@ -1,7 +1,6 @@
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-
 
 SCHEMA_PATH = Path(__file__).parent / "schema.sql"
 
@@ -19,7 +18,7 @@ def connect(path: Path) -> sqlite3.Connection:
 def init_db(conn: sqlite3.Connection) -> None:
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
     _ensure_columns(conn)
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     conn.execute(
         "INSERT OR IGNORE INTO users (id, email, created_at) VALUES (?, ?, ?)",
         ("u_local", "local@boxgrid", now),

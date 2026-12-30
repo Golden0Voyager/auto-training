@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -11,7 +11,7 @@ from boxgrid.profile_service import load_profile, save_profile
 
 
 def _iso(days_ago: float) -> str:
-    moment = datetime.now(timezone.utc) - timedelta(days=days_ago)
+    moment = datetime.now(UTC) - timedelta(days=days_ago)
     return moment.strftime("%Y-%m-%dT%H:%M:%S")
 
 
@@ -79,7 +79,7 @@ def seeded_profile(conn):
             "goal": {"type": "general"},
             "improve": ["endurance"],
             "level": {"weekly_km": 40, "days_per_week": 4},
-            "onboarding_completed_at": datetime.now(timezone.utc).isoformat(),
+            "onboarding_completed_at": datetime.now(UTC).isoformat(),
         },
     )
 
@@ -374,7 +374,7 @@ def test_self_reported_level_is_low_confidence_baseline_without_watch(conn):
         {
             "goal": {"type": "general"},
             "level": {"weekly_km": 40, "longest_km": 18, "days_per_week": 4},
-            "onboarding_completed_at": datetime.now(timezone.utc).isoformat(),
+            "onboarding_completed_at": datetime.now(UTC).isoformat(),
         },
     )
     result = analyze_profile(conn, "u_local")
@@ -424,7 +424,7 @@ def _seed_api_user(client):
             {
                 "goal": {"type": "general"},
                 "level": {"weekly_km": 20, "days_per_week": 3},
-                "onboarding_completed_at": datetime.now(timezone.utc).isoformat(),
+                "onboarding_completed_at": datetime.now(UTC).isoformat(),
             },
         )
         _insert_run(conn, "api-easy", days_ago=2)
