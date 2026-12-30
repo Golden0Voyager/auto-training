@@ -2,14 +2,14 @@ from __future__ import annotations
 
 import json
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .activities import normalize_garmin_activity, upsert_activities
-from .garmin_source import GarminSource, SyncAuthError, normalize_gear_id
+from .garmin_source import GarminSource, normalize_gear_id
 
 
 def _now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _merge_activity_gear(record, gear_rows: list[dict]) -> None:

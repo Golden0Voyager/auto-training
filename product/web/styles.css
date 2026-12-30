@@ -727,6 +727,18 @@ body {
 
 .tab { min-height: 38px; padding: 7px 14px; border-radius: 999px; border-color: var(--line); background: var(--panel-2); }
 .tab.is-active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.matrix__tabs { padding: 0; scrollbar-width: none; }
+.matrix__tabs::-webkit-scrollbar { display: none; }
+.matrix__tab { position: relative; }
+.matrix__tab[aria-selected="true"] { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
+.matrix__tab[aria-selected="true"]::after {
+  content: "";
+  position: absolute;
+  left: 14px;
+  right: 14px;
+  bottom: 3px;
+  border-bottom: 2px solid var(--accent);
+}
 
 /* Shoe list with life bars */
 .shoe, .unassigned__item {

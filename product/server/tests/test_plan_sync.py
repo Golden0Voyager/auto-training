@@ -1,6 +1,6 @@
 import json
 import pathlib
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 import pytest
 
@@ -164,7 +164,7 @@ def test_sync_strength_only_does_not_create_running_sessions(conn, fake_plan_sou
 
 
 def test_sync_running_missing_distance_degrades(conn, fake_plan_source):
-    result = sync_garmin_plans(conn, "u_local", fake_plan_source)
+    sync_garmin_plans(conn, "u_local", fake_plan_source)
     rows = conn.execute("SELECT distance_km FROM plan_sessions").fetchall()
     assert any(row["distance_km"] is None for row in rows)
 
@@ -527,7 +527,7 @@ def test_activity_sync_runs_classification(client):
     class RecentRunSource(FakeGarminSource):
         def fetch_activities(self, start_date, end_date):
             started = (
-                datetime.now(timezone.utc) - timedelta(days=2)
+                datetime.now(UTC) - timedelta(days=2)
             ).strftime("%Y-%m-%d %H:%M:%S")
             return [
                 {

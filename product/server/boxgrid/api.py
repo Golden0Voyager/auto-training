@@ -1,16 +1,17 @@
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 from dataclasses import asdict
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Literal
 from uuid import uuid4
 
+from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
-from cryptography.fernet import InvalidToken
 
 from . import assignments, auth, documents
 from . import shoes as shoes_service
@@ -55,7 +56,6 @@ from .profile_service import (
 )
 from .security import decrypt_secret, encrypt_secret
 from .sync import sync_garmin
-
 
 router = APIRouter(prefix="/api")
 auth_router = APIRouter()
@@ -165,10 +165,11 @@ def get_source(
             status_code=400, detail="Garmin 连接已失效，请重新粘贴 token"
         ) from exc
 
-    if row["garmin_is_cn"] is None:
-        is_cn = _env_garmin_is_cn()
-    else:
-        is_cn = bool(row["garmin_is_cn"])
+    is_cn = (
+        _env_garmin_is_cn()
+        if row["garmin_is_cn"] is None
+        else bool(row["garmin_is_cn"])
+    )
     try:
         client, refreshed = load_garmin_client_from_token(token_json, is_cn)
     except SyncAuthError as exc:
@@ -352,10 +353,8 @@ def _export_plan_uploads(conn, user_id: str) -> list[dict]:
     )
     for row in rows:
         if row["parsed_json"]:
-            try:
+            with contextlib.suppress(TypeError, ValueError):
                 row["parsed_json"] = json.loads(row["parsed_json"])
-            except (TypeError, ValueError):
-                pass
     return rows
 
 
@@ -517,7 +516,7 @@ def onboarding(
         patch["paces_calibrated"] = False
     if not patch.get("timezone"):
         patch["timezone"] = DEFAULT_PROFILE["timezone"]
-    patch["onboarding_completed_at"] = datetime.now(timezone.utc).isoformat()
+    patch["onboarding_completed_at"] = datetime.now(UTC).isoformat()
 
     profile = save_profile(conn, user["id"], patch)
     return {"profile": profile, "needs_onboarding": False}
@@ -794,7 +793,7 @@ def _record_plan_upload(
     error: str | None = None,
 ) -> str:
     upload_id = f"upload_{uuid4().hex}"
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     mime = (mime or "application/octet-stream")[:PLAN_UPLOAD_MAX_MIME]
     conn.execute(
         "INSERT INTO plan_uploads "
