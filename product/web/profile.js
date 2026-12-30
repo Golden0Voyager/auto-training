@@ -330,13 +330,19 @@
   async function saveGarminToken() {
     const input = el('settings-token');
     const token = input ? input.value.trim() : '';
+    const region = el('settings-garmin-region');
+    const regionValue = region ? region.value : '';
     if (!token) {
       setSettingsStatus('先粘贴 garmin_tokens.json 的内容。', 'error');
       return;
     }
+    if (regionValue !== 'cn' && regionValue !== 'global') {
+      setSettingsStatus('请选择 Garmin 账号区域（中国大陆或国际区）。', 'error');
+      return;
+    }
     setSettingsStatus('正在保存…');
     try {
-      await API.saveGarminToken(token);
+      await API.saveGarminToken(token, regionValue === 'cn');
       if (input) input.value = '';
       setSettingsStatus('Garmin 连接已保存。', 'ok');
     } catch (error) {
