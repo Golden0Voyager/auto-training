@@ -244,10 +244,11 @@ def generate_week_draft(
     increase = VOLUME_INCREASE if basis == "recent_28d" else 0.0
     target = baseline * (1 + increase)
 
-    if method == "hansons":
-        pattern = _hansons_pattern(_run_days(profile))
-    else:
-        pattern = list(PATTERNS[_run_days(profile)])
+    pattern = (
+        _hansons_pattern(_run_days(profile))
+        if method == "hansons"
+        else list(PATTERNS[_run_days(profile)])
+    )
     if target < HARD_MIN_WEEKLY_KM or (
         method == "balanced" and _goal_type(profile) == "recovery"
     ):

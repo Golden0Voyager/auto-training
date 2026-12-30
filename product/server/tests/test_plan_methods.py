@@ -3,7 +3,7 @@ from __future__ import annotations
 import json
 import re
 import sqlite3
-from datetime import date, datetime, timedelta, timezone
+from datetime import UTC, date, datetime, timedelta
 
 from fastapi.testclient import TestClient
 
@@ -23,7 +23,7 @@ def _set_profile(client: TestClient, profile: dict) -> None:
             "VALUES ('u_local', ?, ?) "
             "ON CONFLICT(user_id) DO UPDATE SET profile_json = excluded.profile_json",
             (json.dumps(profile, ensure_ascii=False),
-             datetime.now(timezone.utc).isoformat()),
+             datetime.now(UTC).isoformat()),
         )
         conn.commit()
     finally:
@@ -349,7 +349,7 @@ def test_generate_race_reports_actual_volume_when_caps_limit_target(client):
     assert body["meta"]["peak_weekly_km"] == max(actual)
     warnings = body["meta"]["warnings"]
     assert any("上限" in warning for warning in warnings)
-    for week, km in zip(weeks, actual):
+    for week, km in zip(weeks, actual, strict=True):
         assert f"{km:.1f}" in week["focus"]
 
 
