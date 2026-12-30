@@ -1,13 +1,12 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta
 
 from fastapi import Response
 
 from . import security
 from .invites import consume_invite
-
 
 SESSION_COOKIE = "boxgrid_session"
 SESSION_DAYS = 30
@@ -15,7 +14,7 @@ MAGIC_LINK_MINUTES = 15
 
 
 def _now() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 def request_magic_link(conn, email: str, invite_code: str | None, sender, base_url: str) -> str | None:
