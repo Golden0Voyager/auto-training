@@ -1,0 +1,134 @@
+const test = require('node:test');
+const assert = require('node:assert');
+
+const Shoes = require('../shoes.js');
+
+const ROLES = ['RACE', 'RECOVERY', 'SPEED', 'LONG', 'DAILY'];
+
+function matchesSelector(node, selector) {
+  const pairs = Array.from(selector.matchAll(/\[([a-z-]+)="([^"]*)"\]/g));
+  return pairs.every((pair) => node.getAttribute(pair[1]) === pair[2]);
+}
+
+function queryDescendants(node, selector) {
+  let found = [];
+  node.children.forEach((child) => {
+    if (matchesSelector(child, selector)) found.push(child);
+    found = found.concat(queryDescendants(child, selector));
+  });
+  return found;
+}
+
+function createNode(spec) {
+  spec = spec || {};
+  const attrs = { id: spec.id || '', role: spec.role || null, 'aria-selected': spec.ariaSelected || null };
+  const node = {
+    id: spec.id || '',
+    attrs: attrs,
+    hidden: !!spec.hidden,
+    children: [],
+    parentNode: null,
+    focusCalls: [],
+  };
+  node.getAttribute = (name) => (Object.prototype.hasOwnProperty.call(attrs, name) ? attrs[name] : null);
+  node.focus = (options) => { node.focusCalls.push(options || null); };
+  node.contains = (candidate) => candidate === node || node.children.some((child) => child.contains(candidate));
+  node.closest = (selector) => {
+    const role = /^\[role="(.+)"\]$/.exec(selector);
+    if (!role) return null;
+    let current = node;
+    while (current) {
+      if (current.getAttribute('role') === role[1]) return current;
+      current = current.parentNode;
+    }
+    return null;
+  };
+  node.querySelector = (selector) => queryDescendants(node, selector)[0] || null;
+  (spec.children || []).forEach((child) => {
+    child.parentNode = node;
+    node.children.push(child);
+  });
+  return node;
+}
+
+function buildMatrixTree(selectedRole, excludedRole) {
+  const roleKeys = ROLES.filter((key) => key !== excludedRole);
+  const tabs = roleKeys.map((key) => createNode({
+    id: 'matrix-tab-' + key,
+    role: 'tab',
+    ariaSelected: key === selectedRole ? 'true' : 'false',
+  }));
+  const panels = roleKeys.map((key) => createNode({
+    id: 'matrix-panel-' + key,
+    role: 'tabpanel',
+    hidden: key !== selectedRole,
+    children: key === selectedRole ? [createNode({ id: 'panel-link-' + key })] : [],
+  }));
+  return createNode({
+    id: 'matrix',
+    children: [createNode({ id: 'matrix-tabs', role: 'tablist', children: tabs })].concat(panels),
+  });
+}
+
+test('captures a focused tab and restores focus to the new tab after re-render', () => {
+  const before = buildMatrixTree('LONG');
+  const focus = Shoes.captureMatrixFocus(before, before.querySelector('[id="matrix-tab-LONG"]'));
+  assert.deepStrictEqual(focus, { type: 'tab', id: 'matrix-tab-LONG' });
+
+  const after = buildMatrixTree('LONG');
+  assert.strictEqual(Shoes.restoreMatrixFocus(after, focus), true);
+  const newTab = after.querySelector('[id="matrix-tab-LONG"]');
+  assert.strictEqual(newTab.focusCalls.length, 1);
+  assert.deepStrictEqual(newTab.focusCalls[0], { preventScroll: true });
+  assert.strictEqual(after.querySelector('[id="matrix-tab-RACE"]').focusCalls.length, 0);
+});
+
+test('captures focus inside a panel and restores focus to the visible new panel', () => {
+  const before = buildMatrixTree('LONG');
+  const focus = Shoes.captureMatrixFocus(before, before.querySelector('[id="panel-link-LONG"]'));
+  assert.deepStrictEqual(focus, { type: 'panel', id: 'matrix-panel-LONG' });
+
+  const after = buildMatrixTree('LONG');
+  assert.strictEqual(Shoes.restoreMatrixFocus(after, focus), true);
+  const newPanel = after.querySelector('[id="matrix-panel-LONG"]');
+  assert.strictEqual(newPanel.focusCalls.length, 1);
+  assert.deepStrictEqual(newPanel.focusCalls[0], { preventScroll: true });
+});
+
+test('does not steal focus when it was outside the matrix container', () => {
+  const matrix = buildMatrixTree('LONG');
+  const syncButton = createNode({ id: 'sync' });
+  assert.strictEqual(Shoes.captureMatrixFocus(matrix, syncButton), null);
+  assert.strictEqual(Shoes.captureMatrixFocus(matrix, matrix), null);
+  assert.strictEqual(Shoes.restoreMatrixFocus(matrix, null), false);
+  ROLES.forEach((key) => {
+    assert.strictEqual(matrix.querySelector('[id="matrix-tab-' + key + '"]').focusCalls.length, 0);
+    assert.strictEqual(matrix.querySelector('[id="matrix-panel-' + key + '"]').focusCalls.length, 0);
+  });
+});
+
+test('falls back to the selected tab when the focused tab is gone after re-render', () => {
+  const before = buildMatrixTree('LONG');
+  const focus = Shoes.captureMatrixFocus(before, before.querySelector('[id="matrix-tab-LONG"]'));
+
+  const after = buildMatrixTree('DAILY', 'LONG');
+  assert.ok(!after.querySelector('[id="matrix-tab-LONG"]'), 'LONG tab must be absent after re-render');
+  assert.strictEqual(Shoes.restoreMatrixFocus(after, focus), true);
+  const selected = after.querySelector('[role="tab"][aria-selected="true"]');
+  assert.strictEqual(selected.id, 'matrix-tab-DAILY');
+  assert.strictEqual(selected.focusCalls.length, 1);
+  assert.deepStrictEqual(selected.focusCalls[0], { preventScroll: true });
+});
+
+test('falls back to the selected tab when the focused panel is now hidden', () => {
+  const before = buildMatrixTree('LONG');
+  const focus = Shoes.captureMatrixFocus(before, before.querySelector('[id="matrix-panel-LONG"]'));
+
+  const after = buildMatrixTree('DAILY');
+  const hiddenPanel = after.querySelector('[id="matrix-panel-LONG"]');
+  assert.strictEqual(hiddenPanel.hidden, true, 'LONG panel must exist but be hidden');
+  assert.strictEqual(Shoes.restoreMatrixFocus(after, focus), true);
+  const selected = after.querySelector('[role="tab"][aria-selected="true"]');
+  assert.strictEqual(selected.focusCalls.length, 1);
+  assert.strictEqual(hiddenPanel.focusCalls.length, 0);
+});
