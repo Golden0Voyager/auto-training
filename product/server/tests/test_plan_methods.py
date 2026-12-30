@@ -260,7 +260,7 @@ def test_generate_race_hansons_rejects_ineligible_profile(client):
 def test_distances_never_negative_when_reservations_exceed_budget():
     pattern = ["interval", "easy", "tempo", "easy", "easy", "long", "rest"]
     distances = _distances_for_method(pattern, 30, 24, "hansons", long_cap=26.0)
-    assert all(value >= 0 for value in distances.values())
+    assert all(value > 0 for value in distances.values())
     total = (
         distances["easy"] * pattern.count("easy")
         + distances["long"]
@@ -288,8 +288,8 @@ def test_generate_race_hansons_keeps_distances_non_negative(client):
     assert r.status_code == 200, r.text
     for week in r.json()["draft"]["weeks"]:
         for session in week["sessions"]:
-            if session["distance_km"] is not None:
-                assert session["distance_km"] >= 0, week["focus"]
+            if session["type"] in ("easy", "long", "tempo", "interval"):
+                assert session["distance_km"] > 0, week["focus"]
 
 
 def _week_sessions_km(week: dict) -> float:
@@ -425,3 +425,33 @@ def test_generate_race_sunday_race_balanced_keeps_run_days(client):
     running = [k for k in kinds if k not in ("rest", "strength")]
     assert len(running) == 4, kinds
     assert kinds.count("rest") >= 3
+
+
+def test_hansons_tempo_notes_match_marathon_pace(client):
+    _set_profile(client, {
+        "goal": {"type": "general"},
+        "training_method": "hansons",
+        "level": {"weekly_km": 40, "days_per_week": 5},
+    })
+    week = client.post("/api/plans/generate/week").json()["draft"]["weeks"][0]
+    tempo_week = next(s for s in week["sessions"] if s["type"] == "tempo")
+    assert tempo_week["notes"] == "马拉松配速节奏"
+
+    race_day = _monday(date.today()) + timedelta(weeks=11, days=6)
+    _set_profile(client, {
+        "goal": {"type": "race", "race_distance": "full", "race_date": race_day.isoformat()},
+        "training_method": "hansons",
+        "level": {"weekly_km": 40, "days_per_week": 5, "longest_km": 16},
+    })
+    race = client.post("/api/plans/generate/race").json()["draft"]["weeks"][0]
+    tempos = [s for s in race["sessions"] if s["type"] == "tempo"]
+    assert tempos and all(s["notes"] == "马拉松配速节奏" for s in tempos)
+
+    _set_profile(client, {
+        "goal": {"type": "general"},
+        "training_method": "balanced",
+        "level": {"weekly_km": 40, "days_per_week": 4},
+    })
+    balanced = client.post("/api/plans/generate/week").json()["draft"]["weeks"][0]
+    t_bal = next(s for s in balanced["sessions"] if s["type"] == "tempo")
+    assert t_bal["notes"] == "乳酸阈值"

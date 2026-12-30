@@ -39,6 +39,7 @@ HANSONS_LONG_SHARE = 0.30
 HANSONS_TEMPO_SHARE = 0.15
 HANSONS_INTERVAL_SHARE = 0.10
 HANSONS_LONG_CAP_KM = {"full": 26.0, "half": 16.0, "other": 14.0}
+EASY_MIN_SESSION_KM = 2.0
 
 SESSION_NOTES = {
     "easy": "轻松跑",
@@ -182,34 +183,47 @@ def _distances(
         long_value = max(0.0, long_value)
     else:
         long_value = 0.0
-    tempo_value = target_km * tempo_share if counts["tempo"] else 0.0
-    interval_value = target_km * interval_share if counts["interval"] else 0.0
-    reserved = long_value + tempo_value + interval_value
-    if reserved > target_km:
-        if long_value > 0:
-            long_value = max(0.0, long_value - (reserved - target_km))
-            reserved = long_value + tempo_value + interval_value
-        if reserved > target_km and tempo_value + interval_value > target_km:
-            scale = target_km / (tempo_value + interval_value)
-            tempo_value *= scale
-            interval_value *= scale
-            reserved = target_km
-    easy_total = target_km - reserved
-    each_easy = easy_total / counts["easy"] if counts["easy"] else 0.0
-    if each_easy > EASY_MAX_KM:
-        overflow = (each_easy - EASY_MAX_KM) * counts["easy"]
+    tempo_value = max(0.0, target_km * tempo_share) if counts["tempo"] else 0.0
+    interval_value = max(0.0, target_km * interval_share) if counts["interval"] else 0.0
+
+    easy_count = counts["easy"]
+    min_each_easy = 0.0
+    if easy_count and target_km > 0:
+        slots = (
+            easy_count
+            + int(counts["long"] > 0)
+            + int(counts["tempo"] > 0)
+            + int(counts["interval"] > 0)
+        )
+        min_each_easy = min(EASY_MIN_SESSION_KM, target_km / slots)
+    min_easy_total = min_each_easy * easy_count
+
+    reserved_sum = long_value + tempo_value + interval_value
+    max_reserved = max(0.0, target_km - min_easy_total)
+    if reserved_sum > max_reserved and reserved_sum > 0:
+        scale = max_reserved / reserved_sum
+        long_value *= scale
+        tempo_value *= scale
+        interval_value *= scale
+
+    easy_total = target_km - (long_value + tempo_value + interval_value)
+    each_easy = easy_total / easy_count if easy_count else 0.0
+    if each_easy > EASY_MAX_KM and easy_count:
+        overflow = (each_easy - EASY_MAX_KM) * easy_count
         if counts["long"]:
             extra_cap = target_km * LONG_MAX_SHARE
             if long_cap is not None:
                 extra_cap = min(extra_cap, long_cap)
             extra_cap = max(long_value, extra_cap)
             long_value = min(long_value + overflow, extra_cap)
-        each_easy = EASY_MAX_KM
+        remaining_easy = max(0.0, target_km - (long_value + tempo_value + interval_value))
+        each_easy = min(EASY_MAX_KM, remaining_easy / easy_count)
+
     return {
-        "long": long_value,
-        "tempo": tempo_value,
-        "interval": interval_value,
-        "easy": each_easy,
+        "long": max(0.0, long_value),
+        "tempo": max(0.0, tempo_value),
+        "interval": max(0.0, interval_value),
+        "easy": max(0.0, each_easy),
     }
 
 
@@ -280,7 +294,11 @@ def generate_week_draft(
                 "duration_min": None,
                 "target_pace": _pace_band(paces, pace_key) if pace_key else None,
                 "intensity": INTENSITY_BY_TYPE[kind],
-                "notes": SESSION_NOTES[kind],
+                "notes": (
+                    "马拉松配速节奏"
+                    if kind == "tempo" and pace_key == "M"
+                    else SESSION_NOTES[kind]
+                ),
             }
         )
 
@@ -574,7 +592,11 @@ def generate_race_draft(
                     pace_key = "M"
                 pace = _pace_band(paces, pace_key) if pace_key else None
                 intensity = INTENSITY_BY_TYPE.get(kind, "easy")
-                note = SESSION_NOTES.get(kind, kind)
+                note = (
+                    "马拉松配速节奏"
+                    if kind == "tempo" and pace_key == "M"
+                    else SESSION_NOTES.get(kind, kind)
+                )
             sessions.append(
                 {
                     "day_of_week": day.isoweekday(),
