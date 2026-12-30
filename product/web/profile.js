@@ -32,6 +32,14 @@
     half: '半程马拉松',
     full: '全程马拉松',
   };
+  const TRAINING_METHOD_LABELS = {
+    balanced: '通用均衡',
+    hansons: '汉森训练法',
+  };
+  const TRAINING_METHOD_OPTIONS = [
+    ['balanced', '通用均衡（默认）'],
+    ['hansons', '汉森训练法'],
+  ];
 
   function esc(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
@@ -119,6 +127,38 @@
     }
     if (level.strength === true) parts.push('有力量训练');
     return parts.length ? parts.join(' · ') : '未设置';
+  }
+
+  function trainingMethod(profile) {
+    const value = text(profile && profile.training_method);
+    return Object.prototype.hasOwnProperty.call(TRAINING_METHOD_LABELS, value)
+      ? value
+      : 'balanced';
+  }
+
+  function renderTrainingMethod(profile) {
+    const current = trainingMethod(profile);
+    const options = TRAINING_METHOD_OPTIONS.map(function (item) {
+      return '<option value="' + esc(item[0]) + '"' +
+        (item[0] === current ? ' selected' : '') + '>' + esc(item[1]) + '</option>';
+    }).join('');
+    return [
+      '<section class="panel">',
+      '<div class="panel__head">',
+      '<h2>训练方法</h2>',
+      '<p>生成 7 天或比赛周期计划时，按所选方法安排周结构、周量和配速。</p>',
+      '</div>',
+      '<div class="panel__body">',
+      '<label class="field"><span>训练方法</span>',
+      '<select id="profile-training-method">' + options + '</select></label>',
+      '<p class="muted">汉森训练法需要每周至少 5 天、当前周跑量至少 30 km；不满足时请选通用均衡。</p>',
+      '<div class="settings__actions">',
+      '<button id="profile-save-method" class="btn" type="button">保存训练方法</button>',
+      '</div>',
+      '<p id="profile-method-status" class="status" role="status"></p>',
+      '</div>',
+      '</section>',
+    ].join('');
   }
 
   function answer(question, value) {
@@ -217,9 +257,11 @@
       answer('训练目标', goalText(data)),
       answer('想提高', improveText(data)),
       answer('当前水平', levelText(data)),
+      answer('训练方法', TRAINING_METHOD_LABELS[trainingMethod(data)]),
       '</div>',
       '</div>',
       '</section>',
+      renderTrainingMethod(data),
       '<section class="panel">',
       '<div class="panel__head">',
       '<h2>画像分析</h2>',
@@ -238,7 +280,10 @@
     ].join('');
   }
 
-  return { renderProfile: renderProfile };
+  return {
+    renderProfile: renderProfile,
+    TRAINING_METHOD_LABELS: TRAINING_METHOD_LABELS,
+  };
 });
 
 (function () {
@@ -265,6 +310,13 @@
 
   function setSettingsStatus(message, kind) {
     const node = el('settings-conn-status');
+    if (!node) return;
+    node.textContent = message || '';
+    node.className = 'status' + (kind ? ' status--' + kind : '');
+  }
+
+  function setMethodStatus(message, kind) {
+    const node = el('profile-method-status');
     if (!node) return;
     node.textContent = message || '';
     node.className = 'status' + (kind ? ' status--' + kind : '');
@@ -327,6 +379,50 @@
     }
   }
 
+  let methodSaving = false;
+
+  function setMethodControlsDisabled(disabled) {
+    ['profile-training-method', 'profile-save-method'].forEach(function (id) {
+      const node = el(id);
+      if (node) node.disabled = disabled;
+    });
+  }
+
+  async function saveTrainingMethod() {
+    if (methodSaving) return;
+    const select = el('profile-training-method');
+    const method = select ? select.value : '';
+    if (method !== 'balanced' && method !== 'hansons') {
+      setMethodStatus('请选择训练方法。', 'error');
+      return;
+    }
+    methodSaving = true;
+    setMethodControlsDisabled(true);
+    setMethodStatus('正在保存…');
+    try {
+      const payload = await API.saveProfile({ training_method: method });
+      state.profile = (payload && payload.profile) ||
+        Object.assign({}, state.profile || {}, { training_method: method });
+      const tokenInput = el('settings-token');
+      const regionInput = el('settings-garmin-region');
+      const tokenDraft = tokenInput ? tokenInput.value : null;
+      const regionDraft = regionInput ? regionInput.value : null;
+      render();
+      const nextToken = el('settings-token');
+      const nextRegion = el('settings-garmin-region');
+      if (nextToken && tokenDraft !== null) nextToken.value = tokenDraft;
+      if (nextRegion && regionDraft !== null) nextRegion.value = regionDraft;
+      const labels = (Profile && Profile.TRAINING_METHOD_LABELS) || {};
+      const label = labels[method] || method;
+      setMethodStatus('训练方法已更新为「' + label + '」。', 'ok');
+    } catch (error) {
+      setMethodStatus(error.message || '保存失败，请重试。', 'error');
+    } finally {
+      methodSaving = false;
+      setMethodControlsDisabled(false);
+    }
+  }
+
   async function saveGarminToken() {
     const input = el('settings-token');
     const token = input ? input.value.trim() : '';
@@ -343,7 +439,8 @@
     setSettingsStatus('正在保存…');
     try {
       await API.saveGarminToken(token, regionValue === 'cn');
-      if (input) input.value = '';
+      const liveInput = el('settings-token');
+      if (liveInput && liveInput.value.trim() === token) liveInput.value = '';
       setSettingsStatus('Garmin 连接已保存。', 'ok');
     } catch (error) {
       setSettingsStatus(error.message, 'error');
@@ -399,6 +496,10 @@
         }
         if (event.target.closest('#settings-delete')) {
           deleteAccount();
+          return;
+        }
+        if (event.target.closest('#profile-save-method')) {
+          saveTrainingMethod();
           return;
         }
         if (event.target.closest('#settings-save-token')) {

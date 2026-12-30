@@ -64,3 +64,13 @@ test('saveGarminToken sends selected account region', async () => {
   assert.deepEqual(JSON.parse(calls[0].options.body), { token: 'token-cn', is_cn: true });
   assert.deepEqual(JSON.parse(calls[1].options.body), { token: 'token-global', is_cn: false });
 });
+
+test('saveProfile sends a profile patch with PUT', async () => {
+  const { api, calls } = loadApi();
+  await api.saveProfile({ training_method: 'hansons' });
+  assert.equal(calls[0].url, '/api/profile');
+  assert.equal(calls[0].options.method, 'PUT');
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    profile: { training_method: 'hansons' },
+  });
+});

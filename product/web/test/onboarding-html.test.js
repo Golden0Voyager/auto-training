@@ -11,3 +11,11 @@ test('onboarding has a Garmin account region selector', () => {
   assert.ok(html.includes('garmin.cn'));
   assert.ok(html.includes('garmin.com'));
 });
+
+test('onboarding has a training method selector with balanced and Hansons options', () => {
+  const html = fs.readFileSync(path.join(__dirname, '..', 'onboarding.html'), 'utf8');
+  assert.ok(html.includes('id="training-method"'));
+  assert.ok(html.includes('value="balanced"'));
+  assert.ok(html.includes('value="hansons"'));
+  assert.ok(html.includes('汉森训练法'));
+});

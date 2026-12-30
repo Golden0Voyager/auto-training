@@ -5,6 +5,7 @@
   'use strict';
 
   const GOAL_TYPES = ['race', 'general', 'recovery'];
+  const TRAINING_METHODS = ['balanced', 'hansons'];
   const DISTANCE_OPTIONS = ['5k', '10k', 'half', 'full', 'other'];
   const DISTANCE_KM = { '5k': 5, '10k': 10, half: 21.0975, full: 42.195 };
 
@@ -115,6 +116,19 @@
       if (!Number.isInteger(days) || days < 1 || days > 7) {
         errors.push('每周可训练天数请选 1–7 天。');
       }
+      const method = text(source.trainingMethod) || 'balanced';
+      if (TRAINING_METHODS.indexOf(method) === -1) {
+        errors.push('训练方法不在可选范围内。');
+      } else if (text(source.goalType) === 'recovery' && method === 'hansons') {
+        errors.push('减量/恢复目标请使用通用均衡方法。');
+      } else if (
+        method === 'hansons' &&
+        Number.isFinite(weeklyKm) &&
+        Number.isInteger(days) &&
+        (days < 5 || weeklyKm < 30)
+      ) {
+        errors.push('汉森训练法需要每周至少 5 天训练且当前周跑量至少 30 km。');
+      }
 
       const pbKind = text(source.pbDistance);
       const pbTime = text(source.pbTime);
@@ -188,7 +202,16 @@
       }
     }
 
-    return { goal: goal, improve: improve, level: level };
+    const method = text(source.trainingMethod);
+    const trainingMethod = TRAINING_METHODS.indexOf(method) === -1
+      ? 'balanced'
+      : method;
+    return {
+      goal: goal,
+      improve: improve,
+      level: level,
+      training_method: trainingMethod,
+    };
   }
 
   return {
@@ -239,6 +262,7 @@
       pbDistance: value('pb-distance'),
       pbDistanceCustom: value('pb-distance-custom'),
       pbTime: value('pb-time'),
+      trainingMethod: value('training-method'),
       strength: Boolean(el('strength') && el('strength').checked),
       garminToken: value('garmin-token'),
       garminRegion: value('garmin-region'),

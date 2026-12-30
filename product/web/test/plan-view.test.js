@@ -449,3 +449,15 @@ test('renderWeek switches only the previewed week and offers return to current',
   const invalid = P.renderWeek(plan, { selectedWeek: 99 });
   assert.ok(invalid.includes('第 2 周课表'));
 });
+
+test('renderGenerationMeta shows training method label', () => {
+  const html = P.renderGenerationMeta({
+    source: 'generated_race',
+    basis: 'recent_28d',
+    baseline_weekly_km: 40,
+    weeks: 12,
+    training_method: 'hansons',
+    training_method_label: '汉森训练法',
+  });
+  assert.ok(html.includes('训练方法：汉森训练法'));
+});

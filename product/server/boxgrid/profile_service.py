@@ -17,15 +17,31 @@ DEFAULT_PROFILE: dict[str, Any] = {
     "cadence": 180,
     "overpronation": False,
     "timezone": "Asia/Shanghai",
+    "training_method": "balanced",
 }
 
 GOAL_TYPES = {"race", "general", "recovery"}
+TRAINING_METHODS = ("balanced", "hansons")
+TRAINING_METHOD_LABELS = {
+    "balanced": "通用均衡",
+    "hansons": "汉森训练法",
+}
+HANSONS_MIN_DAYS = 5
+HANSONS_MIN_WEEKLY_KM = 30.0
 
 
 def _with_defaults(profile: dict[str, Any]) -> dict[str, Any]:
     merged = copy.deepcopy(DEFAULT_PROFILE)
     merged.update(profile)
+    if merged.get("training_method") not in TRAINING_METHODS:
+        merged["training_method"] = "balanced"
     return merged
+
+
+def validate_training_method(value: Any) -> str:
+    if not isinstance(value, str) or value not in TRAINING_METHODS:
+        raise ValueError("training_method 必须是 balanced 或 hansons")
+    return value
 
 
 def load_profile(conn, user_id: str) -> dict[str, Any]:
@@ -113,4 +129,18 @@ def validate_onboarding(profile: dict[str, Any]) -> dict[str, Any]:
     ):
         raise ValueError("level.days_per_week 必须为 1-7")
 
-    return copy.deepcopy(profile)
+    raw_method = profile.get("training_method", "balanced")
+    if raw_method is None:
+        raw_method = "balanced"
+    method = validate_training_method(raw_method)
+    if method == "hansons":
+        if goal_type == "recovery":
+            raise ValueError("减量/恢复目标请使用通用均衡方法")
+        if days_per_week < HANSONS_MIN_DAYS or weekly_km < HANSONS_MIN_WEEKLY_KM:
+            raise ValueError(
+                "汉森训练法需要每周至少 5 天训练且当前周跑量至少 30 km"
+            )
+
+    validated = copy.deepcopy(profile)
+    validated["training_method"] = method
+    return validated

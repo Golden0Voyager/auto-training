@@ -52,6 +52,7 @@ from .profile_service import (
     needs_onboarding,
     save_profile,
     validate_onboarding,
+    validate_training_method,
 )
 from .security import decrypt_secret, encrypt_secret
 from .sync import sync_garmin
@@ -449,7 +450,15 @@ def put_profile(
     user: dict = Depends(current_user),
     conn=Depends(get_conn),
 ) -> dict:
-    profile = save_profile(conn, user["id"], body.profile)
+    patch = dict(body.profile)
+    if "training_method" in patch:
+        try:
+            patch["training_method"] = validate_training_method(
+                patch["training_method"]
+            )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
+    profile = save_profile(conn, user["id"], patch)
     return {"profile": profile, "needs_onboarding": needs_onboarding(profile)}
 
 
