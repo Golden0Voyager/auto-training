@@ -97,7 +97,6 @@ def test_send_failure_releases_invite(conn):
 
 def test_verified_user_can_login_without_invite(conn, tmp_path):
     from boxgrid.email import LogEmailSender
-    from boxgrid.security import hash_token
 
     email = "returning@example.com"
     conn.execute(
