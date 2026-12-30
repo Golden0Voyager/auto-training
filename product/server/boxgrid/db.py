@@ -45,6 +45,7 @@ def _ensure_columns(conn: sqlite3.Connection) -> None:
         },
         "connections": {
             "encrypted_token": "encrypted_token TEXT",
+            "garmin_is_cn": "garmin_is_cn INTEGER",
         },
     }
     for table, columns in additions.items():
