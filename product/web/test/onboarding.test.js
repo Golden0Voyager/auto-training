@@ -95,8 +95,18 @@ test('watch step is optional except when connecting', () => {
   assert.ok(
     O.validateStep(4, {watchAction: 'connect', garminToken: ''}).length > 0
   );
+  assert.ok(
+    O.validateStep(4, {watchAction: 'connect', garminToken: '{"token": 1}'}).length > 0
+  );
+  assert.ok(
+    O.validateStep(4, {watchAction: 'connect', garminToken: '{"token": 1}', garminRegion: 'mars'}).length > 0
+  );
   assert.deepEqual(
-    O.validateStep(4, {watchAction: 'connect', garminToken: '{"token": 1}'}),
+    O.validateStep(4, {watchAction: 'connect', garminToken: '{"token": 1}', garminRegion: 'cn'}),
+    []
+  );
+  assert.deepEqual(
+    O.validateStep(4, {watchAction: 'connect', garminToken: '{"token": 1}', garminRegion: 'global'}),
     []
   );
 });
