@@ -418,6 +418,9 @@
     } else {
       return '';
     }
+    const methodLabel = text(meta.training_method_label) ||
+      ({ balanced: '通用均衡', hansons: '汉森训练法' }[text(meta.training_method)] || '');
+    if (methodLabel) lines.push('训练方法：' + methodLabel);
     const warnings = Array.isArray(meta.warnings) ? meta.warnings : [];
     const warningHtml = warnings.length
       ? '<ul class="draft-generation__warnings">' + warnings.map(function (warning) {
