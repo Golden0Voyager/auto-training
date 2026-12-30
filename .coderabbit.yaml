@@ -1,0 +1,13 @@
+# yaml-language-server: $schema=https://www.coderabbit.ai/integrations/schema.v2.json
+tone_instructions: "Focus on correctness, security, concurrency, and maintainability; skip pure formatting preferences."
+reviews:
+  path_filters:
+    - "!exercises-dataset/**"
+    - "!**/coverage/**"
+  path_instructions:
+    - path: "product/server/**"
+      instructions: |
+        Focus on type safety, error boundaries, concurrency/data consistency, and whether the change adds tests.
+    - path: "product/web/**"
+      instructions: |
+        Focus on accessibility (keyboard, ARIA), mobile layout, and DOM injection/XSS risks.
