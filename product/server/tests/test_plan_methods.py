@@ -1,12 +1,14 @@
 from __future__ import annotations
 
 import json
+import re
 import sqlite3
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi.testclient import TestClient
 
 from boxgrid import db
+from boxgrid.plan_generate import _distances, _distances_for_method
 
 
 def _connect(client: TestClient) -> sqlite3.Connection:
@@ -253,3 +255,173 @@ def test_generate_race_hansons_rejects_ineligible_profile(client):
     r = client.post("/api/plans/generate/race")
     assert r.status_code == 422
     assert "汉森训练法" in r.json()["detail"]
+
+
+def test_distances_never_negative_when_reservations_exceed_budget():
+    pattern = ["interval", "easy", "tempo", "easy", "easy", "long", "rest"]
+    distances = _distances_for_method(pattern, 30, 24, "hansons", long_cap=26.0)
+    assert all(value >= 0 for value in distances.values())
+    total = (
+        distances["easy"] * pattern.count("easy")
+        + distances["long"]
+        + distances["tempo"]
+        + distances["interval"]
+    )
+    assert total <= 30 + 1e-6
+
+    small = _distances(["tempo", "easy", "rest", "long", "rest", "rest", "rest"], 10, 9)
+    assert all(value >= 0 for value in small.values())
+
+
+def test_generate_race_hansons_keeps_distances_non_negative(client):
+    race_day = _monday(date.today()) + timedelta(weeks=11, days=6)
+    _set_profile(client, {
+        "goal": {
+            "type": "race",
+            "race_distance": "full",
+            "race_date": race_day.isoformat(),
+        },
+        "training_method": "hansons",
+        "level": {"weekly_km": 30, "days_per_week": 6, "longest_km": 24},
+    })
+    r = client.post("/api/plans/generate/race")
+    assert r.status_code == 200, r.text
+    for week in r.json()["draft"]["weeks"]:
+        for session in week["sessions"]:
+            if session["distance_km"] is not None:
+                assert session["distance_km"] >= 0, week["focus"]
+
+
+def _week_sessions_km(week: dict) -> float:
+    return round(
+        sum(s["distance_km"] or 0 for s in week["sessions"] if s["type"] != "race"), 1
+    )
+
+
+def test_generate_week_reports_actual_volume_when_caps_limit_target(client):
+    _set_profile(client, {
+        "goal": {"type": "race", "race_distance": "half", "race_date": "2027-06-01"},
+        "training_method": "hansons",
+        "level": {"weekly_km": 90, "days_per_week": 5},
+    })
+    body = client.post("/api/plans/generate/week").json()
+    week = body["draft"]["weeks"][0]
+    sessions_km = _week_sessions_km(week)
+    assert sessions_km < 90
+    assert body["meta"]["target_weekly_km"] == sessions_km
+    assert f"{sessions_km:.1f}" in week["focus"]
+    warnings = body["meta"]["warnings"]
+    assert any("90" in warning and "上限" in warning for warning in warnings)
+    assert abs(
+        sum(s["distance_km"] or 0 for s in week["sessions"]) - sessions_km
+    ) < 0.1
+
+
+def test_generate_week_balanced_reaches_target_when_no_cap_blocks(client):
+    _set_profile(client, {
+        "goal": {"type": "general"},
+        "level": {"weekly_km": 60, "days_per_week": 5},
+    })
+    body = client.post("/api/plans/generate/week").json()
+    week = body["draft"]["weeks"][0]
+    sessions_km = round(sum(s["distance_km"] or 0 for s in week["sessions"]), 1)
+    assert body["meta"]["target_weekly_km"] == 60
+    assert abs(sessions_km - 60) <= 0.1
+    assert not body["meta"].get("warnings")
+
+
+def test_generate_race_reports_actual_volume_when_caps_limit_target(client):
+    race_day = _monday(date.today()) + timedelta(weeks=11, days=6)
+    _set_profile(client, {
+        "goal": {
+            "type": "race",
+            "race_distance": "half",
+            "race_date": race_day.isoformat(),
+        },
+        "training_method": "hansons",
+        "level": {"weekly_km": 90, "days_per_week": 5, "longest_km": 16},
+    })
+    r = client.post("/api/plans/generate/race")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    weeks = body["draft"]["weeks"]
+    actual = [_week_sessions_km(week) for week in weeks]
+    assert body["meta"]["peak_weekly_km"] == max(actual)
+    warnings = body["meta"]["warnings"]
+    assert any("上限" in warning for warning in warnings)
+    for week, km in zip(weeks, actual):
+        assert f"{km:.1f}" in week["focus"]
+
+
+def test_generate_race_balanced_volume_focus_matches_sessions(client):
+    race_day = _monday(date.today()) + timedelta(weeks=11, days=6)
+    _set_profile(client, {
+        "goal": {
+            "type": "race",
+            "race_distance": "full",
+            "race_date": race_day.isoformat(),
+        },
+        "level": {"weekly_km": 40, "days_per_week": 4, "longest_km": 24},
+    })
+    r = client.post("/api/plans/generate/race")
+    assert r.status_code == 200, r.text
+    body = r.json()
+    for week in body["draft"]["weeks"]:
+        claimed = float(re.search(r"周量约 ([\d.]+) km", week["focus"]).group(1))
+        assert abs(claimed - _week_sessions_km(week)) <= 0.5, week["focus"]
+    assert not any("上限" in warning for warning in body["meta"]["warnings"])
+
+
+def test_hansons_week_long_cap_uses_other_cap_for_non_race_goal(client):
+    _set_profile(client, {
+        "goal": {"type": "general"},
+        "training_method": "hansons",
+        "level": {"weekly_km": 60, "days_per_week": 5},
+    })
+    body = client.post("/api/plans/generate/week").json()
+    long_sessions = [
+        s for s in body["draft"]["weeks"][0]["sessions"] if s["type"] == "long"
+    ]
+    assert long_sessions
+    assert long_sessions[0]["distance_km"] <= 14
+
+
+def _sunday_race_profile(weeks: int, run_days: int, method: str = "hansons") -> dict:
+    race_day = _monday(date.today()) + timedelta(weeks=weeks - 1, days=6)
+    profile = {
+        "goal": {
+            "type": "race",
+            "race_distance": "half",
+            "race_date": race_day.isoformat(),
+        },
+        "training_method": method,
+        "level": {"weekly_km": 60, "days_per_week": run_days},
+    }
+    return profile
+
+
+def test_generate_race_sunday_race_keeps_run_days_and_rest(client):
+    for run_days in (5, 6):
+        _set_profile(client, _sunday_race_profile(12, run_days))
+        r = client.post("/api/plans/generate/race")
+        assert r.status_code == 200, r.text
+        race_week = r.json()["draft"]["weeks"][-1]["sessions"]
+        kinds = [s["type"] for s in race_week]
+        assert kinds.count("race") == 1
+        assert kinds[6] == "race"
+        running = [k for k in kinds if k not in ("rest", "strength")]
+        assert len(running) == run_days, kinds
+        assert kinds.count("rest") == 7 - run_days, kinds
+        assert all(s["distance_km"] is None for s in race_week if s["type"] == "rest")
+
+
+def test_generate_race_sunday_race_balanced_keeps_run_days(client):
+    _set_profile(client, _sunday_race_profile(12, 4, method="balanced"))
+    r = client.post("/api/plans/generate/race")
+    assert r.status_code == 200, r.text
+    kinds = [s["type"] for s in r.json()["draft"]["weeks"][-1]["sessions"]]
+    assert kinds.count("race") == 1
+    assert kinds[6] == "race"
+    running = [k for k in kinds if k not in ("rest", "strength")]
+    assert len(running) == 4, kinds
+    assert kinds.count("rest") >= 3

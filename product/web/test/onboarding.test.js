@@ -165,8 +165,7 @@ test('buildProfile omits empty PB and accepts custom PB distance', () => {
 
 test('training method defaults to balanced and validates Hansons eligibility', () => {
   const base = {weeklyKm: 40, longestKm: 18, daysPerWeek: 5};
-  assert.deepEqual(O.validateStep(3, base), []);
-  assert.deepEqual(
+  assert.deepEqual(O.validateStep(3, base), []);  assert.deepEqual(
     O.validateStep(3, Object.assign({trainingMethod: 'balanced'}, base)),
     []
   );
@@ -187,6 +186,27 @@ test('training method defaults to balanced and validates Hansons eligibility', (
   );
   assert.deepEqual(
     O.validateStep(3, Object.assign({trainingMethod: 'hansons'}, base)),
+    []
+  );
+});
+
+test('recovery goal cannot choose Hansons method', () => {
+  const base = {goalType: 'recovery', weeklyKm: 40, longestKm: 10, daysPerWeek: 5};
+  const errors = O.validateStep(
+    3, Object.assign({trainingMethod: 'hansons'}, base)
+  );
+  assert.ok(errors.length > 0);
+  assert.ok(errors.some((message) => message.includes('通用均衡')));
+
+  assert.deepEqual(
+    O.validateStep(3, Object.assign({trainingMethod: 'balanced'}, base)),
+    []
+  );
+  assert.deepEqual(
+    O.validateStep(
+      3,
+      Object.assign({}, base, {goalType: 'general', trainingMethod: 'hansons'})
+    ),
     []
   );
 });
