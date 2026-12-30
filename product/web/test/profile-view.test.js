@@ -8,7 +8,7 @@ const P = require('../profile.js');
 const original = fs.readFileSync(path.join(__dirname, '..', 'profile.js'), 'utf8');
 const source = original.replace(
   "  if (document.readyState === 'loading') {",
-  '  window.__profileTest = { saveTrainingMethod, render };\n\n' +
+  '  window.__profileTest = { saveTrainingMethod, render, saveGarminToken };\n\n' +
   "  if (document.readyState === 'loading') {"
 );
 
@@ -26,7 +26,22 @@ function loadController(apiOverrides) {
     readyState: 'loading',
     addEventListener() {},
     getElementById(id) {
-      if (!nodes[id]) nodes[id] = fakeNode();
+      if (!nodes[id]) {
+        const node = fakeNode();
+        if (id === 'profile') {
+          let html = '';
+          Object.defineProperty(node, 'innerHTML', {
+            get() { return html; },
+            set(value) {
+              html = String(value);
+              Object.keys(nodes).forEach((key) => {
+                if (key !== 'profile') delete nodes[key];
+              });
+            },
+          });
+        }
+        nodes[id] = node;
+      }
       return nodes[id];
     },
     querySelector() { return null; },
@@ -46,7 +61,7 @@ function loadController(apiOverrides) {
   for (const id of ['profile', 'profile-training-method', 'profile-method-status']) {
     document.getElementById(id);
   }
-  return { controller: window.__profileTest, nodes, window };
+  return { controller: window.__profileTest, nodes, window, document };
 }
 
 test('saving training method shows success without error status', async () => {
@@ -78,7 +93,7 @@ test('saving training method maps failure to error status', async () => {
 test('training method saves are serialized and keep unrelated form drafts', async () => {
   let resolveFirst;
   let calls = 0;
-  const { controller, nodes } = loadController({
+  const { controller, nodes, document: doc } = loadController({
     saveProfile(payload) {
       calls += 1;
       if (calls === 1) {
@@ -88,8 +103,9 @@ test('training method saves are serialized and keep unrelated form drafts', asyn
     },
   });
   nodes['profile-training-method'].value = 'hansons';
-  nodes['settings-token'] = { value: 'draft-token' };
-  nodes['settings-garmin-region'] = { value: 'cn' };
+  const oldTokenNode = doc.getElementById('settings-token');
+  oldTokenNode.value = 'draft-token';
+  doc.getElementById('settings-garmin-region').value = 'cn';
 
   const first = controller.saveTrainingMethod();
   assert.equal(nodes['profile-training-method'].disabled, true);
@@ -103,7 +119,8 @@ test('training method saves are serialized and keep unrelated form drafts', asyn
   await first;
   assert.equal(nodes['profile-training-method'].disabled, false);
   assert.equal(nodes['profile-save-method'].disabled, false);
-  assert.equal(nodes['settings-token'].value, 'draft-token');
+  assert.notStrictEqual(doc.getElementById('settings-token'), oldTokenNode);
+  assert.equal(doc.getElementById('settings-token').value, 'draft-token');
   assert.equal(nodes['settings-garmin-region'].value, 'cn');
 });
 
@@ -202,4 +219,42 @@ test('profile render defaults training method to balanced', () => {
   const html = P.renderProfile({ name: 'DemoRunner' }, null);
   assert.ok(html.includes('通用均衡'));
   assert.ok(html.includes('value="balanced" selected'));
+});
+
+
+test('saving Garmin token clears live input after method re-render only when unchanged', async () => {
+  let resolveToken;
+  const harness = loadController({
+    saveGarminToken() {
+      return new Promise((resolve) => { resolveToken = resolve; });
+    },
+    async saveProfile() {
+      return { profile: { training_method: 'hansons' } };
+    },
+  });
+  const doc = harness.document;
+  doc.getElementById('settings-token').value = 'first-token-json';
+  doc.getElementById('settings-garmin-region').value = 'cn';
+  const tokenSave = harness.controller.saveGarminToken();
+
+  doc.getElementById('profile-training-method').value = 'hansons';
+  await harness.controller.saveTrainingMethod();
+  assert.equal(doc.getElementById('settings-token').value, 'first-token-json');
+
+  resolveToken({});
+  await tokenSave;
+  assert.equal(doc.getElementById('settings-token').value, '');
+
+  let resolveSecond;
+  const secondHarness = loadController({
+    saveGarminToken() { return new Promise((resolve) => { resolveSecond = resolve; }); },
+  });
+  const doc2 = secondHarness.document;
+  doc2.getElementById('settings-token').value = 'second-token-json';
+  doc2.getElementById('settings-garmin-region').value = 'cn';
+  const secondSave = secondHarness.controller.saveGarminToken();
+  doc2.getElementById('settings-token').value = 'newer-draft';
+  resolveSecond({});
+  await secondSave;
+  assert.equal(doc2.getElementById('settings-token').value, 'newer-draft');
 });

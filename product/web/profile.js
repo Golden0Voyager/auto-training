@@ -439,7 +439,8 @@
     setSettingsStatus('正在保存…');
     try {
       await API.saveGarminToken(token, regionValue === 'cn');
-      if (input) input.value = '';
+      const liveInput = el('settings-token');
+      if (liveInput && liveInput.value.trim() === token) liveInput.value = '';
       setSettingsStatus('Garmin 连接已保存。', 'ok');
     } catch (error) {
       setSettingsStatus(error.message, 'error');
