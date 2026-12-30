@@ -334,3 +334,118 @@ test('renderPlanList lists plans and activate actions', () => {
   assert.ok(html.includes('已完成'));
   assert.ok(!html.includes('undefined'));
 });
+
+
+test('renderGenerationMeta explains both week baselines without inventing values', () => {
+  const measured = P.renderGenerationMeta({
+    source: 'generated_week', basis: 'recent_28d',
+    baseline_weekly_km: 40, target_weekly_km: 44, run_days: 5,
+  });
+  assert.ok(measured.includes('最近 28 天实测周均 40 km'));
+  assert.ok(measured.includes('目标周量 44 km（+10%）'));
+  assert.ok(measured.includes('7 天共 5 个跑日'));
+
+  const reported = P.renderGenerationMeta({
+    source: 'generated_week', basis: 'self_reported',
+    baseline_weekly_km: 20, target_weekly_km: 20,
+  });
+  assert.ok(reported.includes('按自报周跑量 20 km'));
+  assert.ok(reported.includes('（不加量）'));
+  assert.ok(!reported.includes('undefined'));
+  assert.ok(!reported.includes('NaN'));
+  assert.ok(!reported.includes('0 个跑日'));
+});
+
+test('renderGenerationMeta shows race metrics and every escaped warning', () => {
+  const html = P.renderGenerationMeta({
+    source: 'generated_race', basis: 'self_reported',
+    baseline_weekly_km: 30, peak_weekly_km: 45, weeks: 16,
+    warnings: ['距离比赛超过 16 周，之后重新生成', '目标激进 <请核对>'],
+  });
+  assert.ok(html.includes('基线来源：自报周跑量'));
+  assert.ok(html.includes('基线周量 30 km'));
+  assert.ok(html.includes('峰值周量 45 km'));
+  assert.ok(html.includes('共 16 周'));
+  assert.ok(html.includes('距离比赛超过 16 周'));
+  assert.ok(html.includes('目标激进 &lt;请核对&gt;'));
+  assert.ok(!html.includes('<请核对>'));
+  assert.equal(P.renderGenerationMeta({ source: 'unknown' }), '');
+});
+
+test('renderDraft collapses long drafts and opens first and actual race weeks', () => {
+  const html = P.renderDraft({ weeks: [
+    { week_index: 1, focus: '基础期 · 周量约 40 km', sessions: [{ type: 'easy' }] },
+    { week_index: 2, focus: '强化期', sessions: [{ type: 'tempo' }] },
+    { week_index: 3, focus: '比赛周', sessions: [{ type: 'race' }] },
+  ] });
+  const tags = html.match(/<details class="draft-week"[^>]*>/g);
+  assert.equal(tags.length, 3);
+  assert.ok(tags[0].includes(' open'));
+  assert.ok(!tags[1].includes(' open'));
+  assert.ok(tags[2].includes(' open'));
+  assert.ok(html.includes('基础期 · 周量约 40 km'));
+  assert.ok(html.includes('data-label="目标配速"'));
+});
+
+test('renderDraft does not invent a race week for truncated drafts', () => {
+  const weeks = Array.from({ length: 16 }, (_, index) => ({
+    week_index: index + 1,
+    focus: index % 2 ? '强化期' : '基础期',
+    sessions: [{ type: 'easy' }],
+  }));
+  const html = P.renderDraft({ weeks });
+  const tags = html.match(/<details class="draft-week"[^>]*>/g);
+  assert.equal(tags.length, 16);
+  assert.equal(tags.filter(tag => tag.includes(' open')).length, 1);
+  assert.ok(!html.includes('比赛周'));
+});
+
+test('readDraftFromTable reports the invalid field and week', () => {
+  const row = fakeRow(4, { type: 'easy', distance_km: '-2' });
+  const issues = [];
+  assert.equal(P.readDraftFromTable(fakeRoot({ rows: [row] }), issues), null);
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0].field, 'distance_km');
+  assert.equal(issues[0].row, row);
+  assert.ok(issues[0].message.includes('第 4 周'));
+});
+
+
+test('renderWeek marks session cells with data-label for mobile cards', () => {
+  const html = P.renderWeek({
+    id: 'p1', name: '计划', current_week: 1, read_only: true,
+    sessions: [{
+      id: 's1', week_index: 1, day_of_week: 1,
+      session_type: 'easy', distance_km: 8,
+    }],
+  });
+  for (const label of ['日期', '课型', '距离', '时长', '目标配速', '强度', '状态']) {
+    assert.ok(html.includes('data-label="' + label + '"'), label);
+  }
+});
+
+test('renderWeek switches only the previewed week and offers return to current', () => {
+  const plan = {
+    name: '12 周计划', current_week: 2, read_only: true,
+    sessions: [
+      { week_index: 1, day_of_week: 1, session_type: 'easy' },
+      { week_index: 2, day_of_week: 1, session_type: 'tempo' },
+      { week_index: 3, day_of_week: 1, session_type: 'long' },
+    ],
+  };
+  const current = P.renderWeek(plan);
+  assert.ok(current.includes('第 2 周课表'));
+  assert.ok(current.includes('节奏跑'));
+  assert.ok(!current.includes('返回当前周'));
+
+  const preview = P.renderWeek(plan, { selectedWeek: 1 });
+  assert.ok(preview.includes('第 1 周课表'));
+  assert.ok(preview.includes('轻松跑'));
+  assert.ok(!preview.includes('节奏跑'));
+  assert.ok(preview.includes('data-select-week="2"'));
+  assert.ok(preview.includes('返回当前周'));
+  assert.ok(!preview.includes('data-plan-activate'));
+
+  const invalid = P.renderWeek(plan, { selectedWeek: 99 });
+  assert.ok(invalid.includes('第 2 周课表'));
+});

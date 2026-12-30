@@ -61,6 +61,12 @@
     syncGarminPlans: function () {
       return request('/api/plans/sync-garmin', { method: 'POST' });
     },
+    generateWeekPlan: function () {
+      return request('/api/plans/generate/week', { method: 'POST' });
+    },
+    generateRacePlan: function () {
+      return request('/api/plans/generate/race', { method: 'POST' });
+    },
     getActivePlan: function () {
       return request('/api/plans/active');
     },
@@ -108,14 +114,14 @@
       }
       return result;
     },
-    confirmPlan: function (draft, uploadId) {
+    confirmPlan: function (draft, uploadId, source) {
       return request('/api/plans', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           draft: draft,
           upload_id: uploadId || null,
-          source: uploadId ? 'upload' : 'manual',
+          source: source || (uploadId ? 'upload' : 'manual'),
         }),
       });
     },

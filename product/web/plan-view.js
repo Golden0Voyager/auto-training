@@ -167,19 +167,19 @@
     const pace = text(item.target_pace);
     const id = text(item.id);
     const edit = editable && id
-      ? '<td><button type="button" class="btn btn--small btn--ghost" ' +
+      ? '<td data-label="操作"><button type="button" class="btn btn--small btn--ghost" ' +
         'data-edit-session="' + esc(id) + '">编辑</button></td>'
       : '<td></td>';
     return (
       '<tr class="plan-session ' + state.className + '"' +
         (id ? ' data-plan-session="' + esc(id) + '"' : '') + '>' +
-        '<td>' + esc(sessionDayLabel(item)) + '</td>' +
-        '<td>' + esc(SESSION_TEXT[type] || type || '训练') + '</td>' +
-        '<td>' + (distance ? esc(distance) + ' km' : '—') + '</td>' +
-        '<td>' + (duration ? esc(duration) + ' 分钟' : '—') + '</td>' +
-        '<td>' + (pace ? esc(pace) : '—') + '</td>' +
-        '<td>' + (intensity ? esc(INTENSITY_TEXT[intensity] || intensity) : '—') + '</td>' +
-        '<td>' + esc(state.text) + '</td>' +
+        '<td data-label="日期">' + esc(sessionDayLabel(item)) + '</td>' +
+        '<td data-label="课型">' + esc(SESSION_TEXT[type] || type || '训练') + '</td>' +
+        '<td data-label="距离">' + (distance ? esc(distance) + ' km' : '—') + '</td>' +
+        '<td data-label="时长">' + (duration ? esc(duration) + ' 分钟' : '—') + '</td>' +
+        '<td data-label="目标配速">' + (pace ? esc(pace) : '—') + '</td>' +
+        '<td data-label="强度">' + (intensity ? esc(INTENSITY_TEXT[intensity] || intensity) : '—') + '</td>' +
+        '<td data-label="状态">' + esc(state.text) + '</td>' +
         edit +
       '</tr>'
     );
@@ -220,7 +220,13 @@
     const sessions = Array.isArray(plan.sessions) ? plan.sessions : [];
     const indexes = weekIndexes(sessions);
     const current = integer(plan.current_week);
-    let activeWeek = current && current > 0 ? current : (indexes[0] || 1);
+    const actualCurrent = current && indexes.indexOf(current) !== -1
+      ? current
+      : (indexes[0] || 1);
+    const requested = integer(options && options.selectedWeek);
+    let activeWeek = requested && indexes.indexOf(requested) !== -1
+      ? requested
+      : actualCurrent;
     let currentSessions = weekSessions(sessions, activeWeek);
     if (!currentSessions.length && indexes.length) {
       activeWeek = indexes[0];
@@ -266,6 +272,23 @@
       )
       : '<p class="muted">这一周还没有课。</p>';
 
+    const weekPosition = indexes.indexOf(activeWeek);
+    const previousWeek = weekPosition > 0 ? indexes[weekPosition - 1] : activeWeek;
+    const nextWeek = weekPosition >= 0 && weekPosition < indexes.length - 1
+      ? indexes[weekPosition + 1]
+      : activeWeek;
+    const navigation = indexes.length > 1
+      ? '<div class="plan__week-nav" aria-label="周切换">' +
+        '<button type="button" class="btn btn--small btn--ghost" data-select-week="' +
+          previousWeek + '"' + (weekPosition <= 0 ? ' disabled' : '') + '>上一周</button>' +
+        '<button type="button" class="btn btn--small btn--ghost" data-select-week="' +
+          nextWeek + '"' + (weekPosition >= indexes.length - 1 ? ' disabled' : '') + '>下一周</button>' +
+        (activeWeek !== actualCurrent
+          ? '<button type="button" class="btn btn--small btn--ghost" data-current-week>返回当前周</button>'
+          : '') +
+      '</div>'
+      : '';
+
     return (
       '<section class="plan' + (pending ? ' plan--pending' : '') +
         '" aria-label="' + esc(eyebrow) + '">' +
@@ -277,6 +300,7 @@
         '</header>' +
         '<div class="plan__week">' +
           '<h3>第 ' + activeWeek + ' 周课表</h3>' +
+          navigation +
           table +
         '</div>' +
       '</section>'
@@ -352,30 +376,87 @@
     return value == null ? '' : String(value);
   }
 
+  function metaNumber(value) {
+    if (value == null || text(value) === '') return '';
+    const number = Number(value);
+    return Number.isFinite(number) ? numberText(number) : '';
+  }
+
+  function metaInteger(value) {
+    if (value == null || text(value) === '') return null;
+    return integer(value);
+  }
+
+  function renderGenerationMeta(meta) {
+    if (!meta || typeof meta !== 'object') return '';
+    const source = text(meta.source);
+    const basis = text(meta.basis);
+    const baseline = metaNumber(meta.baseline_weekly_km);
+    const lines = [];
+    if (source === 'generated_week') {
+      if (basis === 'recent_28d' && baseline) {
+        lines.push('最近 28 天实测周均 ' + baseline + ' km');
+      } else if (basis === 'self_reported' && baseline) {
+        lines.push('按自报周跑量 ' + baseline + ' km');
+      }
+      const target = metaNumber(meta.target_weekly_km);
+      if (target) {
+        lines.push('目标周量 ' + target + ' km' +
+          (basis === 'recent_28d' ? '（+10%）' :
+            (basis === 'self_reported' ? '（不加量）' : '')));
+      }
+      const runDays = metaInteger(meta.run_days);
+      if (runDays != null && runDays >= 0) lines.push('7 天共 ' + runDays + ' 个跑日');
+    } else if (source === 'generated_race') {
+      if (basis === 'recent_28d') lines.push('基线来源：最近 28 天实测');
+      if (basis === 'self_reported') lines.push('基线来源：自报周跑量');
+      if (baseline) lines.push('基线周量 ' + baseline + ' km');
+      const peak = metaNumber(meta.peak_weekly_km);
+      if (peak) lines.push('峰值周量 ' + peak + ' km');
+      const weeks = metaInteger(meta.weeks);
+      if (weeks != null && weeks > 0) lines.push('共 ' + weeks + ' 周');
+    } else {
+      return '';
+    }
+    const warnings = Array.isArray(meta.warnings) ? meta.warnings : [];
+    const warningHtml = warnings.length
+      ? '<ul class="draft-generation__warnings">' + warnings.map(function (warning) {
+        return '<li>' + esc(warning) + '</li>';
+      }).join('') + '</ul>'
+      : '';
+    if (!lines.length && !warningHtml) return '';
+    return (
+      '<aside class="draft-generation" data-generation-source="' + esc(source) + '">' +
+        (lines.length ? '<p>' + esc(lines.join(' · ')) + '</p>' : '') +
+        warningHtml +
+      '</aside>'
+    );
+  }
+
   function renderSessionRow(weekIndex, session) {
     const item = session && typeof session === 'object' ? session : {};
     const week = integer(weekIndex) || 1;
     return (
       '<tr class="draft-row" data-session data-week="' + week + '">' +
-        '<td><select data-field="day_of_week" aria-label="星期">' +
+        '<td data-label="星期"><select data-field="day_of_week" aria-label="星期">' +
           dayOptions(item.day_of_week) + '</select></td>' +
-        '<td><input type="date" data-field="date" aria-label="日期" value="' +
+        '<td data-label="日期"><input type="date" data-field="date" aria-label="日期" value="' +
           esc(valueText(item.date)) + '"></td>' +
-        '<td><select data-field="type" aria-label="课型">' +
+        '<td data-label="课型"><select data-field="type" aria-label="课型">' +
           typeOptions(sessionType(item)) + '</select></td>' +
-        '<td><input type="number" min="0" step="0.1" data-field="distance_km" ' +
+        '<td data-label="距离 km"><input type="number" min="0" step="0.1" data-field="distance_km" ' +
           'aria-label="距离 km" value="' +
           esc(valueText(item.distance_km)) + '"></td>' +
-        '<td><input type="number" min="0" step="1" data-field="duration_min" ' +
+        '<td data-label="时长 min"><input type="number" min="0" step="1" data-field="duration_min" ' +
           'aria-label="时长 分钟" value="' +
           esc(valueText(item.duration_min)) + '"></td>' +
-        '<td><input type="text" data-field="target_pace" aria-label="目标配速" value="' +
+        '<td data-label="目标配速"><input type="text" data-field="target_pace" aria-label="目标配速" value="' +
           esc(valueText(item.target_pace)) + '"></td>' +
-        '<td><select data-field="intensity" aria-label="强度">' +
+        '<td data-label="强度"><select data-field="intensity" aria-label="强度">' +
           intensityOptions(text(item.intensity).toLowerCase()) + '</select></td>' +
-        '<td><input type="text" data-field="notes" aria-label="备注" value="' +
+        '<td data-label="备注"><input type="text" data-field="notes" aria-label="备注" value="' +
           esc(valueText(item.notes)) + '"></td>' +
-        '<td><button type="button" class="btn btn--small btn--ghost" ' +
+        '<td data-label="操作"><button type="button" class="btn btn--small btn--ghost" ' +
           'data-remove-session>删除</button></td>' +
       '</tr>'
     );
@@ -383,30 +464,50 @@
 
   function draftWeeks(draft) {
     const weeks = draft && Array.isArray(draft.weeks) ? draft.weeks : [];
-    if (!weeks.length) return [{ week_index: 1, sessions: [] }];
+    if (!weeks.length) return [{ week_index: 1, focus: '', sessions: [] }];
     return weeks.map(function (week, position) {
       const item = week && typeof week === 'object' ? week : {};
       const index = integer(item.week_index) || position + 1;
-      return { week_index: index, sessions: Array.isArray(item.sessions) ? item.sessions : [] };
+      return {
+        week_index: index,
+        focus: text(item.focus),
+        sessions: Array.isArray(item.sessions) ? item.sessions : [],
+      };
     }).sort(function (a, b) { return a.week_index - b.week_index; });
   }
 
-  function renderDraftWeek(week) {
+  function renderDraftWeek(week, position, allWeeks) {
     const rows = week.sessions.map(function (session) {
       return renderSessionRow(week.week_index, session);
     }).join('');
+    const title = '第 ' + week.week_index + ' 周' +
+      (week.focus ? ' · ' + week.focus : '');
+    const content =
+      '<div class="draft-table-wrap">' +
+        '<table class="draft-table">' +
+          '<thead><tr><th>星期</th><th>日期</th><th>课型</th><th>距离 km</th>' +
+            '<th>时长 min</th><th>目标配速</th><th>强度</th><th>备注</th><th></th></tr></thead>' +
+          '<tbody>' + rows + '</tbody>' +
+        '</table>' +
+      '</div>' +
+      '<button type="button" class="btn btn--small btn--ghost" ' +
+        'data-add-session data-week="' + week.week_index + '">添加一节课</button>';
+    if (allWeeks.length > 1) {
+      const raceWeek = week.sessions.some(function (session) {
+        return sessionType(session) === 'race';
+      });
+      const open = position === 0 || raceWeek ? ' open' : '';
+      return (
+        '<details class="draft-week" data-week="' + week.week_index + '"' + open + '>' +
+          '<summary>' + esc(title) + '</summary>' +
+          '<div class="draft-week__body">' + content + '</div>' +
+        '</details>'
+      );
+    }
     return (
       '<fieldset class="draft-week" data-week="' + week.week_index + '">' +
-        '<legend>第 ' + week.week_index + ' 周</legend>' +
-        '<div class="draft-table-wrap">' +
-          '<table class="draft-table">' +
-            '<thead><tr><th>星期</th><th>日期</th><th>课型</th><th>距离 km</th>' +
-              '<th>时长 min</th><th>目标配速</th><th>强度</th><th>备注</th><th></th></tr></thead>' +
-            '<tbody>' + rows + '</tbody>' +
-          '</table>' +
-        '</div>' +
-        '<button type="button" class="btn btn--small btn--ghost" ' +
-          'data-add-session data-week="' + week.week_index + '">添加一节课</button>' +
+        '<legend>' + esc(title) + '</legend>' +
+        content +
       '</fieldset>'
     );
   }
@@ -503,18 +604,21 @@
     const pace = readField(row, 'target_pace');
     const notes = readField(row, 'notes');
 
-    if (
-      !day.ok || !date.ok || !distance.ok || !duration.ok ||
-      (intensity && INTENSITIES.indexOf(intensity) === -1)
-    ) {
-      return { ok: false };
+    if (!day.ok) return { ok: false, field: 'day_of_week', message: '星期需为 1–7。' };
+    if (!date.ok) return { ok: false, field: 'date', message: '课程日期格式无效。' };
+    if (!distance.ok) return { ok: false, field: 'distance_km', message: '距离需为不小于 0 的数字。' };
+    if (!duration.ok) return { ok: false, field: 'duration_min', message: '时长需为不小于 0 的数字。' };
+    if (intensity && INTENSITIES.indexOf(intensity) === -1) {
+      return { ok: false, field: 'intensity', message: '课程强度无效。' };
     }
     const hasContent = !!(
       date.value || type || distance.value != null || duration.value != null ||
       pace || intensity || notes || day.value != null
     );
     if (!hasContent) return { ok: true, empty: true };
-    if (SESSION_TYPES.indexOf(type) === -1) return { ok: false };
+    if (SESSION_TYPES.indexOf(type) === -1) {
+      return { ok: false, field: 'type', message: type ? '未知课型：' + type + '。' : '请选择课型。' };
+    }
 
     return {
       ok: true,
@@ -532,8 +636,12 @@
     };
   }
 
-  function readDraftFromTable(root) {
+  function readDraftFromTable(root, issues) {
     if (!root || typeof root.querySelectorAll !== 'function') return null;
+    function fail(issue) {
+      if (Array.isArray(issues)) issues.push(issue);
+      return null;
+    }
 
     const startDate = parseOptionalDate(readHeader(root, 'start_date'));
     const raceDate = parseOptionalDate(readHeader(root, 'race_date'));
@@ -542,7 +650,15 @@
       1,
       MAX_WEEKS
     );
-    if (!startDate.ok || !raceDate.ok || !currentWeek.ok) return null;
+    if (!startDate.ok) {
+      return fail({ field: 'start_date', message: '开始日期格式无效。' });
+    }
+    if (!raceDate.ok) {
+      return fail({ field: 'race_date', message: '比赛日期格式无效。' });
+    }
+    if (!currentWeek.ok) {
+      return fail({ field: 'current_week', message: '当前周需为 1–30 的整数。' });
+    }
 
     const rows = nodeList(root.querySelectorAll('[data-session]'));
     const weeks = [];
@@ -550,9 +666,17 @@
     for (let index = 0; index < rows.length; index += 1) {
       const row = rows[index];
       const week = parseOptionalInt(nodeAttribute(row, 'data-week'), 1, MAX_WEEKS);
-      if (!week.ok || week.value == null) return null;
+      if (!week.ok || week.value == null) {
+        return fail({ row: row, field: '', message: '课程周次无效。' });
+      }
       const parsed = readDraftSession(row);
-      if (!parsed.ok) return null;
+      if (!parsed.ok) {
+        return fail({
+          row: row,
+          field: parsed.field,
+          message: '第 ' + week.value + ' 周：' + parsed.message,
+        });
+      }
       if (parsed.empty) continue;
 
       if (!byWeek[week.value]) {
@@ -562,7 +686,7 @@
       byWeek[week.value].sessions.push(parsed.session);
     }
 
-    if (!weeks.length) return null;
+    if (!weeks.length) return fail({ field: '', message: '请至少填写一节课。' });
     weeks.sort(function (a, b) { return a.week_index - b.week_index; });
 
     return {
@@ -617,6 +741,7 @@
     renderWeek: renderWeek,
     renderCheck: renderCheck,
     renderDraft: renderDraft,
+    renderGenerationMeta: renderGenerationMeta,
     renderPlanList: renderPlanList,
     renderSessionRow: renderSessionRow,
     readDraftFromTable: readDraftFromTable,
