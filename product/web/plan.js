@@ -10,10 +10,15 @@
     plan: null,
     plans: [],
     currentPlanId: null,
+    selectedWeek: null,
     check: null,
     checkError: false,
     draft: null,
+    draftSource: null,
+    draftMeta: null,
+    draftDirty: false,
     uploadId: null,
+    generationKind: null,
     activateId: null,
     pendingActivation: false,
     busy: false,
@@ -28,6 +33,9 @@
     if (!node) return;
     node.textContent = message || '';
     node.className = 'status' + (kind ? ' status--' + kind : '');
+    if (typeof node.setAttribute === 'function') {
+      node.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    }
   }
 
   function setUploadStatus(message, kind) {
@@ -35,6 +43,9 @@
     if (!node) return;
     node.textContent = message || '';
     node.className = 'status' + (kind ? ' status--' + kind : '');
+    if (typeof node.setAttribute === 'function') {
+      node.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    }
   }
 
   function renderPlan() {
@@ -42,6 +53,7 @@
     if (host) {
       host.innerHTML = View.renderWeek(state.plan, {
         pendingActivation: state.pendingActivation,
+        selectedWeek: state.selectedWeek,
       });
     }
 
@@ -101,6 +113,7 @@
       const payload = await API.getActivePlan();
       state.plan = payload && payload.plan ? payload.plan : null;
       state.currentPlanId = state.plan ? state.plan.id : null;
+      state.selectedWeek = null;
       state.activateId = null;
       state.pendingActivation = false;
       await loadCheck();
@@ -172,6 +185,7 @@
         return;
       }
       state.plan = copied;
+      state.selectedWeek = null;
       state.activateId = copied.id;
       state.pendingActivation = true;
       await loadCheck();
@@ -208,6 +222,26 @@
     return input && input.files && input.files[0] ? input.files[0] : null;
   }
 
+  function validatePlanFile(file) {
+    if (!file) return '请选择计划文件。';
+    const name = String(file.name || '').toLowerCase();
+    const extension = name.includes('.') ? name.split('.').pop() : '';
+    const mimeTypes = {
+      png: ['image/png'],
+      jpg: ['image/jpeg'],
+      jpeg: ['image/jpeg'],
+      webp: ['image/webp'],
+      pdf: ['application/pdf'],
+    };
+    if (!mimeTypes[extension]) return '仅支持 PNG、JPEG、WebP 或 PDF 文件。';
+    const mime = String(file.type || '').toLowerCase();
+    if (mime && mimeTypes[extension].indexOf(mime) === -1) {
+      return '文件类型与扩展名不一致，请重新选择。';
+    }
+    if (Number(file.size) > 10 * 1024 * 1024) return '文件不能超过 10 MB。';
+    return '';
+  }
+
   function consentChecked() {
     const checkbox = el('upload-consent');
     return !!(checkbox && checkbox.checked);
@@ -216,7 +250,66 @@
   function updateUploadButton() {
     const button = el('upload-plan');
     if (button) {
-      button.disabled = state.busy || !chosenFile() || !consentChecked();
+      button.disabled = state.busy || !chosenFile() || !consentChecked() ||
+        !!validatePlanFile(chosenFile());
+    }
+  }
+
+  function updateGenerationButtons() {
+    const week = el('generate-week');
+    const race = el('generate-race');
+    if (week) {
+      week.disabled = state.busy;
+      week.textContent = state.generationKind === 'week' ? '正在生成…' : '生成 7 天';
+    }
+    if (race) {
+      race.disabled = state.busy;
+      race.textContent = state.generationKind === 'race' ? '正在生成…' : '生成比赛周期';
+    }
+  }
+
+  function confirmDraftReplacement() {
+    if (!state.draft || !state.draftDirty) return true;
+    return window.confirm('当前草稿有未保存修改，确定用新草稿替换吗？');
+  }
+
+  function generateWeek() {
+    return generatePlan('week');
+  }
+
+  function generateRace() {
+    return generatePlan('race');
+  }
+
+  async function generatePlan(kind) {
+    if (state.busy || !confirmDraftReplacement()) return;
+    const isWeek = kind === 'week';
+    state.busy = true;
+    state.generationKind = kind;
+    updateGenerationButtons();
+    updateUploadButton();
+    setStatus(isWeek ? '正在生成 7 天计划…' : '正在生成比赛周期…');
+    try {
+      const result = isWeek ? await API.generateWeekPlan() : await API.generateRacePlan();
+      if (!result || !result.draft || !Array.isArray(result.draft.weeks)) {
+        throw new Error('生成结果不完整，请重试。');
+      }
+      state.draftSource = isWeek ? 'generated_week' : 'generated_race';
+      state.draftMeta = result.meta || null;
+      state.uploadId = null;
+      showDraft(result.draft);
+      setStatus('草稿已生成，请核对后保存并启用。', 'ok');
+    } catch (error) {
+      setStatus(
+        (error.message || '生成失败，请重试。') +
+          ' 可在「鞋柜」同步 Garmin，或在「我的」查看画像后重试。',
+        'error'
+      );
+    } finally {
+      state.busy = false;
+      state.generationKind = null;
+      updateGenerationButtons();
+      updateUploadButton();
     }
   }
 
@@ -231,21 +324,27 @@
       setUploadStatus('请先勾选隐私确认，再上传计划。', 'error');
       return;
     }
+    const fileError = validatePlanFile(file);
+    if (fileError) {
+      setUploadStatus(fileError, 'error');
+      updateUploadButton();
+      return;
+    }
+    if (!confirmDraftReplacement()) return;
 
     state.busy = true;
     updateUploadButton();
+    updateGenerationButtons();
     setUploadStatus('正在解析计划，可能需要一点时间…');
     try {
       const result = await API.uploadPlan(file);
       if (result && result.status === 'parsed' && result.draft) {
-        state.draft = result.draft;
+        state.draftSource = 'upload';
+        state.draftMeta = null;
         state.uploadId = result.upload_id || null;
         showDraft(result.draft);
         setUploadStatus('解析完成。请核对确认表，确认后才会保存。', 'ok');
       } else {
-        state.draft = null;
-        state.uploadId = null;
-        hideDraft();
         const message = (result && result.error) || '解析失败，请手动录入计划。';
         const manual = !!(result && result.manual_entry_required);
         setUploadStatus(
@@ -259,6 +358,7 @@
     } finally {
       state.busy = false;
       updateUploadButton();
+      updateGenerationButtons();
     }
   }
 
@@ -269,42 +369,54 @@
       host.innerHTML = '';
     }
     state.draft = null;
+    state.draftSource = null;
+    state.draftMeta = null;
+    state.draftDirty = false;
     state.uploadId = null;
   }
 
   function showDraft(draft) {
     const host = el('plan-draft');
     if (!host) return;
+    state.draft = draft;
+    state.draftDirty = false;
     host.hidden = false;
     host.innerHTML =
       '<section class="panel plan-draft-panel">' +
         '<div class="panel__head">' +
-          '<h2>确认计划</h2>' +
+          '<h2 tabindex="-1">确认计划</h2>' +
           '<p>确认前不会生效。点「添加一节课」补行，不确定的字段留空。</p>' +
         '</div>' +
         '<div class="panel__body plan-draft">' +
+          '<p class="status draft__error" id="draft-error" role="alert" tabindex="-1" hidden></p>' +
+          View.renderGenerationMeta(state.draftMeta) +
           View.renderDraft(draft) +
           '<div class="plan-draft__actions">' +
-            '<button type="button" class="btn" data-confirm-draft>确认计划</button>' +
+            '<button type="button" class="btn" data-confirm-draft>保存并启用</button>' +
             '<button type="button" class="btn btn--ghost" data-cancel-draft>取消</button>' +
           '</div>' +
         '</div>' +
       '</section>';
+    const heading = host.querySelector('h2');
+    if (heading && typeof heading.focus === 'function') heading.focus();
     if (typeof host.scrollIntoView === 'function') {
       host.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
   }
 
   function openManualDraft() {
+    if (state.busy || !confirmDraftReplacement()) return;
+    state.draftSource = 'manual';
+    state.draftMeta = null;
     state.uploadId = null;
-    state.draft = {
+    const draft = {
       plan_name: '',
       start_date: '',
       race_date: '',
       current_week: '',
       weeks: [{ week_index: 1, sessions: [] }],
     };
-    showDraft(state.draft);
+    showDraft(draft);
     setStatus(
       '手动填表：没有日期的课程需要填写开始日期或当前周，再确认。',
       'muted'
@@ -312,26 +424,67 @@
     setUploadStatus('手动填表不会上传文件。', 'muted');
   }
 
+  function revealDraftError(issue) {
+    const host = el('plan-draft');
+    if (!host || !issue) return;
+    const summary = host.querySelector ? host.querySelector('#draft-error') : null;
+    let field = null;
+    if (issue.row) {
+      const week = issue.row.closest('.draft-week');
+      if (week && week.tagName === 'DETAILS') week.open = true;
+      field = issue.row.querySelector('[data-field="' + issue.field + '"]');
+    } else if (issue.field) {
+      field = host.querySelector('[data-draft-field="' + issue.field + '"]');
+    }
+    if (summary) {
+      summary.textContent = issue.message || '';
+      summary.hidden = false;
+    }
+    if (field) {
+      field.setAttribute('aria-invalid', 'true');
+      if (summary) field.setAttribute('aria-describedby', 'draft-error');
+    }
+    if (summary && typeof summary.focus === 'function') {
+      summary.focus();
+    } else if (field && typeof field.focus === 'function') {
+      field.focus();
+    }
+  }
+
   async function confirmDraft() {
     if (state.busy) return;
     const host = el('plan-draft');
-    const draft = View.readDraftFromTable(host);
+    const issues = [];
+    const draft = View.readDraftFromTable(host, issues);
     if (!draft) {
-      setStatus('请至少填写一节课，并检查周次、课型和日期。', 'error');
-      setUploadStatus('请至少填写一节课，并检查周次、课型和日期。', 'error');
+      const message = issues.length
+        ? issues[0].message
+        : '请至少填写一节课，并检查周次、课型和日期。';
+      revealDraftError(issues[0] || { field: '', message: message });
+      setStatus(message, 'error');
+      setUploadStatus(message, 'error');
       return;
     }
 
+    const source = state.draftSource || (state.uploadId ? 'upload' : 'manual');
+    const uploadId = state.uploadId;
+    const confirmButton = host ? host.querySelector('[data-confirm-draft]') : null;
     state.busy = true;
+    if (confirmButton) confirmButton.disabled = true;
+    updateGenerationButtons();
+    updateUploadButton();
     setStatus('正在保存计划…');
     try {
-      const payload = await API.confirmPlan(draft, state.uploadId);
-      if (payload && payload.plan) state.plan = payload.plan;
+      const payload = await API.confirmPlan(draft, uploadId, source);
+      if (!payload || !payload.plan) throw new Error('保存结果不完整，请重试。');
+      state.plan = payload.plan;
+      state.currentPlanId = state.plan.id || null;
+      state.selectedWeek = null;
       state.activateId = null;
       state.pendingActivation = false;
-      state.uploadId = null;
       hideDraft();
       await loadCheck();
+      await loadPlans();
       renderPlan();
       setStatus('计划已保存并生效。', 'ok');
       setUploadStatus('计划已保存。', 'ok');
@@ -339,20 +492,30 @@
       if (fileInput) fileInput.value = '';
       const consent = el('upload-consent');
       if (consent) consent.checked = false;
-      updateUploadButton();
     } catch (error) {
       setStatus(error.message || '保存失败，请重试。', 'error');
       setUploadStatus(error.message || '保存失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      if (confirmButton) confirmButton.disabled = false;
+      updateGenerationButtons();
+      updateUploadButton();
     }
   }
 
   function cancelDraft() {
-    state.draft = null;
-    state.uploadId = null;
+    if (state.busy) return;
+    if (state.draftDirty && !window.confirm('草稿有未保存修改，确定取消吗？')) return;
     hideDraft();
     setStatus('已取消，计划没有变化。', 'muted');
+  }
+
+  function rowHasContent(row) {
+    if (!row || typeof row.querySelectorAll !== 'function') return false;
+    return Array.prototype.some.call(
+      row.querySelectorAll('input, select'),
+      function (field) { return !!String(field.value || '').trim(); }
+    );
   }
 
   function bindDraft() {
@@ -365,16 +528,18 @@
         const section = button.closest('.draft-week');
         const body = section ? section.querySelector('tbody') : null;
         if (body) {
-          body.insertAdjacentHTML(
-            'beforeend',
-            View.renderSessionRow(week, {})
-          );
+          body.insertAdjacentHTML('beforeend', View.renderSessionRow(week, {}));
+          state.draftDirty = true;
         }
         return;
       }
       if (event.target.closest('[data-remove-session]')) {
         const row = event.target.closest('[data-session]');
-        if (row) row.remove();
+        if (row && rowHasContent(row) && !window.confirm('删除这节已填写课程？')) return;
+        if (row) {
+          row.remove();
+          state.draftDirty = true;
+        }
         return;
       }
       if (event.target.closest('[data-confirm-draft]')) {
@@ -383,6 +548,20 @@
       }
       if (event.target.closest('[data-cancel-draft]')) cancelDraft();
     });
+    function markDirty(event) {
+      const field = event.target.closest('[data-field], [data-draft-field]');
+      if (!field) return;
+      state.draftDirty = true;
+      field.removeAttribute('aria-invalid');
+      field.removeAttribute('aria-describedby');
+      const summary = host.querySelector ? host.querySelector('#draft-error') : null;
+      if (summary) {
+        summary.hidden = true;
+        summary.textContent = '';
+      }
+    }
+    host.addEventListener('input', markDirty);
+    host.addEventListener('change', markDirty);
   }
 
   function toggleEdit(sessionId) {
@@ -472,6 +651,10 @@
   function bind() {
     const sync = el('sync-garmin');
     if (sync) sync.addEventListener('click', syncGarmin);
+    const week = el('generate-week');
+    if (week) week.addEventListener('click', generateWeek);
+    const race = el('generate-race');
+    if (race) race.addEventListener('click', generateRace);
     const copy = el('copy-plan');
     if (copy) copy.addEventListener('click', copyPlan);
     const activate = el('activate-plan');
@@ -483,7 +666,12 @@
     const manual = el('manual-entry');
     if (manual) manual.addEventListener('click', openManualDraft);
     const file = el('plan-file');
-    if (file) file.addEventListener('change', updateUploadButton);
+    if (file) file.addEventListener('change', function () {
+      const selected = chosenFile();
+      const error = selected ? validatePlanFile(selected) : '';
+      setUploadStatus(error, error ? 'error' : '');
+      updateUploadButton();
+    });
     const consent = el('upload-consent');
     if (consent) consent.addEventListener('change', updateUploadButton);
     const logoutButton = el('logout');
@@ -492,6 +680,17 @@
     const currentHost = el('plan-current');
     if (currentHost) {
       currentHost.addEventListener('click', function (event) {
+        const selected = event.target.closest('[data-select-week]');
+        if (selected && !selected.disabled) {
+          state.selectedWeek = Number(selected.getAttribute('data-select-week')) || null;
+          renderPlan();
+          return;
+        }
+        if (event.target.closest('[data-current-week]')) {
+          state.selectedWeek = null;
+          renderPlan();
+          return;
+        }
         const edit = event.target.closest('[data-edit-session]');
         if (edit) {
           toggleEdit(edit.dataset.editSession);
@@ -517,6 +716,12 @@
 
     bindDraft();
     updateUploadButton();
+    updateGenerationButtons();
+    window.addEventListener('beforeunload', function (event) {
+      if (!state.draftDirty) return;
+      event.preventDefault();
+      event.returnValue = '';
+    });
     if (window.BoxGridNav) window.BoxGridNav.mount('/plan');
   }
 
