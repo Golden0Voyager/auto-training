@@ -379,24 +379,47 @@
     }
   }
 
+  let methodSaving = false;
+
+  function setMethodControlsDisabled(disabled) {
+    ['profile-training-method', 'profile-save-method'].forEach(function (id) {
+      const node = el(id);
+      if (node) node.disabled = disabled;
+    });
+  }
+
   async function saveTrainingMethod() {
+    if (methodSaving) return;
     const select = el('profile-training-method');
     const method = select ? select.value : '';
     if (method !== 'balanced' && method !== 'hansons') {
       setMethodStatus('请选择训练方法。', 'error');
       return;
     }
+    methodSaving = true;
+    setMethodControlsDisabled(true);
     setMethodStatus('正在保存…');
     try {
       const payload = await API.saveProfile({ training_method: method });
       state.profile = (payload && payload.profile) ||
         Object.assign({}, state.profile || {}, { training_method: method });
+      const tokenInput = el('settings-token');
+      const regionInput = el('settings-garmin-region');
+      const tokenDraft = tokenInput ? tokenInput.value : null;
+      const regionDraft = regionInput ? regionInput.value : null;
       render();
+      const nextToken = el('settings-token');
+      const nextRegion = el('settings-garmin-region');
+      if (nextToken && tokenDraft !== null) nextToken.value = tokenDraft;
+      if (nextRegion && regionDraft !== null) nextRegion.value = regionDraft;
       const labels = (Profile && Profile.TRAINING_METHOD_LABELS) || {};
       const label = labels[method] || method;
       setMethodStatus('训练方法已更新为「' + label + '」。', 'ok');
     } catch (error) {
       setMethodStatus(error.message || '保存失败，请重试。', 'error');
+    } finally {
+      methodSaving = false;
+      setMethodControlsDisabled(false);
     }
   }
 

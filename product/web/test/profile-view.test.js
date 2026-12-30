@@ -75,6 +75,38 @@ test('saving training method maps failure to error status', async () => {
   assert.ok(status.textContent.includes('汉森训练法需要每周至少 5 天训练'));
 });
 
+test('training method saves are serialized and keep unrelated form drafts', async () => {
+  let resolveFirst;
+  let calls = 0;
+  const { controller, nodes } = loadController({
+    saveProfile(payload) {
+      calls += 1;
+      if (calls === 1) {
+        return new Promise((resolve) => { resolveFirst = resolve; });
+      }
+      return Promise.resolve({ profile: { training_method: payload.training_method } });
+    },
+  });
+  nodes['profile-training-method'].value = 'hansons';
+  nodes['settings-token'] = { value: 'draft-token' };
+  nodes['settings-garmin-region'] = { value: 'cn' };
+
+  const first = controller.saveTrainingMethod();
+  assert.equal(nodes['profile-training-method'].disabled, true);
+  assert.equal(nodes['profile-save-method'].disabled, true);
+
+  nodes['profile-training-method'].value = 'balanced';
+  await controller.saveTrainingMethod();
+  assert.equal(calls, 1, 'second concurrent save must be ignored while first is in flight');
+
+  resolveFirst({ profile: { training_method: 'hansons' } });
+  await first;
+  assert.equal(nodes['profile-training-method'].disabled, false);
+  assert.equal(nodes['profile-save-method'].disabled, false);
+  assert.equal(nodes['settings-token'].value, 'draft-token');
+  assert.equal(nodes['settings-garmin-region'].value, 'cn');
+});
+
 test('profile render shows goal and analysis evidence', () => {
   const html = P.renderProfile(
     {goal:{type:'race',race_distance:'10k'}, level:{weekly_km:40}},
