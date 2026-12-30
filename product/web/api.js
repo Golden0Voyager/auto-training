@@ -34,6 +34,13 @@
     getProfile: function () {
       return request('/api/profile');
     },
+    saveProfile: function (patch) {
+      return request('/api/profile', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ profile: patch || {} }),
+      });
+    },
     postOnboarding: function (profile) {
       return request('/api/onboarding', {
         method: 'POST',
