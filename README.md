@@ -234,7 +234,7 @@ bash scripts/quality.sh                # 一键质检：后端 lint/类型/覆�
 也可以单独运行：
 
 ```bash
-cd product/server && uv run pytest -q
+(cd product/server && uv run pytest -q)
 node --test product/web/test/*.test.js  # Web 前端
 ```
 

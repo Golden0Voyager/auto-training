@@ -10,7 +10,7 @@ cd "$ROOT/product/server"
 uv sync --dev --frozen
 uv run ruff check boxgrid tests
 uv run mypy boxgrid || echo "warning: mypy 未通过（工作区规范允许软失败）" >&2
-uvx bandit -r boxgrid -q || true
+uvx bandit -c pyproject.toml -r boxgrid -q || true
 
 uv export --frozen --no-emit-project --format requirements-txt --no-hashes > "$REQ"
 uvx pip-audit@2.10.1 --disable-pip --no-deps -r "$REQ" --progress-spinner off

@@ -262,7 +262,7 @@ bash scripts/quality.sh
 也可以单独运行：
 
 ```bash
-cd product/server && uv run pytest -q
+(cd product/server && uv run pytest -q)
 node --test product/web/test/*.test.js
 node test/engine.test.js
 node mp/test/store.test.js
