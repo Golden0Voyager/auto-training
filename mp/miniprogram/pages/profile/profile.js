@@ -133,7 +133,7 @@ Page({
     const p = this.data.plan;
     const t = E.parseTime(p.targetTime);
     if (!isFinite(t)) {
-      wx.showToast({ title: '目标成绩如 2:58:30', icon: 'none' });
+      wx.showToast({ title: '目标成绩如 3:30:00', icon: 'none' });
       return;
     }
     store.updatePlanCfg({
@@ -188,7 +188,7 @@ Page({
     const f = this.data.pbForm;
     const sec = E.parseTime(f.time);
     if (!isFinite(sec)) {
-      wx.showToast({ title: '成绩格式如 1:33:31', icon: 'none' });
+      wx.showToast({ title: '成绩格式如 1:40:00', icon: 'none' });
       return;
     }
     store.upsertPb({ distance: f.distance, timeSec: sec, date: f.date, source: '手动录入' });

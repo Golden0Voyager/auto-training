@@ -76,7 +76,7 @@
   <view class="card">
     <view class="card-title">实测锚点</view>
     <view class="callout info" style="margin-bottom:18rpx">
-      一次「4:15/km @ 162bpm 跑完 24km 末段」的实测，比一年前的 PB 更能代表现在的能力。
+      一次「目标 MP 配速与对应心率跑完长距离」的实测，比一年前的 PB 更能代表现在的能力。
     </view>
     <view class="field">
       <view class="field-lab">锚点配速</view>
@@ -84,11 +84,11 @@
     </view>
     <view class="field">
       <view class="field-lab">当时平均心率</view>
-      <input class="field-input" type="number" value="{{anchor.avgHr}}" data-group="anchor" data-field="avgHr" bindinput="onInput" placeholder="162" />
+      <input class="field-input" type="number" value="{{anchor.avgHr}}" data-group="anchor" data-field="avgHr" bindinput="onInput" placeholder="150" />
     </view>
     <view class="field">
       <view class="field-lab">说明</view>
-      <input class="field-input" value="{{anchor.note}}" data-group="anchor" data-field="note" bindinput="onInput" placeholder="如：24km 渐速跑末段" />
+      <input class="field-input" value="{{anchor.note}}" data-group="anchor" data-field="note" bindinput="onInput" placeholder="如：长距离后段" />
     </view>
     <view class="btn btn-primary btn-block" style="margin-top:20rpx" bindtap="saveAnchor">保存锚点</view>
   </view>
@@ -125,7 +125,7 @@
       </view>
       <view class="field">
         <view class="field-lab">目标成绩</view>
-        <input class="field-input" value="{{plan.targetTime}}" data-group="plan" data-field="targetTime" bindinput="onInput" placeholder="2:58:30" />
+        <input class="field-input" value="{{plan.targetTime}}" data-group="plan" data-field="targetTime" bindinput="onInput" placeholder="3:30:00" />
       </view>
       <view class="field">
         <view class="field-lab">周期起点</view>
@@ -206,7 +206,7 @@
     </view>
     <view class="field">
       <view class="field-lab">成绩</view>
-      <input class="field-input" value="{{pbForm.time}}" bindinput="onPbTime" placeholder="1:33:31" />
+      <input class="field-input" value="{{pbForm.time}}" bindinput="onPbTime" placeholder="1:40:00" />
     </view>
     <view class="field">
       <view class="field-lab">日期</view>

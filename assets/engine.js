@@ -33,7 +33,7 @@
     return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
   }
 
-  /** 秒 → "2:58:30" */
+  /** 秒 → "3:30:00" */
   function fmtTime(sec) {
     if (!isFinite(sec) || sec <= 0) return '—';
     const s = Math.round(sec);
@@ -41,7 +41,7 @@
     return (h > 0 ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(ss).padStart(2, '0');
   }
 
-  /** "2:58:30" → 10710 */
+  /** "3:30:00" → 12600 */
   function parseTime(str) {
     if (typeof str === 'number') return str;
     const parts = String(str).trim().split(':').map(Number);
@@ -154,7 +154,7 @@
    * 能力校准：PB 与「近期实测锚点」交叉验证。
    *
    * 为什么需要锚点：PB 可能是几个月甚至一年前的，期间跑量、体重、有氧底盘都会变。
-   * 而一次「4:15/km @ 162bpm 跑完 24km 末段」的实测，比一年前的全马 PB 更能代表现在的你。
+   * 而一次「目标 MP 配速与对应心率跑完长距离」的实测，比一年前的全马 PB 更能代表现在的你。
    * 两者分歧 >4% 时必须显式提示，不能默默取平均。
    *
    * anchor = { kind: 'mp' | 'threshold' | 'race', paceSec, distance, timeSec, avgHr, date, note }
@@ -819,7 +819,7 @@
     if (phase === 'base') {
       const opts = [
         () => mk('T', [{ label: '巡航间歇', reps: progress > 0.5 ? 3 : 2, dist: 2000, pace: { fast: paces.T.fast, slow: paces.T.slow }, restDist: 400 }],
-          '推迟乳酸拐点，建立阈值耐受', ['心率 159~166，配速达标但心率超上限即停']),
+          '推迟乳酸拐点，建立阈值耐受', ['心率贴近阈值区间，配速达标但心率超上限即停']),
         () => mk('REP', [{ label: '短重复', reps: progress > 0.5 ? 8 : 6, dist: 200, pace: { fast: paces.REP.fast, slow: paces.REP.slow }, restDist: 200 }],
           '跑姿经济性、神经募集', ['不是无氧课，组间充分恢复']),
       ];
@@ -829,7 +829,7 @@
     if (phase === 'build') {
       const opts = [
         () => mk('T', [{ label: '门槛间歇', reps: 4, dist: 1600, pace: { fast: paces.T.fast, slow: paces.T.slow }, restDist: 400 }],
-          '提高乳酸清除率', ['心率 159~166；晨 HRV 低于基线则改 3×1200m']),
+          '提高乳酸清除率', ['心率贴近阈值区间；晨 HRV 低于基线则改 3×1200m']),
         () => mk('I', [{ label: 'VO2 间歇', reps: 5, dist: 1000, pace: { fast: paces.I.fast, slow: paces.I.slow }, restDist: 400, rest: '2.5 min 慢跑' }],
           '提升最大摄氧与泵血上限', ['掉速即停，不要在最后一组硬撑']),
         () => mk('MP', [{ label: 'MP 组', reps: 3, dist: 3000, pace: { fast: paces.M.fast, slow: paces.M.slow }, restDist: 800 }],

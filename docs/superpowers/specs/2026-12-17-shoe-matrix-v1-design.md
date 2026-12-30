@@ -196,9 +196,9 @@
   "user_id": "u_123",
   "synced_at": "2026-12-17T08:00:00Z",
   "profile": {
-    "max_hr": 183, "resting_hr": 44, "lthr": 166,
-    "weight_kg": 73.5, "vo2max": 56,
-    "cadence": 181, "overpronation": false
+    "max_hr": 188, "resting_hr": 52, "lthr": 158,
+    "weight_kg": 70.0, "vo2max": 48,
+    "cadence": 176, "overpronation": false
   },
   "activities": [
     {

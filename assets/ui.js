@@ -911,7 +911,7 @@
       const timeStr = (document.getElementById('pb-time') || {}).value || '';
       const date = (document.getElementById('pb-date') || {}).value || '';
       const sec = E.parseTime(timeStr);
-      if (!isFinite(sec)) { this.toast('成绩格式：1:33:31 或 42:22'); return; }
+      if (!isFinite(sec)) { this.toast('成绩格式：1:40:00 或 45:00'); return; }
       S.state.pbs = S.state.pbs.filter(x => x.distance !== dist);
       S.state.pbs.push({ distance: dist, timeSec: sec, date, source: '手动录入' });
       const order = { '5k': 0, '10k': 1, half: 2, marathon: 3 };
@@ -1054,11 +1054,8 @@
         + '<div class="md" style="font-size:12.5px">'
         + '<p>这个应用本身不联网，所有数据存在浏览器 localStorage 里。数据从两个地方来：</p>'
         + '<h3>1. 种子数据（已预置）</h3>'
-        + '<ul><li>档案与体成分：<code>archive/InBody-20261117.csv</code>（InBody 260S，2026-11-16）</li>'
-        + '<li>PB：Garmin personal_records（2026-11-18 拉取）</li>'
-        + '<li>鞋库：<code>S26-27_跑鞋装备知识库.md</code> + Garmin gear 实测里程</li>'
-        + '<li>恢复数据：Garmin training_status（2026-11-18）</li>'
-        + '<li>实测锚点：<code>S26-27_南宁马拉松训练执行台账.md</code> W1（11.15 24km 末段）</li></ul>'
+        + '<p>当前档案与配速来自当前账户数据或本地种子。仓库内置的 <code>assets/seed.js</code> 为通用虚构演示数据；'
+        + '本机可在同目录放一个被 git 忽略的 <code>assets/seed.local.js</code> 作为个人种子覆盖。</p>'
         + '<h3>2. 手动更新</h3>'
         + '<p>Garmin MCP 是本地 stdio 服务，浏览器调不到。要同步最新数据，在对话里让我拉 <code>garmin_gear</code>、'
         + '<code>garmin_training_status</code> 等接口，然后把数字填到「装备库 +里程」和「档案 / 恢复数据」里。'
