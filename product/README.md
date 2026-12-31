@@ -259,6 +259,46 @@ docker compose exec app uv run boxgrid invite create --email friend@example.com
 - SMTP 当前用 587 STARTTLS；465 直连未实现。
 - 只有 Caddy 暴露 80/443；app 只在 Compose 内网。M1a 还没做登录限流，邀请制内测够用，公开注册前必须补。
 
+## 鞋款型号库（CSV）
+
+产品版共享鞋款参数以 `product/server/boxgrid/data/shoe_catalog/` 下四张 UTF-8 CSV 为唯一人工维护源；服务启动时校验后幂等导入 SQLite，运行查询只读数据库。
+
+| 文件 | 职责 |
+|---|---|
+| `shoe_models.csv` | 型号主档：品牌、系列、代际、版本、参数、六维、配速、寿命、场景 |
+| `shoe_aliases.csv` | 型号别名：Garmin 装备名、简称、官方名 |
+| `shoe_measurements.csv` | 按尺码记录的重量与厚度测量 |
+| `shoe_sources.csv` | 字段级来源：来源类型、引用、URL、访问日期、置信度 |
+
+规则：
+
+- `model_id` 是稳定 slug（如 `qiaodan.pb4`），不随配色、价格、个人尺码或里程变化；品牌/系列/代际只能从字段读取，不要解析 ID。
+- `generation` 只放代际（`4`、`6`）；`PRO / TR / SE / PB / GT` 一律放 `variant`。同名同代不同版本必须各自建行，匹配会返回 `ambiguous`，不会静默取第一条。
+- 数值字段只写数字，单位写在字段名里（`weight_g`、`stack_heel_mm`、`pace_sweet_fast_s` 为秒/公里）；未知值留空，不要用 `0` 代替。
+- 多值字段用 `|` 分隔；单元格内不许换行；文件保持 UTF-8 + LF。
+- 六维评分是编辑判断，不是官方实验数据；`confidence` 与 `shoe_sources.csv` 必须如实标注。
+- 型号参考寿命（`life_km_min/max`、`effective_life_km`）属于共享档案；个人 Garmin 提醒阈值与个人里程（`provider_km` / `computed_km` / `life_km_override`）只存在 `user_shoes`，不得回写 CSV。
+
+### 添加或修订型号
+
+1. 在 `shoe_models.csv` 增加/修改一行，补 `shoe_aliases.csv` 与 `shoe_measurements.csv`，并在 `shoe_sources.csv` 为关键字段写来源。
+2. 校验 CSV：
+
+```bash
+cd product/server
+uv run boxgrid catalog validate --data boxgrid/data/shoe_catalog
+```
+
+3. 用临时库验证导入，不要直接指向真实数据库：
+
+```bash
+BOXGRID_DB=/tmp/boxgrid-catalog-test.db uv run boxgrid catalog import --data boxgrid/data/shoe_catalog
+```
+
+4. 修改真实数据库前先单独备份 `product/var/boxgrid.db`；确认后再执行不带 `BOXGRID_DB` 的 `catalog import`。
+
+匹配是确定性的：先按「品牌 + 系列 + 代际 + 版本」，再按唯一别名；模糊相似度只生成候选，永远不会自动绑定。未知型号返回 `not_found`，用户可自行创建自定义鞋，但不会伪造正式参数。
+
 ## 测试与质检
 
 本地一键质检（与 GitHub Actions CI 一致）：
