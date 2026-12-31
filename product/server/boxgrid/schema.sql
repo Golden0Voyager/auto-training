@@ -77,11 +77,72 @@ CREATE TABLE IF NOT EXISTS gear_items (
   UNIQUE(user_id, source, external_id)
 );
 
+CREATE TABLE IF NOT EXISTS shoe_models (
+  id TEXT PRIMARY KEY,
+  brand_id TEXT NOT NULL,
+  brand_name TEXT NOT NULL,
+  series TEXT NOT NULL,
+  series_key TEXT NOT NULL,
+  generation TEXT NOT NULL,
+  variant TEXT NOT NULL,
+  release_year INTEGER,
+  surface TEXT NOT NULL,
+  category TEXT NOT NULL,
+  spec_json TEXT NOT NULL,
+  confidence TEXT NOT NULL,
+  reviewed_at TEXT NOT NULL,
+  schema_version INTEGER NOT NULL,
+  UNIQUE(brand_id, series_key, generation, variant)
+);
+
+CREATE TABLE IF NOT EXISTS shoe_sources (
+  model_id TEXT NOT NULL REFERENCES shoe_models(id),
+  source_id TEXT NOT NULL,
+  field_name TEXT NOT NULL,
+  source_type TEXT NOT NULL,
+  citation TEXT NOT NULL,
+  url TEXT,
+  accessed_at TEXT NOT NULL,
+  confidence TEXT NOT NULL,
+  note TEXT,
+  PRIMARY KEY(model_id, source_id, field_name)
+);
+
+CREATE TABLE IF NOT EXISTS shoe_aliases (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  model_id TEXT NOT NULL REFERENCES shoe_models(id) ON DELETE CASCADE,
+  brand_id TEXT NOT NULL,
+  alias TEXT NOT NULL,
+  normalized_alias TEXT NOT NULL,
+  alias_type TEXT NOT NULL,
+  source_id TEXT,
+  UNIQUE(model_id, normalized_alias, alias_type)
+);
+
+CREATE TABLE IF NOT EXISTS shoe_measurements (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  model_id TEXT NOT NULL REFERENCES shoe_models(id) ON DELETE CASCADE,
+  size_system TEXT NOT NULL,
+  size_value TEXT NOT NULL,
+  weight_g REAL,
+  stack_heel_mm REAL,
+  stack_forefoot_mm REAL,
+  drop_mm REAL,
+  measurement_type TEXT NOT NULL,
+  is_reference INTEGER NOT NULL DEFAULT 0,
+  source_id TEXT,
+  note TEXT,
+  UNIQUE(model_id, size_system, size_value, measurement_type, source_id)
+);
+
 CREATE TABLE IF NOT EXISTS user_shoes (
   id TEXT PRIMARY KEY,
   user_id TEXT NOT NULL REFERENCES users(id),
   gear_id TEXT REFERENCES gear_items(id),
   nickname TEXT NOT NULL,
+  model_id TEXT,
+  model_id_manual INTEGER NOT NULL DEFAULT 0,
+  size TEXT,
   purchase_date TEXT,
   initial_km REAL NOT NULL DEFAULT 0,
   provider_km REAL,
