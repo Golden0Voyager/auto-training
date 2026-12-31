@@ -321,3 +321,23 @@ test('incomplete shoes are excluded from matrix recommendations', () => {
   const picked = matrix.roles.flatMap((role) => role.picks.map((pick) => pick.shoe.id));
   assert.deepEqual(picked, []);
 });
+
+test('partial trait scores are marked incomplete and excluded from matrix', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const partial = {
+    id: 'qiaodan.pb5', name: '飞影 PB 5.0', brand: 'Qiaodan', category: 'A', surface: 'road',
+    lifeKm: 800,
+    traits: { cushion: 4, propulsion: 5, responsiveness: 5, durability: 4, weight: 5 },
+  };
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '飞影 PB 5.0',
+    display_km: 10,
+    model: { spec: partial },
+  }), []);
+  assert.equal(shoe.specIncomplete, true);
+  assert.equal(shoe.traits.stability, undefined);
+  assert.equal(shoe.traits.cushion, 4);
+  const matrix = Matrix.buildMatrix([shoe], profile);
+  const picked = matrix.roles.flatMap((role) => role.picks.map((pick) => pick.shoe.id));
+  assert.deepEqual(picked, []);
+});
