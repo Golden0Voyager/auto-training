@@ -51,6 +51,26 @@
       <div id="recommendation" class="panel__body"></div>
     </section>
 
+    <search class="panel" aria-labelledby="shoe-match-title">
+      <h2 id="shoe-match-title">从鞋款库添加</h2>
+      <form id="shoe-match-form" action="/api/shoe-models/match" method="get">
+        <fieldset>
+          <legend>品牌、名称与代际</legend>
+          <label for="shoe-brand">品牌</label>
+          <input id="shoe-brand" name="brand" type="text" required autocomplete="off">
+          <label for="shoe-name">系列名称</label>
+          <input id="shoe-name" name="name" type="search" required autocomplete="off">
+          <label for="shoe-generation">代际</label>
+          <input id="shoe-generation" name="generation" type="text" inputmode="decimal" autocomplete="off">
+          <label for="shoe-variant">版本（可选）</label>
+          <input id="shoe-variant" name="variant" type="text" autocomplete="off" aria-describedby="shoe-variant-hint">
+          <span id="shoe-variant-hint">如 PRO、TR、SE；正代可留空。</span>
+          <button type="submit">查找鞋款</button>
+        </fieldset>
+      </form>
+      <div id="shoe-match-result"></div>
+    </search>
+
     <section class="panel">
       <div class="panel__head">
         <h2>鞋柜</h2>

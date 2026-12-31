@@ -212,3 +212,46 @@ test('matrix without redundancy renders no notice', () => {
   const html = V.renderMatrix(matrix);
   assert.ok(!html.includes('matrix__redundancy'));
 });
+
+test('match result escapes model text and exposes matched model id', () => {
+  const html = V.renderShoeMatch({
+    status: 'matched',
+    model: {
+      id: 'qiaodan.pb4',
+      spec: { name: '<img src=x>', foam: { tech: 'GOPRO SP' } },
+      measurements: [],
+      sources: [],
+    },
+    candidates: [],
+  });
+  assert.ok(!html.includes('<img src=x>'));
+  assert.ok(html.includes('data-model="qiaodan.pb4"'));
+  assert.ok(html.includes('role="status"'));
+});
+
+test('ambiguous result offers native radio candidates only', () => {
+  const html = V.renderShoeMatch({
+    status: 'ambiguous',
+    model: null,
+    candidates: [
+      { id: 'anta.c202v6', spec: { name: 'C202 6代' }, measurements: [], sources: [] },
+      { id: 'anta.c202v6pro', spec: { name: 'C202 6 PRO' }, measurements: [], sources: [] },
+    ],
+  });
+  assert.ok(html.includes('type="radio"'));
+  assert.ok(html.includes('<label'));
+  assert.ok(html.includes('name="shoe-candidate"'));
+  assert.ok(html.includes('value="anta.c202v6"'));
+  assert.ok(html.includes('value="anta.c202v6pro"'));
+});
+
+test('not found never claims a match and asks to check generation', () => {
+  const html = V.renderShoeMatch({
+    status: 'not_found',
+    model: null,
+    candidates: [{ id: 'qiaodan.pb4', spec: { name: '飞影 PB 4.0' }, measurements: [], sources: [] }],
+  });
+  assert.ok(html.includes('未找到精确型号，请检查代际或版本'));
+  assert.ok(!html.includes('已自动匹配'));
+  assert.ok(!html.includes('js-add-model'));
+});

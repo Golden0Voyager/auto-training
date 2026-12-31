@@ -157,3 +157,28 @@ test('one active shoe still leaves genuine gaps', () => {
   assert.ok(matrix.roles.some((role) => role.status === 'gap'));
   assert.ok(matrix.roles.every((role) => role.picks.every((pick) => pick.shoe.id === 'shoe_1')));
 });
+
+test('adapter prefers authoritative backend model over fuzzy catalog', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '用户自定义昵称',
+    life_km_manual: 1,
+    model: {
+      spec: {
+        id: 'qiaodan.pb4', name: '飞影 PB 4.0', brand: 'Qiaodan', category: 'A', surface: 'road',
+        lifeKm: 800, paceSweet: { fast: 240, slow: 330 }, paceUsable: { fast: 235, slow: 340 },
+        maxDistanceKm: 42, traits: { cushion: 4, stability: 3, propulsion: 3, responsiveness: 3, durability: 4, weight: 5 },
+      },
+    },
+  }), []);
+  assert.equal(shoe.name, '用户自定义昵称');
+  assert.equal(shoe.brand, 'Qiaodan');
+  assert.equal(shoe.lifeKm, 650, '用户手工寿命仍优先');
+  assert.equal(shoe.paceSweet.fast, 240);
+  assert.equal(shoe.matchStatus, 'matched');
+});
+
+test('adapter marks legacy catalog fallback as unmatched', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({ nickname: '赤兔 7' }), catalog);
+  assert.equal(shoe.matchStatus, 'unmatched');
+  assert.equal(shoe.category, 'C');
+});

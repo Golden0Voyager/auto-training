@@ -20,6 +20,7 @@
     matrixRole: 'DAILY',
     role: 'RACE',
     user: null,
+    matchResult: null,
   };
 
   function el(id) {
@@ -30,6 +31,36 @@
     const node = el('status');
     node.textContent = text;
     node.className = 'status' + (kind ? ' status--' + kind : '');
+  }
+
+  function matchQuery(input) {
+    const query = {};
+    ['brand', 'name', 'generation', 'variant'].forEach(function (key) {
+      const value = String(input && input[key] != null ? input[key] : '').trim();
+      if (value) query[key] = value;
+    });
+    return query;
+  }
+
+  function selectedCandidateId(result, value) {
+    if (!value || !result || !Array.isArray(result.candidates)) return null;
+    const found = result.candidates.find(function (candidate) {
+      return candidate && (candidate.id === value || (candidate.spec && candidate.spec.id === value));
+    });
+    return found ? (found.id || (found.spec && found.spec.id) || null) : null;
+  }
+
+  function readMatchForm() {
+    function value(id) {
+      const node = el(id);
+      return node ? node.value : '';
+    }
+    return matchQuery({
+      brand: value('shoe-brand'),
+      name: value('shoe-name'),
+      generation: value('shoe-generation'),
+      variant: value('shoe-variant'),
+    });
   }
 
   function captureMatrixFocus(container, activeElement) {
@@ -144,6 +175,48 @@
       await API.assign(activityId, shoeId);
       await load();
     } catch (error) {
+      setStatus(error.message, 'error');
+    }
+  }
+
+  async function searchModel() {
+    const query = readMatchForm();
+    if (!query.name) {
+      setStatus('请输入系列名称。', 'error');
+      return;
+    }
+    setStatus('正在查找鞋款…');
+    try {
+      const result = await API.matchShoeModel(query);
+      state.matchResult = result;
+      el('shoe-match-result').innerHTML = View.renderShoeMatch(result);
+      if (result.status === 'matched') {
+        setStatus('匹配到正式型号：' + result.model.spec.name + '。', 'ok');
+      } else if (result.status === 'ambiguous') {
+        setStatus('找到多个版本，请选择后再添加。');
+      } else {
+        setStatus('未找到精确型号，请检查代际或版本。', 'error');
+      }
+    } catch (error) {
+      setStatus(error.message, 'error');
+    }
+  }
+
+  async function addShoe(modelId, button) {
+    if (!modelId) {
+      setStatus('先选择一个鞋款版本。', 'error');
+      return;
+    }
+    if (button) button.disabled = true;
+    setStatus('正在添加到鞋柜…');
+    try {
+      const result = await API.createShoe({ model_id: modelId });
+      const shoe = result && result.shoe;
+      setStatus('已添加到鞋柜：' + (shoe && shoe.nickname ? shoe.nickname : modelId) + '。', 'ok');
+      if (button) button.textContent = '已添加';
+      await load();
+    } catch (error) {
+      if (button) button.disabled = false;
       setStatus(error.message, 'error');
     }
   }
@@ -277,6 +350,30 @@
 
   function bindEvents() {
     el('sync').addEventListener('click', syncGarmin);
+    const matchForm = el('shoe-match-form');
+    if (matchForm) {
+      matchForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        searchModel();
+      });
+    }
+    const matchResult = el('shoe-match-result');
+    if (matchResult) {
+      matchResult.addEventListener('click', function (event) {
+        const direct = event.target.closest('.js-add-model');
+        if (direct) {
+          addShoe(direct.dataset.model, direct);
+          return;
+        }
+        if (event.target.closest('.js-add-candidate')) {
+          const checked = matchResult.querySelector('input[name="shoe-candidate"]:checked');
+          addShoe(
+            selectedCandidateId(state.matchResult, checked ? checked.value : ''),
+            event.target.closest('.js-add-candidate')
+          );
+        }
+      });
+    }
     el('settings').addEventListener('click', openSettings);
     el('logout').addEventListener('click', logout);
     bindSettings();
@@ -359,5 +456,7 @@
     boot: boot,
     captureMatrixFocus: captureMatrixFocus,
     restoreMatrixFocus: restoreMatrixFocus,
+    matchQuery: matchQuery,
+    selectedCandidateId: selectedCandidateId,
   };
 });

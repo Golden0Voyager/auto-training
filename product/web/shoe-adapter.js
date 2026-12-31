@@ -56,6 +56,14 @@
     return matches.length ? PREFERENCES[matches[0]] : {};
   }
 
+  function uniq(values) {
+    const out = [];
+    (values || []).forEach(function (value) {
+      if (value != null && value !== '' && out.indexOf(value) < 0) out.push(value);
+    });
+    return out;
+  }
+
   function findSpec(nickname, catalog) {
     const name = normalizeName(nickname);
     if (!name) return null;
@@ -72,11 +80,12 @@
   }
 
   function toEngineShoe(apiShoe, catalog) {
-    const spec = findSpec(apiShoe.nickname, catalog) || {};
+    const authoritative = apiShoe.model && apiShoe.model.spec ? apiShoe.model.spec : null;
+    const spec = authoritative || findSpec(apiShoe.nickname, catalog) || {};
     const preferenceKey = normalizeName(spec.name || apiShoe.nickname);
     const preference = findPreference(preferenceKey, normalizeName(apiShoe.nickname));
-    const preferredFor = (spec.preferredFor || []).concat(preference.preferredFor || []);
-    const notFor = (spec.notFor || []).concat(preference.notFor || []);
+    const preferredFor = uniq((spec.preferredFor || []).concat(preference.preferredFor || []));
+    const notFor = uniq((spec.notFor || []).concat(preference.notFor || []));
     const mileage = apiShoe.display_km != null
       ? apiShoe.display_km
       : (apiShoe.computed_km || 0);
@@ -102,8 +111,9 @@
       traits: spec.traits || DEFAULT_TRAITS,
       notFor: notFor,
       preferredFor: preferredFor,
-      topFor: (spec.topFor || []).concat(preference.topFor || []),
-      usageTags: (spec.usageTags || []).concat(preference.usageTags || []),
+      topFor: uniq((spec.topFor || []).concat(preference.topFor || [])),
+      usageTags: uniq((spec.usageTags || []).concat(preference.usageTags || [])),
+      matchStatus: authoritative ? 'matched' : 'unmatched',
       rating: apiShoe.rating || spec.rating || 3,
       retired: apiShoe.status === 'retired',
       display_km: apiShoe.display_km,

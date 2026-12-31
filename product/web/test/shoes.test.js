@@ -132,3 +132,20 @@ test('falls back to the selected tab when the focused panel is now hidden', () =
   assert.strictEqual(selected.focusCalls.length, 1);
   assert.strictEqual(hiddenPanel.focusCalls.length, 0);
 });
+
+test('matchQuery trims inputs and drops empty optional fields', () => {
+  const query = Shoes.matchQuery({
+    brand: ' Qiaodan ', name: '飞影 PB ', generation: ' 4.0 ', variant: '',
+  });
+  assert.deepStrictEqual(query, { brand: 'Qiaodan', name: '飞影 PB', generation: '4.0' });
+});
+
+test('selectedCandidateId only accepts ids that are actual candidates', () => {
+  const result = {
+    status: 'ambiguous',
+    candidates: [{ id: 'anta.c202v6' }, { id: 'anta.c202v6pro' }],
+  };
+  assert.equal(Shoes.selectedCandidateId(result, 'anta.c202v6pro'), 'anta.c202v6pro');
+  assert.equal(Shoes.selectedCandidateId(result, 'not.real'), null);
+  assert.equal(Shoes.selectedCandidateId(result, ''), null);
+});

@@ -171,6 +171,155 @@
     );
   }
 
+  function formatPace(seconds) {
+    const value = Number(seconds);
+    if (!Number.isFinite(value) || value <= 0) return '';
+    const minutes = Math.floor(value / 60);
+    const rest = Math.round(value % 60);
+    return minutes + ':' + (rest < 10 ? '0' : '') + rest;
+  }
+
+  function paceRange(pace) {
+    if (!pace || pace.fast == null || pace.slow == null) return '';
+    return formatPace(pace.fast) + '–' + formatPace(pace.slow) + '/km';
+  }
+
+  function listText(values) {
+    return (values || []).filter(function (value) { return value; }).join('、');
+  }
+
+  function modelSpec(model) {
+    return (model && model.spec) || {};
+  }
+
+  function modelId(model) {
+    return (model && (model.id || (model.spec && model.spec.id))) || '';
+  }
+
+  function renderShoeMatch(result) {
+    result = result || {};
+    if (result.status === 'matched' && result.model) {
+      return renderMatchedModel(result.model);
+    }
+    if (result.status === 'ambiguous' && (result.candidates || []).length) {
+      return renderCandidatePicker(result.candidates);
+    }
+    return renderNotFound(result.candidates);
+  }
+
+  function renderMatchedModel(model) {
+    const spec = modelSpec(model);
+    const id = modelId(model);
+    const facts = [];
+    if (spec.weightG != null) {
+      facts.push('重量 ' + spec.weightG + ' g' +
+        (spec.weightSize ? '（' + spec.weightSize + ' 码）' : ''));
+    }
+    if (spec.stackR != null && spec.stackF != null) {
+      facts.push('厚度 ' + spec.stackR + '/' + spec.stackF + ' mm');
+    }
+    if (spec.drop != null) facts.push('落差 ' + spec.drop + ' mm');
+    const sweet = paceRange(spec.paceSweet);
+    if (sweet) facts.push('甜区 ' + sweet);
+    const usable = paceRange(spec.paceUsable);
+    if (usable) facts.push('可用 ' + usable);
+    if (spec.maxDistanceKm != null) facts.push('单次上限 ' + spec.maxDistanceKm + ' km');
+    const range = spec.lifeRangeKm || {};
+    if (range.min != null || range.max != null) {
+      facts.push('参考寿命 ' + (range.min == null ? '-' : range.min) + '–' +
+        (range.max == null ? '-' : range.max) + ' km');
+    } else if (spec.lifeKm != null) {
+      facts.push('参考寿命 ' + spec.lifeKm + ' km');
+    }
+    if (spec.lifeBasis) facts.push('寿命依据 ' + spec.lifeBasis);
+
+    const foam = spec.foam || {};
+    const foamText = [foam.tech, foam.material, foam.process].filter(Boolean).join(' · ');
+    const plate = spec.plate || {};
+    const plateText = [plate.type, plate.name].filter(Boolean).join(' · ');
+    const scenes = [];
+    if (listText(spec.preferredFor)) scenes.push('适合：' + listText(spec.preferredFor));
+    if (listText(spec.notFor)) scenes.push('不宜：' + listText(spec.notFor));
+    if (listText(spec.usageTags)) scenes.push('场景：' + listText(spec.usageTags));
+
+    const measurements = (model.measurements || []).map(function (row) {
+      const bits = [];
+      if (row.size_system || row.size_value) {
+        bits.push([row.size_system, row.size_value].filter(Boolean).join(' '));
+      }
+      if (row.weight_g != null) bits.push(row.weight_g + ' g');
+      if (row.stack_heel_mm != null && row.stack_forefoot_mm != null) {
+        bits.push(row.stack_heel_mm + '/' + row.stack_forefoot_mm + ' mm');
+      }
+      if (row.measurement_type) bits.push(row.measurement_type);
+      if (row.note) bits.push(row.note);
+      return '<li>' + esc(bits.join(' · ')) + '</li>';
+    }).join('');
+    const sources = (model.sources || []).map(function (row) {
+      const label = [row.field_name, row.source_type, row.citation, row.confidence]
+        .filter(Boolean).join(' · ');
+      const link = row.url
+        ? ' <a class="match__source-link" href="' + esc(row.url) + '" target="_blank" rel="noreferrer noopener">来源</a>'
+        : '';
+      return '<li>' + esc(label) + link + '</li>';
+    }).join('');
+
+    return '<section class="match" role="status" aria-live="polite">' +
+      '<article class="match__card" data-model="' + esc(id) + '">' +
+        '<h3 class="match__title">' + esc(spec.name || '未命名型号') + '</h3>' +
+        '<p class="match__brand">' + esc([
+          spec.brand,
+          spec.surface === 'trail' ? '越野' : '路跑',
+          spec.category ? spec.category + ' 类' : '',
+        ].filter(Boolean).join(' · ')) + '</p>' +
+        (facts.length
+          ? '<ul class="match__params">' + facts.map(function (fact) {
+              return '<li>' + esc(fact) + '</li>';
+            }).join('') + '</ul>'
+          : '') +
+        (foamText ? '<p class="match__section-title">泡棉</p><p class="match__text">' + esc(foamText) + '</p>' : '') +
+        (plateText ? '<p class="match__section-title">板材</p><p class="match__text">' + esc(plateText) + '</p>' : '') +
+        (scenes.length ? '<p class="match__section-title">场景</p><ul class="match__list">' +
+          scenes.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('') + '</ul>' : '') +
+        (measurements ? '<p class="match__section-title">测量口径</p><ul class="match__list">' + measurements + '</ul>' : '') +
+        (sources ? '<p class="match__section-title">来源</p><ul class="match__list">' + sources + '</ul>' : '') +
+        (spec.note ? '<p class="match__note">' + esc(spec.note) + '</p>' : '') +
+        '<div class="match__actions">' +
+          '<button type="button" class="btn js-add-model" data-model="' + esc(id) + '">添加到鞋柜</button>' +
+        '</div>' +
+      '</article>' +
+    '</section>';
+  }
+
+  function renderCandidatePicker(candidates) {
+    const options = (candidates || []).map(function (model) {
+      const spec = modelSpec(model);
+      return '<label class="match__candidate">' +
+        '<input type="radio" name="shoe-candidate" value="' + esc(modelId(model)) + '">' +
+        '<span>' + esc(spec.name || '未命名型号') + '</span>' +
+      '</label>';
+    }).join('');
+    return '<section class="match" role="status" aria-live="polite">' +
+      '<p class="match__empty">找到多个版本，请确认后再添加。</p>' +
+      '<fieldset class="match__candidates"><legend>候选版本</legend>' + options + '</fieldset>' +
+      '<div class="match__actions">' +
+        '<button type="button" class="btn js-add-candidate">添加所选版本</button>' +
+      '</div>' +
+    '</section>';
+  }
+
+  function renderNotFound(candidates) {
+    const names = (candidates || []).map(function (model) {
+      const spec = modelSpec(model);
+      return '<li>' + esc(spec.name || modelId(model) || '未命名型号') + '</li>';
+    }).join('');
+    return '<section class="match" role="status" aria-live="polite">' +
+      '<p class="match__empty">未找到精确型号，请检查代际或版本。</p>' +
+      '<p class="muted">模糊匹配只提供参考，不会自动加入鞋柜。</p>' +
+      (names ? '<p class="match__section-title">可能的候选</p><ul class="match__list">' + names + '</ul>' : '') +
+    '</section>';
+  }
+
   function renderShoes(shoes) {
     const rows = (shoes || []).map(function (shoe) {
       const retired = shoe.status === 'retired';
@@ -511,6 +660,7 @@
     renderMatrix: renderMatrix,
     renderRecommendation: renderRecommendation,
     renderShoes: renderShoes,
+    renderShoeMatch: renderShoeMatch,
     renderUnassigned: renderUnassigned,
     renderToday: renderToday,
   };
