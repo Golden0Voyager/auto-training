@@ -30,6 +30,9 @@ def init_db(conn: sqlite3.Connection, *, load_default_catalog: bool = True) -> N
     conn.commit()
     if load_default_catalog:
         _load_default_catalog(conn)
+    from .shoes import backfill_model_links
+
+    backfill_model_links(conn)
 
 
 def _load_default_catalog(conn: sqlite3.Connection) -> None:
