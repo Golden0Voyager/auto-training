@@ -237,6 +237,17 @@
     const foamText = [foam.tech, foam.material, foam.process].filter(Boolean).join(' · ');
     const plate = spec.plate || {};
     const plateText = [plate.type, plate.name].filter(Boolean).join(' · ');
+    const traitKeys = ['cushion', 'stability', 'propulsion', 'responsiveness', 'durability', 'weight'];
+    const traitLabels = {
+      cushion: '缓震', stability: '稳定', propulsion: '推进',
+      responsiveness: '响应', durability: '耐久', weight: '轻量',
+    };
+    const hasTraits = spec.traits && typeof spec.traits === 'object'
+      && traitKeys.some(function (key) { return spec.traits[key] != null; });
+    const traitText = hasTraits
+      ? traitKeys.filter(function (key) { return spec.traits[key] != null; })
+        .map(function (key) { return traitLabels[key] + ' ' + spec.traits[key]; }).join(' · ')
+      : '';
     const scenes = [];
     if (listText(spec.preferredFor)) scenes.push('适合：' + listText(spec.preferredFor));
     if (listText(spec.notFor)) scenes.push('不宜：' + listText(spec.notFor));
@@ -279,6 +290,9 @@
           : '') +
         (foamText ? '<p class="match__section-title">泡棉</p><p class="match__text">' + esc(foamText) + '</p>' : '') +
         (plateText ? '<p class="match__section-title">板材</p><p class="match__text">' + esc(plateText) + '</p>' : '') +
+        (traitText
+          ? '<p class="match__section-title">六维评分</p><p class="match__text">' + esc(traitText) + '</p>'
+          : '<p class="match__section-title">六维评分</p><p class="match__text">六维评分待补（暂不参与推荐）。</p>') +
         (scenes.length ? '<p class="match__section-title">场景</p><ul class="match__list">' +
           scenes.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('') + '</ul>' : '') +
         (measurements ? '<p class="match__section-title">测量口径</p><ul class="match__list">' + measurements + '</ul>' : '') +
@@ -371,6 +385,7 @@
           '<div class="shoe__name">' + esc(shoe.nickname) +
             (retired ? '<span class="tag">已退役</span>' : '') +
             (unmatched ? '<span class="tag tag--warn">未匹配型号</span>' : '') +
+            (shoe.specIncomplete ? '<span class="tag tag--warn">参数不完整</span>' : '') +
             usageTagsHtml(shoe.usageTags) +
           '</div>' +
           '<div class="shoe__meta">已用 ' + esc(shoe.display_km == null ? '-' : shoe.display_km) +
