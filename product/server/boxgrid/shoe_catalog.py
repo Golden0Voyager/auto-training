@@ -370,7 +370,7 @@ def validate_catalog(catalog: Catalog) -> list[str]:
                     )
         for key in TRAIT_FIELDS:
             value = row[key]
-            if value is None or not 1 <= value <= 5:
+            if value is not None and not 1 <= value <= 5:
                 errors.append(f"六维评分越界：{row['model_id']}.{key}={value}")
         if (
             row["life_km_min"] is not None
@@ -423,8 +423,10 @@ def model_to_spec(row: dict[str, Any]) -> dict[str, Any]:
     traits = {
         key: row[key]
         for key in ("cushion", "stability", "propulsion", "responsiveness", "durability")
+        if row[key] is not None
     }
-    traits["weight"] = row["weight_score"]
+    if row["weight_score"] is not None:
+        traits["weight"] = row["weight_score"]
     sweet = None
     if row["pace_sweet_fast_s"] is not None:
         sweet = {"fast": row["pace_sweet_fast_s"], "slow": row["pace_sweet_slow_s"]}
@@ -451,7 +453,7 @@ def model_to_spec(row: dict[str, Any]) -> dict[str, Any]:
         "paceUsable": usable,
         "maxDistanceKm": row["max_distance_km"],
         "minCadence": row["min_cadence"],
-        "traits": traits,
+        "traits": traits or None,
         "notFor": row["not_for"],
         "preferredFor": row["preferred_for"],
         "usageTags": row["usage_tags"],
