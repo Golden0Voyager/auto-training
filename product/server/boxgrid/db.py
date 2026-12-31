@@ -62,6 +62,9 @@ def _ensure_columns(conn: sqlite3.Connection) -> None:
             "encrypted_token": "encrypted_token TEXT",
             "garmin_is_cn": "garmin_is_cn INTEGER",
         },
+        "shoe_models": {
+            "retired": "retired INTEGER NOT NULL DEFAULT 0",
+        },
     }
     for table, columns in additions.items():
         existing = {row["name"] for row in conn.execute(f"PRAGMA table_info({table})")}

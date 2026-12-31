@@ -291,6 +291,125 @@ def test_import_writes_nothing_when_catalog_invalid(conn, tmp_path):
     assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 0
 
 
+def test_extra_csv_columns_are_reported_before_conversion(tmp_path):
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    lines = models.splitlines()
+    lines[1] += ",extra"
+    (tmp_path / "shoe_models.csv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    errors = validate_catalog(load_catalog(tmp_path))
+    assert any(
+        "列数超出表头" in error and "shoe_models.csv" in error and "第 2 行" in error
+        for error in errors
+    )
+
+
+def test_generation_identity_collision_is_rejected(tmp_path):
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    row = (
+        models.splitlines()[1]
+        .replace("qiaodan.pb4", "qiaodan.pb4b", 1)
+        .replace(",飞影 PB,4,standard,", ",飞影 PB,4.0,standard,", 1)
+    )
+    (tmp_path / "shoe_models.csv").write_text(models + row + "\n", encoding="utf-8")
+    errors = validate_catalog(load_catalog(tmp_path))
+    assert any(
+        "品牌/系列/代际/版本组合重复" in error and "qiaodan/飞影pb/4/standard" in error
+        for error in errors
+    )
+
+
+def test_partial_pace_band_is_rejected_and_not_emitted(tmp_path):
+    from boxgrid.shoe_catalog import model_to_spec
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace(",240,330,235,340,", ",240,,235,340,"), encoding="utf-8"
+    )
+    catalog = load_catalog(tmp_path)
+    errors = validate_catalog(catalog)
+    assert any("配速区间不完整" in error and "pace_sweet_fast_s" in error for error in errors)
+    spec = model_to_spec(catalog.models[0])
+    assert spec["paceSweet"] is None
+    assert spec["paceUsable"] == {"fast": 235, "slow": 340}
+
+
+def test_removed_model_is_retired_and_keeps_existing_user_links(conn, tmp_path):
+    import pytest
+
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import import_catalog, match_model, models_by_id
+
+    write_minimal_catalog(tmp_path)
+    import_catalog(conn, tmp_path)
+    shoe = shoes.create_shoe(conn, "u_local", "qiaodan.pb4", nickname="比赛鞋")
+    for filename in (
+        "shoe_models.csv",
+        "shoe_aliases.csv",
+        "shoe_measurements.csv",
+        "shoe_sources.csv",
+    ):
+        path = tmp_path / filename
+        header = path.read_text(encoding="utf-8").splitlines()[0]
+        path.write_text(header + "\n", encoding="utf-8")
+    import_catalog(conn, tmp_path)
+
+    result = match_model(conn, brand="Qiaodan", name="飞影 PB 4.0")
+    assert result["status"] == "not_found"
+    assert result["model"] is None
+    assert result["candidates"] == []
+    model = models_by_id(conn, ["qiaodan.pb4"])["qiaodan.pb4"]
+    assert model["retired"] is True
+    linked = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == shoe["id"])
+    assert linked["model"]["spec"]["id"] == "qiaodan.pb4"
+    with pytest.raises(KeyError):
+        shoes.create_shoe(conn, "u_local", "qiaodan.pb4")
+
+
+def test_reimport_drops_removed_sources(conn, tmp_path):
+    from boxgrid.shoe_catalog import import_catalog, models_by_id
+
+    write_minimal_catalog(tmp_path)
+    import_catalog(conn, tmp_path)
+    sources = (tmp_path / "shoe_sources.csv").read_text(encoding="utf-8").splitlines()
+    (tmp_path / "shoe_sources.csv").write_text(
+        "\n".join(sources[:2]) + "\n", encoding="utf-8"
+    )
+    measurements = (tmp_path / "shoe_measurements.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_measurements.csv").write_text(
+        measurements.replace(",1,review-1,", ",1,official,"), encoding="utf-8"
+    )
+    import_catalog(conn, tmp_path)
+    model = models_by_id(conn, ["qiaodan.pb4"])["qiaodan.pb4"]
+    assert [(row["source_id"], row["field_name"]) for row in model["sources"]] == [
+        ("official", "foam_tech")
+    ]
+
+
+def test_half_size_suffix_matches_like_whole_size(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    for name in ("飞影PB4 42", "飞影PB4 42.5"):
+        result = match_model(conn, brand="", name=name)
+        assert result["status"] == "matched", name
+        assert result["model"]["id"] == "qiaodan.pb4", name
+
+
+def test_chinese_generation_suffix_never_binds_wrong_generation(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    for name in ("C202第七代", "飞影 PB 五代"):
+        result = match_model(conn, brand="", name=name)
+        assert result["status"] == "not_found", name
+        assert result["model"] is None, name
+        assert result["candidates"], name
+
+
+
 def test_blank_traits_are_allowed(tmp_path):
     from boxgrid.shoe_catalog import model_to_spec
 

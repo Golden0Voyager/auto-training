@@ -85,15 +85,49 @@ def test_list_shoes_combines_model_and_personal_mileage(conn, seeded_gear):
 
 def test_unmatched_shoe_has_no_model(conn):
     from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
 
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
     conn.execute(
         "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
-        ("shoe_unknown", "u_local", "未知鞋 99 代", "now", "now"),
+        ("shoe_unknown", "u_local", "飞影 PB 9", "now", "now"),
     )
+    candidate = match_model(conn, brand="", name="飞影 PB 9")
+    assert candidate["status"] == "not_found"
+    assert candidate["candidates"]
     shoes.backfill_model_links(conn, "u_local")
     row = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_unknown")
     assert row["model_id"] is None
     assert row["model"] is None
+
+
+def test_backfill_keeps_manual_model_choice_committed_after_read(conn, monkeypatch):
+    from boxgrid import shoes
+
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_race", "u_local", "待匹配鞋", "now", "now"),
+    )
+    conn.commit()
+
+    def fake_match_model(connection, brand, name):
+        connection.execute(
+            "UPDATE user_shoes SET model_id = ?, model_id_manual = 1 WHERE id = ?",
+            ("qiaodan.pb4", "shoe_race"),
+        )
+        return {
+            "status": "matched",
+            "confidence": "exact",
+            "model": {"id": "qiaodan.plaid2"},
+        }
+
+    monkeypatch.setattr(shoes, "match_model", fake_match_model)
+    assert shoes.backfill_model_links(conn, "u_local") == 0
+    row = conn.execute(
+        "SELECT model_id, model_id_manual FROM user_shoes WHERE id = 'shoe_race'"
+    ).fetchone()
+    assert row["model_id"] == "qiaodan.pb4"
+    assert row["model_id_manual"] == 1
 
 
 def test_create_shoe_requires_real_model(conn):

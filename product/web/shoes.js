@@ -22,6 +22,7 @@
     user: null,
     matchResult: null,
   };
+  let searchSequence = 0;
 
   function el(id) {
     return document.getElementById(id);
@@ -191,6 +192,7 @@
   }
 
   async function searchModel() {
+    const requestId = ++searchSequence;
     const query = readMatchForm();
     if (!query.name) {
       setStatus('请输入系列名称。', 'error');
@@ -199,6 +201,7 @@
     setStatus('正在查找鞋款…');
     try {
       const result = await API.matchShoeModel(query);
+      if (requestId !== searchSequence) return;
       state.matchResult = result;
       el('shoe-match-result').innerHTML = View.renderShoeMatch(result);
       if (result.status === 'matched') {
@@ -209,6 +212,7 @@
         setStatus('未找到精确型号，请检查代际或版本。', 'error');
       }
     } catch (error) {
+      if (requestId !== searchSequence) return;
       setStatus(error.message, 'error');
     }
   }

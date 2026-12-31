@@ -83,15 +83,16 @@
     const authoritative = apiShoe.model && apiShoe.model.spec ? apiShoe.model.spec : null;
     const spec = authoritative || findSpec(apiShoe.nickname, catalog) || {};
     const preferenceKey = normalizeName(spec.name || apiShoe.nickname);
-    const preference = authoritative
-      ? {}
-      : findPreference(preferenceKey, normalizeName(apiShoe.nickname));
+    const preference = findPreference(preferenceKey, normalizeName(apiShoe.nickname));
+    const scenePreference = authoritative
+      ? { topFor: preference.topFor, preferredFor: [], notFor: [], usageTags: [] }
+      : preference;
     const authoritativeTraits = authoritative && spec.traits
       && typeof spec.traits === 'object' && Object.keys(spec.traits).length > 0
       ? spec.traits
       : null;
-    const preferredFor = uniq((spec.preferredFor || []).concat(preference.preferredFor || []));
-    const notFor = uniq((spec.notFor || []).concat(preference.notFor || []));
+    const preferredFor = uniq((spec.preferredFor || []).concat(scenePreference.preferredFor || []));
+    const notFor = uniq((spec.notFor || []).concat(scenePreference.notFor || []));
     const mileage = apiShoe.display_km != null
       ? apiShoe.display_km
       : (apiShoe.computed_km || 0);
@@ -99,6 +100,9 @@
     const lifeKm = apiShoe.life_km_manual
       ? apiShoe.life_km
       : (spec.lifeKm || apiShoe.life_km || 650);
+    const effectiveLifeKm = apiShoe.life_km_manual
+      ? null
+      : (spec.effectiveLifeKm || null);
 
     return {
       id: apiShoe.id,
@@ -109,7 +113,7 @@
       surface: spec.surface || 'road',
       mileage: mileage,
       lifeKm: lifeKm,
-      effectiveLifeKm: spec.effectiveLifeKm || null,
+      effectiveLifeKm: effectiveLifeKm,
       paceSweet: spec.paceSweet || DEFAULT_SWEET,
       paceUsable: spec.paceUsable || DEFAULT_USABLE,
       maxDistanceKm: spec.maxDistanceKm || 42,
@@ -119,7 +123,7 @@
       notFor: notFor,
       preferredFor: preferredFor,
       topFor: uniq((spec.topFor || []).concat(preference.topFor || [])),
-      usageTags: uniq((spec.usageTags || []).concat(preference.usageTags || [])),
+      usageTags: uniq((spec.usageTags || []).concat(scenePreference.usageTags || [])),
       matchStatus: authoritative ? 'matched' : 'unmatched',
       rating: apiShoe.rating || spec.rating || 3,
       retired: apiShoe.status === 'retired',

@@ -21,6 +21,13 @@
     generationKind: null,
     activateId: null,
     pendingActivation: false,
+    adjust: {
+      strategy: 'conservative',
+      preview: null,
+      loading: false,
+      applying: false,
+      dirtyStrategy: false,
+    },
     busy: false,
   };
 
@@ -80,6 +87,7 @@
         state.currentPlanId
       );
     }
+    renderAdjustPanel();
   }
 
   async function loadPlans() {
@@ -113,6 +121,9 @@
       const payload = await API.getActivePlan();
       state.plan = payload && payload.plan ? payload.plan : null;
       state.currentPlanId = state.plan ? state.plan.id : null;
+      if (state.adjust.preview && (!state.plan || state.adjust.preview.plan_id !== state.plan.id)) {
+        state.adjust.preview = null;
+      }
       state.selectedWeek = null;
       state.activateId = null;
       state.pendingActivation = false;
@@ -166,6 +177,7 @@
       setStatus(error.message || '同步失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
       if (button) button.disabled = false;
     }
   }
@@ -196,6 +208,7 @@
       setStatus(error.message || '复制失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
     }
   }
 
@@ -214,6 +227,7 @@
       setStatus(error.message || '激活失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
     }
   }
 
@@ -259,12 +273,186 @@
     const week = el('generate-week');
     const race = el('generate-race');
     if (week) {
-      week.disabled = state.busy;
+      week.disabled = state.busy || state.adjust.loading || state.adjust.applying;
       week.textContent = state.generationKind === 'week' ? '正在生成…' : '生成 7 天';
     }
     if (race) {
-      race.disabled = state.busy;
+      race.disabled = state.busy || state.adjust.loading || state.adjust.applying;
       race.textContent = state.generationKind === 'race' ? '正在生成…' : '生成比赛周期';
+    }
+  }
+
+  function setAdjustStatus(message, kind) {
+    const node = el('adjust-status');
+    if (!node) return;
+    node.textContent = message || '';
+    node.className = 'status' + (kind ? ' status--' + kind : '');
+    if (typeof node.setAttribute === 'function') {
+      node.setAttribute('role', kind === 'error' ? 'alert' : 'status');
+    }
+  }
+
+  function renderAdjustPanel() {
+    const a = state.adjust;
+    const panel = el('plan-adjust-panel');
+    if (panel) panel.hidden = !state.plan;
+
+    const busy = a.loading || a.applying || state.busy;
+    const previewBtn = el('adjust-preview-btn');
+    if (previewBtn) {
+      previewBtn.disabled = busy || !state.plan;
+      previewBtn.textContent = a.loading ? '正在生成预览…' : '生成微调预览';
+    }
+    const rc = el('adjust-strategy-conservative');
+    if (rc) {
+      rc.disabled = busy;
+      rc.checked = a.strategy === 'conservative';
+    }
+    const rk = el('adjust-strategy-catch_up');
+    if (rk) {
+      rk.disabled = busy;
+      rk.checked = a.strategy === 'catch_up';
+    }
+    const applyBtn = el('adjust-apply-btn');
+    if (applyBtn) {
+      const count = a.preview && Array.isArray(a.preview.changes) ? a.preview.changes.length : 0;
+      applyBtn.hidden = !a.preview;
+      applyBtn.disabled = !a.preview || count === 0 || busy || a.dirtyStrategy;
+      applyBtn.textContent = a.applying
+        ? '正在应用微调…'
+        : '确认应用微调（' + count + ' 处变更）';
+    }
+    const closeBtn = el('adjust-close-btn');
+    if (closeBtn) closeBtn.hidden = !a.preview;
+    const host = el('plan-adjust-preview');
+    if (host) host.innerHTML = a.preview ? View.renderAdjustPreview(a.preview) : '';
+    updateGenerationButtons();
+  }
+
+  async function previewAdjust() {
+    const a = state.adjust;
+    if (a.loading || a.applying || state.busy || !state.plan || !state.plan.id) return;
+    const planId = state.plan.id;
+    const reqStrategy = a.strategy;
+    a.loading = true;
+    setAdjustStatus('正在生成微调预览…');
+    renderAdjustPanel();
+    try {
+      const payload = await API.previewPlanAdjust(planId, reqStrategy);
+      if (!state.plan || state.plan.id !== planId || a.strategy !== reqStrategy) {
+        if (a.preview && (!state.plan || a.preview.plan_id !== state.plan.id)) a.preview = null;
+        a.dirtyStrategy = true;
+        setAdjustStatus('当前计划或模式已变化，已忽略过期的预览响应。');
+        return;
+      }
+      if (payload && payload.strategy && payload.strategy !== reqStrategy) {
+        a.dirtyStrategy = true;
+      } else {
+        a.preview = payload;
+        a.dirtyStrategy = false;
+        setAdjustStatus('');
+      }
+    } catch (error) {
+      a.dirtyStrategy = true;
+      setAdjustStatus(error && error.message ? error.message : '微调预览生成失败，请稍后重试', 'error');
+    } finally {
+      a.loading = false;
+      renderAdjustPanel();
+    }
+  }
+
+  function setAdjustStrategy(strategy) {
+    if (strategy !== 'conservative' && strategy !== 'catch_up') return Promise.resolve();
+    if (state.adjust.loading || state.adjust.applying) return Promise.resolve();
+    state.adjust.strategy = strategy;
+    state.adjust.dirtyStrategy = true;
+    return previewAdjust();
+  }
+
+  function closeAdjustPreview() {
+    if (state.adjust.loading || state.adjust.applying) return;
+    state.adjust.preview = null;
+    state.adjust.dirtyStrategy = false;
+    setAdjustStatus('');
+    renderAdjustPanel();
+  }
+
+  async function applyAdjust() {
+    const a = state.adjust;
+    const preview = a.preview;
+    if (!preview || a.loading || a.applying || state.busy) return;
+    if (!state.plan || preview.plan_id !== state.plan.id) {
+      a.preview = null;
+      a.dirtyStrategy = true;
+      renderAdjustPanel();
+      setAdjustStatus('当前显示的计划已变化，请重新生成微调预览。', 'error');
+      return;
+    }
+    if (a.dirtyStrategy || !Array.isArray(preview.changes) || !preview.changes.length) return;
+    a.applying = true;
+    state.busy = true;
+    setAdjustStatus('正在应用微调…');
+    renderAdjustPanel();
+    try {
+      const result = await API.applyPlanAdjust(preview.plan_id, {
+        strategy: preview.strategy,
+        base_fingerprint: preview.base_fingerprint,
+      });
+      const count = result && typeof result.applied_count === 'number' ? result.applied_count : 0;
+      const copied = result && result.plan_id && result.plan_id !== preview.plan_id;
+      a.preview = null;
+      a.dirtyStrategy = false;
+      if (copied) {
+        if (result && result.plan) {
+          state.plan = result.plan;
+          state.currentPlanId = state.plan.id;
+        } else {
+          state.currentPlanId = result.plan_id;
+        }
+        state.selectedWeek = null;
+        state.activateId = null;
+        renderPlan();
+        await loadCheck();
+        await loadPlans();
+        if (state.checkError) {
+          setStatus('已应用 ' + count + ' 处微调；本周检查刷新失败，请稍后刷新页面。', 'warn');
+        } else {
+          setStatus('已应用 ' + count + ' 处微调（已生成可编辑副本）', 'ok');
+        }
+      } else {
+        if (result && result.plan) {
+          state.plan = result.plan;
+          if (!state.currentPlanId) state.currentPlanId = state.plan.id;
+        }
+        await loadCheck();
+        renderPlan();
+        await loadPlans();
+        if (state.checkError) {
+          setStatus('已应用 ' + count + ' 处微调；本周检查刷新失败，请稍后刷新页面。', 'warn');
+        } else {
+          setStatus('已应用 ' + count + ' 处微调', 'ok');
+        }
+      }
+      setAdjustStatus('已应用 ' + count + ' 处微调');
+    } catch (error) {
+      if (error && error.status === 409) {
+        a.preview = null;
+        a.dirtyStrategy = true;
+        a.applying = false;
+        state.busy = false;
+        setAdjustStatus('计划课表或完成情况已更新，正在刷新预览…');
+        renderAdjustPanel();
+        await previewAdjust();
+        if (!state.adjust.dirtyStrategy && state.adjust.preview) {
+          setAdjustStatus('课表或完成情况已更新，请核对新预览后再次确认。');
+        }
+      } else {
+        setAdjustStatus(error && error.message ? error.message : '微调应用失败，请稍后重试', 'error');
+      }
+    } finally {
+      a.applying = false;
+      state.busy = false;
+      renderAdjustPanel();
     }
   }
 
@@ -307,6 +495,7 @@
       );
     } finally {
       state.busy = false;
+      renderAdjustPanel();
       state.generationKind = null;
       updateGenerationButtons();
       updateUploadButton();
@@ -357,6 +546,7 @@
       setUploadStatus(error.message || '上传失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
       updateUploadButton();
       updateGenerationButtons();
     }
@@ -497,6 +687,7 @@
       setUploadStatus(error.message || '保存失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
       if (confirmButton) confirmButton.disabled = false;
       updateGenerationButtons();
       updateUploadButton();
@@ -615,6 +806,7 @@
       setStatus(error.message || '课程保存失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
     }
   }
 
@@ -713,6 +905,25 @@
         if (button) activatePlan(button.dataset.planActivate);
       });
     }
+
+    const adjustPreviewBtn = el('adjust-preview-btn');
+    if (adjustPreviewBtn) adjustPreviewBtn.addEventListener('click', function () {
+      previewAdjust();
+    });
+    const adjustApplyBtn = el('adjust-apply-btn');
+    if (adjustApplyBtn) adjustApplyBtn.addEventListener('click', function () {
+      applyAdjust();
+    });
+    const adjustCloseBtn = el('adjust-close-btn');
+    if (adjustCloseBtn) adjustCloseBtn.addEventListener('click', closeAdjustPreview);
+    const adjustConservative = el('adjust-strategy-conservative');
+    if (adjustConservative) adjustConservative.addEventListener('change', function () {
+      setAdjustStrategy('conservative');
+    });
+    const adjustCatchUp = el('adjust-strategy-catch_up');
+    if (adjustCatchUp) adjustCatchUp.addEventListener('change', function () {
+      setAdjustStrategy('catch_up');
+    });
 
     bindDraft();
     updateUploadButton();

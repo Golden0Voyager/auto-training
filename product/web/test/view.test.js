@@ -281,6 +281,8 @@ test('ambiguous candidates expose variant so identical display names differ', ()
   });
   assert.ok(html.includes('data-variant="standard"'));
   assert.ok(html.includes('data-variant="pro"'));
+  assert.ok(html.includes('标准'));
+  assert.ok(html.includes('PRO'));
 });
 
 test('unmatched legacy shoe is marked in the list', () => {

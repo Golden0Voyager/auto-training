@@ -111,11 +111,13 @@ def backfill_model_links(
                 continue
             result = match_model(conn, brand="", name=nickname)
             if result["status"] == "matched" and result["confidence"] in {"exact", "alias"}:
-                conn.execute(
-                    "UPDATE user_shoes SET model_id = ?, updated_at = ? WHERE id = ?",
+                cursor = conn.execute(
+                    "UPDATE user_shoes SET model_id = ?, updated_at = ? "
+                    "WHERE id = ? AND model_id IS NULL AND model_id_manual = 0",
                     (result["model"]["id"], _now(), row["id"]),
                 )
-                linked += 1
+                if cursor.rowcount:
+                    linked += 1
     return linked
 
 
@@ -181,7 +183,7 @@ def create_shoe(
     purchase_date: str | None = None,
 ) -> dict[str, Any]:
     model = models_by_id(conn, [model_id]).get(model_id)
-    if model is None:
+    if model is None or model.get("retired"):
         raise KeyError(model_id)
     spec = model["spec"]
     shoe_id = f"shoe_manual_{uuid4().hex}"
@@ -218,12 +220,12 @@ def update_shoe(
     conn: sqlite3.Connection, user_id: str, shoe_id: str, fields: dict[str, Any]
 ) -> dict[str, Any]:
     updates = {key: value for key, value in fields.items() if key in UPDATABLE_FIELDS}
-    if (
-        "model_id" in updates
-        and models_by_id(conn, [str(updates["model_id"])]).get(str(updates["model_id"]))
-        is None
-    ):
-        raise KeyError(updates["model_id"])
+    if "model_id" in updates:
+        model = models_by_id(conn, [str(updates["model_id"])]).get(
+            str(updates["model_id"])
+        )
+        if model is None or model.get("retired"):
+            raise KeyError(updates["model_id"])
     if updates:
         assignments = ", ".join(f"{key} = ?" for key in updates)
         manual_flags = []

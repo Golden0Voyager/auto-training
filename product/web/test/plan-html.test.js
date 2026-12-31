@@ -29,3 +29,17 @@ test('plan styles keep mobile cards for both tables and 44px small tap targets',
   assert.ok(mobile[1].includes('.plan-week'));
   assert.ok(mobile[1].includes('data-label'));
 });
+
+test('plan HTML contains static plan adjust panel with clean cache versions', () => {
+  for (const id of [
+    'plan-adjust-panel', 'adjust-strategy-conservative', 'adjust-strategy-catch_up',
+    'adjust-preview-btn', 'adjust-apply-btn', 'adjust-close-btn', 'adjust-status',
+    'plan-adjust-preview',
+  ]) {
+    assert.ok(html.includes('id="' + id + '"'), id + ' missing');
+  }
+  assert.match(html, /id="plan-adjust-panel"[^>]*hidden/);
+  const versions = Array.from(html.matchAll(/\?v=([^"']+)/g)).map((m) => m[1]);
+  assert.ok(versions.length > 0);
+  assert.ok(versions.every((v) => v === versions[0]), 'all asset cache versions must match');
+});

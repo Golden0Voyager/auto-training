@@ -252,7 +252,7 @@ docker compose exec app uv run boxgrid invite create --email friend@example.com
 #### 运维
 
 - 日志：`docker compose logs -f app`；Caddy：`docker compose logs -f caddy`。
-- 备份：备份 `product/var/boxgrid.db`（SQLite）和 `product/.env`；`product/var/` 已 gitignore。
+- 备份：`product/var/boxgrid.db` 为 WAL 模式，直接复制运行中的文件可能不含已提交事务；用 SQLite 在线备份 API `sqlite3 product/var/boxgrid.db ".backup 'product/var/boxgrid.db.bak-$(date +%Y%m%d)'"`，或先 `docker compose down` 停服再复制；同时备份 `product/.env`；`product/var/` 已 gitignore。
 - 升级：`git pull && docker compose up -d --build`；数据库是追加式迁移，启动时自动补列/建表。
 - 停止：`docker compose down`；数据卷 `caddy_data/caddy_config` 保留证书。
 - 换 `BOXGRID_SECRET_KEY` 会让已保存的 Garmin token 和 session 失效，非必要不要换。
@@ -295,9 +295,11 @@ uv run boxgrid catalog validate --data boxgrid/data/shoe_catalog
 BOXGRID_DB=/tmp/boxgrid-catalog-test.db uv run boxgrid catalog import --data boxgrid/data/shoe_catalog
 ```
 
-4. 修改真实数据库前先单独备份 `product/var/boxgrid.db`；确认后再执行不带 `BOXGRID_DB` 的 `catalog import`。
+4. 修改真实数据库前先用 SQLite 在线备份（服务运行中也可安全执行）`sqlite3 ../../product/var/boxgrid.db ".backup '../../product/var/boxgrid.db.bak-$(date +%Y%m%d)'"`，或停服后复制 `product/var/boxgrid.db`；确认后再执行不带 `BOXGRID_DB` 的 `catalog import`。
 
 匹配是确定性的：先按「品牌 + 系列 + 代际 + 版本」，再按唯一别名；模糊相似度只生成候选，永远不会自动绑定。未知型号返回 `not_found`，不会伪造正式参数；可由维护者补录后再匹配。
+
+从四张 CSV 中删除的型号在下次 `catalog import` 时标记为 retired：不再参与匹配，也不会被新建鞋引用，但数据库记录保留，已关联的 `user_shoes` 仍可展示其参数。重新加回 CSV 后自动恢复。
 
 ## 测试与质检
 
@@ -320,6 +322,6 @@ node mp/test/store.test.js
 
 ## 说明
 
-- T1 仍只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库在后续版本。T2 滚动 7 天与 T3 比赛周期生成均已实现并接入前端入口；T3.1 按完成情况微调尚未实现。
+- T1 仍只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库在后续版本。T2 滚动 7 天与 T3 比赛周期生成均已实现并接入前端入口；T3.1 按完成情况微调（未来 7 天保守恢复 / 顺延补课预览确认、Garmin 只读计划复制副本应用）已实现。
 - 计算在浏览器：页面加载 `assets/engine.js` 与 `product/web/matrix.js` 算矩阵；M1 把同一份代码搬进 Node 计算侧车。
 - 数据与 token 都不提交：`product/var/`、`*.db`、`~/.garmin-mcp-lite` 已在 `.gitignore` 或本机。

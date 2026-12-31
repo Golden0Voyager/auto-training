@@ -53,7 +53,9 @@ def load_profile(conn, user_id: str) -> dict[str, Any]:
     return _with_defaults(json.loads(row["profile_json"]))
 
 
-def save_profile(conn, user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
+def save_profile(
+    conn, user_id: str, patch: dict[str, Any], commit: bool = True
+) -> dict[str, Any]:
     existing = load_profile(conn, user_id)
     merged = {**existing, **patch}
     for key in ("onboarding_completed_at", "analysis_overrides"):
@@ -66,7 +68,8 @@ def save_profile(conn, user_id: str, patch: dict[str, Any]) -> dict[str, Any]:
         "updated_at = excluded.updated_at",
         (user_id, json.dumps(merged, ensure_ascii=False), now),
     )
-    conn.commit()
+    if commit:
+        conn.commit()
     return merged
 
 
