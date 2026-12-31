@@ -341,3 +341,45 @@ test('partial trait scores are marked incomplete and excluded from matrix', () =
   const picked = matrix.roles.flatMap((role) => role.picks.map((pick) => pick.shoe.id));
   assert.deepEqual(picked, []);
 });
+
+test('authoritative low-confidence model is not recommendable', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const spec = {
+    id: 'qiaodan.qf3pro', name: '强风3 PRO', brand: 'Qiaodan', category: 'B', surface: 'road',
+    weightG: 214, stackR: 32, stackF: 24, drop: 8, lifeKm: 900,
+    paceSweet: { fast: 240, slow: 330 }, maxDistanceKm: 21,
+    traits: { cushion: 4, stability: 3, propulsion: 4, responsiveness: 4, durability: 4, weight: 4 },
+  };
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '强风3 PRO',
+    model: {
+      spec: spec,
+      confidence: 'low',
+      recommendable: false,
+      exclusion_reasons: ['型号置信度低'],
+    },
+  }), []);
+  assert.equal(shoe.specIncomplete, true);
+  assert.deepEqual(shoe.recommendationReasons, ['型号置信度低']);
+  const matrix = Matrix.buildMatrix([shoe], profile);
+  const picked = matrix.roles.flatMap((role) => role.picks.map((pick) => pick.shoe.id));
+  assert.deepEqual(picked, []);
+});
+
+test('authoritative unknown life stays unknown', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '未知寿命',
+    life_km: null,
+    model: {
+      spec: {
+        id: 'qiaodan.fy5', name: '飞影 5.0', brand: 'Qiaodan', category: 'C', surface: 'road',
+        lifeKm: null, traits: null,
+      },
+      confidence: 'low',
+      recommendable: false,
+      exclusion_reasons: ['参考寿命未知', '六维评分不完整'],
+    },
+  }), []);
+  assert.equal(shoe.lifeKm, null);
+  assert.ok(shoe.recommendationReasons.includes('参考寿命未知'));
+});
