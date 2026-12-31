@@ -86,6 +86,10 @@
     const preference = authoritative
       ? {}
       : findPreference(preferenceKey, normalizeName(apiShoe.nickname));
+    const authoritativeTraits = authoritative && spec.traits
+      && typeof spec.traits === 'object' && Object.keys(spec.traits).length > 0
+      ? spec.traits
+      : null;
     const preferredFor = uniq((spec.preferredFor || []).concat(preference.preferredFor || []));
     const notFor = uniq((spec.notFor || []).concat(preference.notFor || []));
     const mileage = apiShoe.display_km != null
@@ -110,7 +114,8 @@
       paceUsable: spec.paceUsable || DEFAULT_USABLE,
       maxDistanceKm: spec.maxDistanceKm || 42,
       minCadence: spec.minCadence || null,
-      traits: spec.traits || DEFAULT_TRAITS,
+      traits: authoritative ? authoritativeTraits : (spec.traits || DEFAULT_TRAITS),
+      specIncomplete: authoritative ? !authoritativeTraits : false,
       notFor: notFor,
       preferredFor: preferredFor,
       topFor: uniq((spec.topFor || []).concat(preference.topFor || [])),
