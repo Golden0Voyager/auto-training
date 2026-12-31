@@ -83,9 +83,7 @@
     const authoritative = apiShoe.model && apiShoe.model.spec ? apiShoe.model.spec : null;
     const spec = authoritative || findSpec(apiShoe.nickname, catalog) || {};
     const preferenceKey = normalizeName(spec.name || apiShoe.nickname);
-    const preference = authoritative
-      ? {}
-      : findPreference(preferenceKey, normalizeName(apiShoe.nickname));
+    const preference = findPreference(preferenceKey, normalizeName(apiShoe.nickname));
     const preferredFor = uniq((spec.preferredFor || []).concat(preference.preferredFor || []));
     const notFor = uniq((spec.notFor || []).concat(preference.notFor || []));
     const mileage = apiShoe.display_km != null
@@ -95,6 +93,9 @@
     const lifeKm = apiShoe.life_km_manual
       ? apiShoe.life_km
       : (spec.lifeKm || apiShoe.life_km || 650);
+    const effectiveLifeKm = apiShoe.life_km_manual
+      ? null
+      : (spec.effectiveLifeKm || null);
 
     return {
       id: apiShoe.id,
@@ -105,7 +106,7 @@
       surface: spec.surface || 'road',
       mileage: mileage,
       lifeKm: lifeKm,
-      effectiveLifeKm: spec.effectiveLifeKm || null,
+      effectiveLifeKm: effectiveLifeKm,
       paceSweet: spec.paceSweet || DEFAULT_SWEET,
       paceUsable: spec.paceUsable || DEFAULT_USABLE,
       maxDistanceKm: spec.maxDistanceKm || 42,
