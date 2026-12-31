@@ -6,10 +6,11 @@
 - 分支/worktree：`feat/shoe-catalog` @ `.worktrees/feat-shoe-catalog`，从 `main` 的 `6b1e8fe`（PR #8 merge）切出；尚未合并。
 - 本分支完成：四张 CSV 型号库（13 款）、完整校验、SQLite 幂等导入、确定性匹配（身份 → 唯一别名 → 仅候选）、用户鞋柜关联与回填、匹配/创建 API、前端查找-候选确认-参数展示-添加流程、昵称编辑、维护文档。
 - 验证证据：
-  - `bash scripts/quality.sh` → exit 0；coverage 88.09%（≥85%）；Node 137 / engine 39 / 小程序 20 全绿。
-  - 后端 `uv run pytest -q` → 413 passed；`uv run ruff check boxgrid tests` → clean。
+  - `bash scripts/quality.sh` → exit 0；coverage 88.07%（≥85%）；Node 143 / engine 39 / 小程序 20 全绿。
+  - 后端 `uv run pytest -q` → 421 passed；`uv run ruff check boxgrid tests` → clean。
   - `uv run boxgrid catalog validate --data boxgrid/data/shoe_catalog` → `CSV 校验通过：13 款型号`。
-  - 隔离库浏览器验收（Chromium，`product/var/shoe-catalog-test.db`，验收后已删除）：PB4 完整参数与来源、C202 正代/歧义、强风3 TR 版本精确匹配、未知型号 not_found、PB4 41/42 码测量差异、provider 里程 236.8 刷新不变、跨账号隔离、键盘/390×844/控制台 0 errors。截图在已删除的 SDD workspace 内，不作为交付物。
+  - 真实 Garmin 名称回填（在真实库副本上）：19 双中 11 双库内路跑鞋全部关联，非库内鞋保持 NULL。
+- 隔离库浏览器验收（Chromium，`product/var/shoe-catalog-test.db`，验收后已删除）：PB4 完整参数与来源、C202 正代/歧义、强风3 TR 版本精确匹配、未知型号 not_found、PB4 41/42 码测量差异、provider 里程 236.8 刷新不变、跨账号隔离、键盘/390×844/控制台 0 errors。截图在已删除的 SDD workspace 内，不作为交付物。
 - 详细实施记录：本分支提交历史；计划 `docs/superpowers/plans/2026-12-31-shoe-catalog-csv.md`。
 
 ## Blockers & Waiting Chains
