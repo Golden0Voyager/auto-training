@@ -1,3 +1,5 @@
+import pytest
+
 from pathlib import Path
 
 from boxgrid.shoe_catalog import Catalog, load_catalog, validate_catalog
@@ -116,3 +118,64 @@ def test_old_user_shoes_gain_model_columns(tmp_path):
     columns = {row["name"] for row in migrated.execute("PRAGMA table_info(user_shoes)")}
     assert {"model_id", "model_id_manual", "size"} <= columns
     migrated.close()
+
+
+@pytest.mark.parametrize("value", ["2", "2.0", "v2", "V2.0", "2代", "第二代"])
+def test_integer_generation_forms(value):
+    from boxgrid.shoe_catalog import normalize_generation
+
+    assert normalize_generation(value) == "2"
+
+
+@pytest.mark.parametrize(
+    ("value", "expected"),
+    [("乔丹", "qiaodan"), ("Qiaodan", "qiaodan"), ("李宁", "li-ning"), ("361°", "361")],
+)
+def test_brand_aliases_normalize(value, expected):
+    from boxgrid.shoe_catalog import normalize_brand
+
+    assert normalize_brand(value) == expected
+
+
+def test_name_normalization_drops_punctuation_and_version_noise():
+    from boxgrid.shoe_catalog import normalize_name
+
+    assert normalize_name("飞影PB4.0") == "飞影pb4"
+    assert normalize_name("Qiaodan 飞影 PB v4") == "qiaodan飞影pb4"
+
+
+def test_unique_alias_matches(conn, tmp_path):
+    from boxgrid.shoe_catalog import import_catalog, match_model
+
+    write_minimal_catalog(tmp_path)
+    import_catalog(conn, tmp_path)
+    result = match_model(conn, brand="乔丹", name="飞影PB4", generation="4.0")
+    assert result["status"] == "matched"
+    assert result["model"]["spec"]["id"] == "qiaodan.pb4"
+    assert result["confidence"] in {"exact", "alias"}
+
+
+def test_unknown_never_autobinds_fuzzy_candidate(conn, tmp_path):
+    from boxgrid.shoe_catalog import import_catalog, match_model
+
+    write_minimal_catalog(tmp_path)
+    import_catalog(conn, tmp_path)
+    result = match_model(conn, brand="Qiaodan", name="飞影 PB 5")
+    assert result["status"] == "not_found"
+    assert result["model"] is None
+
+
+def test_same_name_two_variants_is_ambiguous(conn, tmp_path):
+    from boxgrid.shoe_catalog import import_catalog, match_model
+
+    write_minimal_catalog(tmp_path)
+    rows = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    pro = rows.splitlines()[1].replace("qiaodan.pb4", "qiaodan.pb4pro").replace(
+        ",4,standard,", ",4,pro,"
+    )
+    (tmp_path / "shoe_models.csv").write_text(rows + pro + "\n", encoding="utf-8")
+    import_catalog(conn, tmp_path)
+    result = match_model(conn, brand="Qiaodan", name="飞影 PB", generation="4")
+    assert result["status"] == "ambiguous"
+    assert len(result["candidates"]) == 2
+    assert result["model"] is None
