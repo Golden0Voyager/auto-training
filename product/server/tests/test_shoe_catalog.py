@@ -388,3 +388,21 @@ def test_new_models_keep_blank_traits(conn):
     models = models_by_id(conn, ["qiaodan.pb5", "qiaodan.pb4"])
     assert models["qiaodan.pb5"]["spec"]["traits"] is None
     assert models["qiaodan.pb4"]["spec"]["traits"] is not None
+
+
+def test_qiaodan_2025_key_specs_present(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    models = models_by_id(
+        conn,
+        ["qiaodan.pb5", "qiaodan.qf3pro", "qiaodan.ft2", "qiaodan.ft2pro", "qiaodan.fypro2"],
+    )
+    pb5 = models["qiaodan.pb5"]["spec"]
+    assert (pb5["weightG"], pb5["stackF"], pb5["stackR"], pb5["drop"]) == (198, 27, 34, 7)
+    qf3pro = models["qiaodan.qf3pro"]["spec"]
+    assert (qf3pro["weightG"], qf3pro["stackF"], qf3pro["stackR"], qf3pro["drop"]) == (214, 24, 32, 8)
+    ft2 = models["qiaodan.ft2"]["spec"]
+    assert (ft2["weightG"], ft2["stackF"], ft2["stackR"], ft2["drop"]) == (195, 18, 23, 5)
+    assert models["qiaodan.ft2pro"]["spec"]["drop"] == 5
+    assert models["qiaodan.fypro2"]["spec"]["weightG"] == 241
