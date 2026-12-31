@@ -55,6 +55,7 @@ from .profile_service import (
     validate_training_method,
 )
 from .security import decrypt_secret, encrypt_secret
+from .shoe_catalog import match_model
 from .sync import sync_garmin
 
 router = APIRouter(prefix="/api")
@@ -71,9 +72,22 @@ class AuthRequest(BaseModel):
 
 
 class ShoePatch(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     life_km: float | None = None
     status: str | None = None
     nickname: str | None = None
+    model_id: str | None = None
+
+
+class ShoeCreate(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    model_id: str = Field(min_length=1, max_length=100)
+    nickname: str | None = Field(default=None, max_length=160)
+    size: str | None = Field(default=None, max_length=30)
+    initial_km: float = Field(default=0, ge=0, le=10000)
+    purchase_date: str | None = Field(default=None, max_length=10)
 
 
 class ClassificationPatch(BaseModel):
@@ -919,6 +933,41 @@ def get_activities(
     for item in activities:
         item["classification"] = classifications.get(item["id"])
     return {"activities": activities}
+
+
+@router.get("/shoe-models/match")
+def match_shoe_model(
+    brand: str = "",
+    name: str = "",
+    generation: str | None = None,
+    variant: str | None = None,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    if not name.strip():
+        raise HTTPException(status_code=422, detail="请输入鞋款名称")
+    return match_model(
+        conn, brand=brand.strip(), name=name.strip(), generation=generation, variant=variant
+    )
+
+
+@router.post("/shoes", status_code=201)
+def create_user_shoe(
+    body: ShoeCreate, user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
+    try:
+        shoe = shoes_service.create_shoe(
+            conn,
+            user["id"],
+            body.model_id,
+            nickname=body.nickname,
+            size=body.size,
+            initial_km=body.initial_km,
+            purchase_date=body.purchase_date,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="鞋款型号不存在") from exc
+    return {"shoe": shoe}
 
 
 @router.get("/shoes")
