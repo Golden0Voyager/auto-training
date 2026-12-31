@@ -91,8 +91,14 @@
     return !wornOut && !offPace;
   }
 
+  function usableShoes(shoes) {
+    return (shoes || []).filter(function (shoe) {
+      return !shoe.specIncomplete;
+    });
+  }
+
   function matchShoes(session, shoes, opts) {
-    const result = Engine.matchShoes(session, shoes || [], opts);
+    const result = Engine.matchShoes(session, usableShoes(shoes), opts);
     const order = new Map();
     const picks = (result.picks || []).map(function (pick, index) {
       const copy = Object.assign({}, pick);
