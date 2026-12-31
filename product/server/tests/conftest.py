@@ -24,7 +24,7 @@ def client(tmp_path, monkeypatch):
 @pytest.fixture()
 def conn(tmp_path):
     c = db.connect(tmp_path / "unit.db")
-    db.init_db(c)
+    db.init_db(c, load_default_catalog=False)
     yield c
     c.close()
 
