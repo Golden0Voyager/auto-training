@@ -7,7 +7,6 @@ from uuid import uuid4
 
 from .shoe_catalog import match_model, models_by_id
 
-DEFAULT_LIFE_KM = 650.0
 NON_RUNNING_KEYWORDS = ("羽毛球", "登山", "徒步", "训练鞋", "篮球", "足球", "网球", "靴")
 UPDATABLE_FIELDS = {
     "nickname",
@@ -41,7 +40,7 @@ def import_gear(conn: sqlite3.Connection, user_id: str) -> int:
             if any(keyword in name for keyword in NON_RUNNING_KEYWORDS):
                 continue
             shoe_id = f"shoe_{external_id}"
-            life_km = row["max_distance_km"] or DEFAULT_LIFE_KM
+            life_km = row["max_distance_km"]
             status = "retired" if row["retired"] else "active"
             existing = conn.execute(
                 "SELECT id FROM user_shoes WHERE id = ?", (shoe_id,)
@@ -110,7 +109,11 @@ def backfill_model_links(
             if not nickname.strip():
                 continue
             result = match_model(conn, brand="", name=nickname)
-            if result["status"] == "matched" and result["confidence"] in {"exact", "alias"}:
+            if (
+                result["status"] == "matched"
+                and result["confidence"] in {"exact", "alias"}
+                and result["model"].get("confidence") in {"high", "medium"}
+            ):
                 cursor = conn.execute(
                     "UPDATE user_shoes SET model_id = ?, updated_at = ? "
                     "WHERE id = ? AND model_id IS NULL AND model_id_manual = 0",
@@ -145,11 +148,13 @@ def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
     shoe = dict(row)
     provider_km = shoe.get("provider_km")
     computed_km = round(shoe.get("computed_km") or 0.0, 1)
-    life_km = shoe.get("life_km") or DEFAULT_LIFE_KM
+    life_km = shoe.get("life_km")
     display_km = provider_km if provider_km is not None else computed_km
     delta = (computed_km - provider_km) if provider_km is not None else None
     shoe["display_km"] = round(display_km, 1)
-    shoe["remaining_km"] = round(max(0.0, life_km - display_km), 1)
+    shoe["remaining_km"] = (
+        round(max(0.0, life_km - display_km), 1) if life_km is not None else None
+    )
     shoe["mileage_delta_km"] = round(delta, 1) if delta is not None else None
     shoe["mileage_conflict"] = False
     return shoe
@@ -188,7 +193,7 @@ def create_shoe(
     spec = model["spec"]
     shoe_id = f"shoe_manual_{uuid4().hex}"
     now = _now()
-    life_km = spec.get("effectiveLifeKm") or spec.get("lifeKm") or DEFAULT_LIFE_KM
+    life_km = spec.get("effectiveLifeKm") or spec.get("lifeKm")
     with conn:
         conn.execute(
             "INSERT INTO user_shoes ("
