@@ -5,6 +5,7 @@ import json
 import re
 import sqlite3
 from dataclasses import dataclass
+from difflib import SequenceMatcher
 from pathlib import Path
 from typing import Any
 
@@ -567,3 +568,238 @@ def models_by_id(
             "confidence": row["confidence"],
         }
     return result
+
+
+BRAND_ALIASES = {
+    "qiaodan": "qiaodan",
+    "qiandan": "qiaodan",
+    "乔丹": "qiaodan",
+    "中乔": "qiaodan",
+    "li-ning": "li-ning",
+    "lining": "li-ning",
+    "李宁": "li-ning",
+    "anta": "anta",
+    "安踏": "anta",
+    "do-win": "do-win",
+    "dowin": "do-win",
+    "多威": "do-win",
+    "xtep": "xtep",
+    "特步": "xtep",
+    "361": "361",
+    "361°": "361",
+    "361º": "361",
+}
+
+
+def normalize_brand(value: str) -> str:
+    text = str(value or "").strip().lower()
+    if text in BRAND_ALIASES:
+        return BRAND_ALIASES[text]
+    return re.sub(r"[^0-9a-z\u4e00-\u9fa5]+", "-", text).strip("-")
+
+
+def normalize_generation(value: str | None) -> str | None:
+    text = str(value or "").strip().lower().replace("第二代", "2").replace("第一代", "1")
+    text = re.sub(r"^(?:v|ver\.?|version)\s*", "", text)
+    text = re.sub(r"\s*代$", "", text)
+    if re.fullmatch(r"\d+\.0", text):
+        text = text[:-2]
+    return text or None
+
+
+def normalize_name(value: str) -> str:
+    return _key(value)
+
+
+def _brand_tokens(row: sqlite3.Row | dict[str, Any]) -> set[str]:
+    brand_id = row["brand_id"] or ""
+    brand_name = row["brand_name"] or ""
+    tokens = {_key(brand_id), _key(brand_name)}
+    tokens.update(
+        _key(alias) for alias, target in BRAND_ALIASES.items() if target == brand_id
+    )
+    return {token for token in tokens if token}
+
+
+def _strip_brand(value: str, row: sqlite3.Row | dict[str, Any]) -> str:
+    text = value
+    for token in sorted(_brand_tokens(row), key=len, reverse=True):
+        if text.startswith(token) and len(text) > len(token):
+            text = text[len(token):]
+            break
+    return text
+
+
+def _query_variants(name: str, row: sqlite3.Row | dict[str, Any]) -> set[str]:
+    variants = {name}
+    stripped = _strip_brand(name, row)
+    variants.add(stripped)
+    generation = row["generation"] or ""
+    variant = row["variant"] or ""
+    suffixes = (
+        generation + variant,
+        generation + "代" + variant,
+        generation + "代",
+        generation,
+        variant,
+    )
+    for base in (name, stripped):
+        for suffix in suffixes:
+            if suffix and base.endswith(suffix) and len(base) > len(suffix):
+                variants.add(base[: -len(suffix)])
+    return {value for value in variants if value}
+
+
+def _identity_keys(row: sqlite3.Row | dict[str, Any]) -> set[str]:
+    spec = json.loads(row["spec_json"])
+    series = row["series_key"] or _key(row["series"])
+    display = _key(spec.get("name"))
+    generation = row["generation"] or ""
+    variant = row["variant"] or ""
+    keys: set[str] = set()
+    for base in (series, display):
+        if not base:
+            continue
+        keys.add(base)
+        keys.add(_strip_brand(base, row))
+        for suffix in (generation, variant, generation + variant):
+            keys.add(base + suffix)
+            keys.add(_strip_brand(base, row) + suffix)
+    return {value for value in keys if value}
+
+
+def _row_generation_matches(row: sqlite3.Row, generation: str | None) -> bool:
+    return generation is None or (row["generation"] or "") == generation
+
+
+def _row_variant_matches(row: sqlite3.Row, variant: str | None) -> bool:
+    return variant is None or (row["variant"] or "").lower() == variant
+
+
+def _matched_result(
+    conn: sqlite3.Connection, model_id: str, confidence: str
+) -> dict[str, Any]:
+    return {
+        "status": "matched",
+        "model": models_by_id(conn, [model_id]).get(model_id),
+        "candidates": [],
+        "confidence": confidence,
+        "missing_fields": [],
+    }
+
+
+def _candidate_payload(
+    conn: sqlite3.Connection, model_ids: list[str]
+) -> list[dict[str, Any]]:
+    models = models_by_id(conn, model_ids)
+    return [models[model_id] for model_id in model_ids if model_id in models]
+
+
+def match_model(
+    conn: sqlite3.Connection,
+    brand: str,
+    name: str,
+    generation: str | None = None,
+    variant: str | None = None,
+) -> dict[str, Any]:
+    name_norm = normalize_name(name)
+    if not name_norm:
+        return {
+            "status": "not_found",
+            "model": None,
+            "candidates": [],
+            "confidence": None,
+            "missing_fields": ["name"],
+        }
+
+    brand_id = normalize_brand(brand) if str(brand or "").strip() else ""
+    generation_norm = normalize_generation(generation)
+    variant_norm = str(variant or "").strip().lower() or None
+
+    sql = "SELECT * FROM shoe_models"
+    params: list[str] = []
+    if brand_id:
+        sql += " WHERE brand_id = ?"
+        params.append(brand_id)
+    rows = conn.execute(sql, params).fetchall()
+    by_id = {row["id"]: row for row in rows}
+
+    identity_matches = [
+        row
+        for row in rows
+        if _row_generation_matches(row, generation_norm)
+        and _row_variant_matches(row, variant_norm)
+        and _identity_keys(row) & _query_variants(name_norm, row)
+    ]
+    if len(identity_matches) == 1:
+        return _matched_result(conn, identity_matches[0]["id"], "exact")
+    if len(identity_matches) > 1:
+        ids = [row["id"] for row in identity_matches][:5]
+        return {
+            "status": "ambiguous",
+            "model": None,
+            "candidates": _candidate_payload(conn, ids),
+            "confidence": None,
+            "missing_fields": [] if variant_norm else ["variant"],
+        }
+
+    alias_sql = "SELECT model_id, brand_id, normalized_alias FROM shoe_aliases"
+    alias_params: list[str] = []
+    if brand_id:
+        alias_sql += " WHERE brand_id = ?"
+        alias_params.append(brand_id)
+    alias_models: list[str] = []
+    for alias_row in conn.execute(alias_sql, alias_params).fetchall():
+        row = by_id.get(alias_row["model_id"])
+        if row is None:
+            continue
+        if not _row_generation_matches(row, generation_norm):
+            continue
+        if not _row_variant_matches(row, variant_norm):
+            continue
+        if (
+            alias_row["normalized_alias"] in _query_variants(name_norm, row)
+            and row["id"] not in alias_models
+        ):
+            alias_models.append(row["id"])
+    if len(alias_models) == 1:
+        return _matched_result(conn, alias_models[0], "alias")
+    if len(alias_models) > 1:
+        return {
+            "status": "ambiguous",
+            "model": None,
+            "candidates": _candidate_payload(conn, alias_models[:5]),
+            "confidence": None,
+            "missing_fields": [] if variant_norm else ["variant"],
+        }
+
+    alias_texts: dict[str, list[str]] = {}
+    alias_rows = conn.execute(
+        "SELECT model_id, normalized_alias FROM shoe_aliases"
+    ).fetchall()
+    for alias_row in alias_rows:
+        alias_texts.setdefault(alias_row["model_id"], []).append(
+            alias_row["normalized_alias"]
+        )
+    scored: list[tuple[float, str]] = []
+    for row in rows:
+        if not _row_generation_matches(row, generation_norm):
+            continue
+        if variant_norm and not _row_variant_matches(row, variant_norm):
+            continue
+        texts = set(_identity_keys(row)) | set(alias_texts.get(row["id"], []))
+        score = max(
+            (SequenceMatcher(None, name_norm, text).ratio() for text in texts),
+            default=0.0,
+        )
+        if score >= 0.5:
+            scored.append((score, row["id"]))
+    scored.sort(key=lambda item: (-item[0], item[1]))
+    suggestion_ids = [model_id for _, model_id in scored[:5]]
+    return {
+        "status": "not_found",
+        "model": None,
+        "candidates": _candidate_payload(conn, suggestion_ids),
+        "confidence": None,
+        "missing_fields": [],
+    }
