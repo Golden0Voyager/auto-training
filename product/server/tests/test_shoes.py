@@ -66,3 +66,51 @@ def test_resync_preserves_manual_edits(conn, seeded_gear):
     assert after["life_km"] == 500
     assert after["status"] == "retired"
     assert after["provider_km"] == 178.6
+
+
+def test_list_shoes_combines_model_and_personal_mileage(conn, seeded_gear):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    shoes.import_gear(conn, "u_local")
+    row = next(
+        item for item in shoes.list_shoes(conn, "u_local") if item["nickname"] == "飞影 PB 4.0"
+    )
+    assert row["model_id"] == "qiaodan.pb4"
+    assert row["model"]["spec"]["foam"]["tech"] == "GOPRO SP"
+    assert row["provider_km"] == 178.6
+    assert row["display_km"] == 178.6
+
+
+def test_unmatched_shoe_has_no_model(conn):
+    from boxgrid import shoes
+
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_unknown", "u_local", "未知鞋 99 代", "now", "now"),
+    )
+    shoes.backfill_model_links(conn, "u_local")
+    row = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_unknown")
+    assert row["model_id"] is None
+    assert row["model"] is None
+
+
+def test_create_shoe_requires_real_model(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    created = shoes.create_shoe(conn, "u_local", "qiaodan.pb4", nickname="比赛鞋", size="43")
+    assert created["model_id"] == "qiaodan.pb4"
+    assert created["model_id_manual"] == 1
+    assert created["size"] == "43"
+
+
+def test_create_shoe_rejects_unknown_model(conn):
+    import pytest
+
+    from boxgrid import shoes
+
+    with pytest.raises(KeyError):
+        shoes.create_shoe(conn, "u_local", "not.real")
