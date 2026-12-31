@@ -224,7 +224,13 @@ def _read_table(
         if list(header) != expected:
             errors.append(f"表头与契约不一致：{path.name}")
             return []
-        return [dict(row) for row in reader]
+        rows: list[dict[str, str]] = []
+        for row in reader:
+            if None in row:
+                errors.append(f"列数超出表头：{path.name} 第 {reader.line_num} 行")
+                continue
+            rows.append(dict(row))
+        return rows
 
 
 def _number(value: Any) -> int | float | None:
@@ -320,15 +326,7 @@ def validate_catalog(catalog: Catalog) -> list[str]:
     for model_id in sorted({value for value in ids if value and ids.count(value) > 1}):
         errors.append(f"model_id 重复：{model_id}")
 
-    identities = [
-        (
-            row["brand_id"],
-            _key(row["series"]),
-            str(row["generation"]),
-            str(row["variant"]),
-        )
-        for row in catalog.models
-    ]
+    identities = [_identity_tuple(row) for row in catalog.models]
     for identity in sorted({value for value in identities if identities.count(value) > 1}):
         errors.append(
             "品牌/系列/代际/版本组合重复："
@@ -362,6 +360,14 @@ def validate_catalog(catalog: Catalog) -> list[str]:
             value = row[key]
             if value is not None and not 120 <= value <= 900:
                 errors.append(f"配速越界：{row['model_id']}.{key}={value}")
+        for fast_key, slow_key in (
+            ("pace_sweet_fast_s", "pace_sweet_slow_s"),
+            ("pace_usable_fast_s", "pace_usable_slow_s"),
+        ):
+            if (row[fast_key] is None) != (row[slow_key] is None):
+                errors.append(
+                    f"配速区间不完整：{row['model_id']}.{fast_key}/{slow_key}"
+                )
         for key in ("preferred_for", "not_for"):
             for scenario in row[key]:
                 if scenario not in SCENARIO_TYPES:
@@ -426,10 +432,10 @@ def model_to_spec(row: dict[str, Any]) -> dict[str, Any]:
     }
     traits["weight"] = row["weight_score"]
     sweet = None
-    if row["pace_sweet_fast_s"] is not None:
+    if row["pace_sweet_fast_s"] is not None and row["pace_sweet_slow_s"] is not None:
         sweet = {"fast": row["pace_sweet_fast_s"], "slow": row["pace_sweet_slow_s"]}
     usable = None
-    if row["pace_usable_fast_s"] is not None:
+    if row["pace_usable_fast_s"] is not None and row["pace_usable_slow_s"] is not None:
         usable = {"fast": row["pace_usable_fast_s"], "slow": row["pace_usable_slow_s"]}
     return {
         "id": row["model_id"],
@@ -475,16 +481,13 @@ def import_catalog(conn: sqlite3.Connection, directory: Path) -> dict[str, int]:
 
     with conn:
         for row in catalog.models:
-            generation = normalize_generation(str(row["generation"])) or str(
-                row["generation"]
-            ).strip()
-            variant = str(row["variant"]).strip().lower()
+            _, _, generation, variant = _identity_tuple(row)
             conn.execute(
                 "INSERT INTO shoe_models ("
                 "id, brand_id, brand_name, series, series_key, generation, variant, "
                 "release_year, surface, category, spec_json, confidence, reviewed_at, "
-                "schema_version"
-                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "schema_version, retired"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0) "
                 "ON CONFLICT(id) DO UPDATE SET "
                 "brand_id = excluded.brand_id, brand_name = excluded.brand_name, "
                 "series = excluded.series, series_key = excluded.series_key, "
@@ -492,7 +495,7 @@ def import_catalog(conn: sqlite3.Connection, directory: Path) -> dict[str, int]:
                 "release_year = excluded.release_year, surface = excluded.surface, "
                 "category = excluded.category, spec_json = excluded.spec_json, "
                 "confidence = excluded.confidence, reviewed_at = excluded.reviewed_at, "
-                "schema_version = excluded.schema_version",
+                "schema_version = excluded.schema_version, retired = 0",
                 (
                     row["model_id"],
                     row["brand_id"],
@@ -514,11 +517,17 @@ def import_catalog(conn: sqlite3.Connection, directory: Path) -> dict[str, int]:
         model_ids = [row["model_id"] for row in catalog.models]
         if model_ids:
             placeholders = ", ".join("?" for _ in model_ids)
-            for table in ("shoe_aliases", "shoe_measurements"):
+            for table in ("shoe_aliases", "shoe_measurements", "shoe_sources"):
                 conn.execute(
                     f"DELETE FROM {table} WHERE model_id IN ({placeholders})",
                     model_ids,
                 )
+            conn.execute(
+                f"UPDATE shoe_models SET retired = 1 WHERE id NOT IN ({placeholders})",
+                model_ids,
+            )
+        else:
+            conn.execute("UPDATE shoe_models SET retired = 1")
 
         for row in catalog.aliases:
             conn.execute(
@@ -628,6 +637,7 @@ def models_by_id(
             "measurements": measurements[model_id],
             "sources": sources[model_id],
             "confidence": row["confidence"],
+            "retired": bool(row["retired"]),
         }
     return result
 
@@ -671,6 +681,14 @@ def normalize_generation(value: str | None) -> str | None:
 
 def normalize_name(value: str) -> str:
     return _key(value)
+
+
+def _identity_tuple(row: dict[str, Any]) -> tuple[str, str, str, str]:
+    generation = normalize_generation(str(row["generation"])) or str(
+        row["generation"]
+    ).strip()
+    variant = str(row["variant"]).strip().lower()
+    return (row["brand_id"], _key(row["series"]), generation, variant)
 
 
 def _brand_tokens(row: sqlite3.Row | dict[str, Any]) -> set[str]:
@@ -735,7 +753,9 @@ def _identity_keys(row: sqlite3.Row | dict[str, Any]) -> set[str]:
     return {value for value in keys if value}
 
 
-SIZE_SUFFIX = re.compile(r"^(?:3[5-9]|4[0-9]|50)(?:\.5)?$")
+# `_key` strips punctuation, so 42.5 arrives here as 425.
+SIZE_SUFFIX = re.compile(r"^(?:3[5-9]|4[0-9]|50)5?$")
+CHINESE_GENERATION_SUFFIX = re.compile(r"(?:第)?[0-9一二三四五六七八九十]+代")
 VARIANT_TOKENS = ("pro", "se", "tr", "pb", "gt")
 
 
@@ -757,7 +777,7 @@ def _prefix_identity_match(variants: set[str], row: sqlite3.Row) -> bool:
                         return True
                 continue
             if re.match(r"^[\u4e00-\u9fa5]", rest):
-                return True
+                return not CHINESE_GENERATION_SUFFIX.search(rest)
     return False
 
 
@@ -809,10 +829,10 @@ def match_model(
     generation_norm = normalize_generation(generation)
     variant_norm = str(variant or "").strip().lower() or None
 
-    sql = "SELECT * FROM shoe_models"
+    sql = "SELECT * FROM shoe_models WHERE retired = 0"
     params: list[str] = []
     if brand_id:
-        sql += " WHERE brand_id = ?"
+        sql += " AND brand_id = ?"
         params.append(brand_id)
     rows = conn.execute(sql, params).fetchall()
     by_id = {row["id"]: row for row in rows}
