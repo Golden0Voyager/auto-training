@@ -280,6 +280,6 @@ node mp/test/store.test.js
 
 ## 说明
 
-- T1 仍只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库在后续版本。T2 滚动 7 天与 T3 比赛周期生成均已实现并接入前端入口；T3.1 按完成情况微调尚未实现。
+- T1 仍只接 Garmin，只读；Apple / COROS / App 壳 / 鞋款库在后续版本。T2 滚动 7 天与 T3 比赛周期生成均已实现并接入前端入口；T3.1 按完成情况微调（未来 7 天保守恢复 / 顺延补课预览确认、Garmin 只读计划复制副本应用）已实现。
 - 计算在浏览器：页面加载 `assets/engine.js` 与 `product/web/matrix.js` 算矩阵；M1 把同一份代码搬进 Node 计算侧车。
 - 数据与 token 都不提交：`product/var/`、`*.db`、`~/.garmin-mcp-lite` 已在 `.gitignore` 或本机。
