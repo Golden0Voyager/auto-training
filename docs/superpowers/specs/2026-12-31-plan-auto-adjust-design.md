@@ -218,15 +218,15 @@
 - 事务流程（固定按以下步骤实现，保证单事务原子性）：
   - 在事务内**绝不调用**任何内部会 `conn.commit()` 或带 `with conn:` 的函数（例如 `match_plan_activities`、默认参数的 `save_profile`、`update_session`）。
   - 顺序：
-    1. **事务外预检**：校验登录与归属（不存在 404）、`status == "active"`（否则 422）；调用 `match_plan_activities(conn, user_id, plan_id)` 同步完成关联落库；调用纯 SELECT 的 `load_snapshot` 并比对 `compute_fingerprint(snapshot) == body.base_fingerprint`，不等则直接返回 HTTP **409** `detail="计划课表或完成情况已变化，请重新生成微调预览"`（预检提前拦截过期请求，减少事务冲突）。
+    1. **事务外预检**：校验登录与归属（不存在 404）、`status == "active"`（否则 422）；调用 `match_plan_activities(conn, user_id, plan_id)` 同步完成关联落库；调用纯 SELECT 的 `load_snapshot` 并比对 `compute_fingerprint(snapshot) == body.base_fingerprint`，不等则直接抛出 `FingerprintMismatchError`（由 `api.py` 捕获映射为 HTTP **409**，`detail="计划课表或完成情况已变化，请重新生成微调预览"`，预检提前拦截过期请求，减少事务冲突）。
     2. **开启原子事务**：若 `conn.in_transaction` 为真先 `conn.rollback()` 清理残留；执行 `conn.execute("BEGIN IMMEDIATE")` 获取 SQLite 写锁（其他并发写会在此排队，直到本事务提交或回滚）。
-    3. 事务内用纯 SELECT 重新读取源计划行与快照，再次校验归属与 `status == 'active'` 并复核 `compute_fingerprint(snapshot) == body.base_fingerprint`（事务内复核）。若不一致：执行 `conn.rollback()` 后返回 **409**（`detail` 同预检）。
+    3. 事务内用纯 SELECT 重新读取源计划行与快照，再次校验归属与 `status == 'active'` 并复核 `compute_fingerprint(snapshot) == body.base_fingerprint`（事务内复核）。若不一致：抛出 `plan_adjust.FingerprintMismatchError`（触发事务回滚，由 `api.py` 捕获映射为 HTTP **409**，`detail` 同预检）。
     4. 若源 `plan.read_only` 为真：调用 `plans` 中抽出的无提交内部函数 `_copy_plan_rows(conn, user_id, plan_id) -> str` 创建副本（沿用现有 `COPY_SUFFIX = "（副本）"`、`source="manual"`、`read_only=0`、`status='active'`；副本课次的 `completed_activity_id` 按现有 `copy_plan` 逻辑初始化为 `NULL`，因未来课本来就不带完成关联，微调规则也只改未来 `completed_activity_id IS NULL` 的课，过去历史不动，不受影响）。目标 `plan_id` 改为新 `copy_id`。
     5. 在事务内用纯 SELECT 读取目标计划的最新 `sessions`，构造目标快照并重新运行 `build_adjustment(target_snapshot, strategy, today)`（这样副本新生成的 `session_id` 自然正确，不依赖预览里的旧 ID）。
-    6. 对返回的每个 change 执行 `UPDATE plan_sessions SET session_type=?, distance_km=?, duration_min=?, target_pace=?, intensity=?, notes=?, updated_at=? WHERE id=? AND plan_id=? AND user_id=? AND completed_activity_id IS NULL`（最后这个 `completed_activity_id IS NULL` 是兜底防误写已跑课；若某条影响行数为 0 则抛异常触发整体回滚并返回 409）。
+    6. 对返回的每个 change 执行 `UPDATE plan_sessions SET session_type=?, distance_km=?, duration_min=?, target_pace=?, intensity=?, notes=?, updated_at=? WHERE id=? AND plan_id=? AND user_id=? AND completed_activity_id IS NULL`（最后这个 `completed_activity_id IS NULL` 是兜底防误写已跑课；若某条影响行数为 0 则抛 `FingerprintMismatchError` 触发整体回滚并由 `api.py` 映射返回 409）。
     7. 仅当第 4 步发生了复制时：调用 `save_profile(conn, user_id, {"current_plan_id": target_id}, commit=False)` 把新副本设为当前计划（`save_profile` 按第 6 节加 `commit: bool = True` 可选参数，默认行为完全不变）。若目标是原本就可编辑的计划，即使它不是当前 `current_plan_id`，也只更新该计划本身，不偷偷切换当前计划。
     8. 更新目标 `training_plans.updated_at = now`（仅当有课次变更或发生复制时更新，若 `applied_count == 0` 且未复制则原样提交空操作）。
-    9. `conn.commit()`。以上第 2～8 步统一包在 `try/except` 中，任何异常（含第 3、6 步主动抛出的 `HTTPException(409)`）都先执行 `conn.rollback()` 再原样 `raise`（FastAPI 对 `HTTPException` 按对应状态码响应，其余异常返回 500），确保不留下半成品副本或半套 UPDATE。
+    9. `conn.commit()`。以上第 2～8 步统一包在 `try/except` 中，任何异常（含第 3、6 步主动抛出的 `FingerprintMismatchError`）都先执行 `conn.rollback()` 再原样 `raise`（`api.py` 将 `FingerprintMismatchError` 映射为 HTTP 409，其余非 `HTTPException` 异常返回 500），确保不留下半成品副本或半套 UPDATE。
 - 响应 200：
 
 ```json
