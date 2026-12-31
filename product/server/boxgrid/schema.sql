@@ -92,6 +92,7 @@ CREATE TABLE IF NOT EXISTS shoe_models (
   confidence TEXT NOT NULL,
   reviewed_at TEXT NOT NULL,
   schema_version INTEGER NOT NULL,
+  retired INTEGER NOT NULL DEFAULT 0,
   UNIQUE(brand_id, series_key, generation, variant)
 );
 
