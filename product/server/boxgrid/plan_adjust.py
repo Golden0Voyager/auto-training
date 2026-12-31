@@ -467,16 +467,18 @@ def _apply_catch_up(
             )
 
             cap_km = max(orig_future_km, float(baseline)) * CATCH_UP_VOLUME_CAP_RATIO
-            adjustable = [
-                s
-                for s in work
-                if str(s["id"]) != str(target_slot["id"])
-                and s.get("completed_activity_id") is None
-                and _as_date(s.get("date")) is not None
-                and start <= _as_date(s.get("date")) <= end
-                and _stype(s) == "easy"
-                and isinstance(s.get("distance_km"), (int, float))
-            ]
+            adjustable: list[dict] = []
+            for cand in work:
+                cd = _as_date(cand.get("date"))
+                if (
+                    str(cand["id"]) != str(target_slot["id"])
+                    and cand.get("completed_activity_id") is None
+                    and cd is not None
+                    and start <= cd <= end
+                    and _stype(cand) == "easy"
+                    and isinstance(cand.get("distance_km"), (int, float))
+                ):
+                    adjustable.append(cand)
             trimmed: set[str] = set()
             for _ in range(50):
                 over = _future_km(work, start, end) - cap_km
@@ -549,18 +551,18 @@ def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> di
             past_act_by_day[local_d] = past_act_by_day.get(local_d, 0) + 1
 
     ratio = (past_act_km / past_planned_km) if past_planned_km > 0 else None
-    missed = [
-        s
-        for s in original_sessions
+    missed: list[dict] = []
+    for s in original_sessions:
+        md = _as_date(s.get("date"))
         if (
-            _as_date(s.get("date")) is not None
-            and past_start <= _as_date(s.get("date")) <= past_end
+            md is not None
+            and past_start <= md <= past_end
             and _stype(s) in QUALITY_CATCH_UP_TYPES
             and s.get("completed_activity_id") is None
-            and past_act_by_day.get(_as_date(s.get("date")).isoformat(), 0) == 0
-        )
-    ]
-    missed.sort(key=lambda s: (_as_date(s.get("date")).isoformat(), s.get("week_index") or 0, str(s["id"])))
+            and past_act_by_day.get(md.isoformat(), 0) == 0
+        ):
+            missed.append(s)
+    missed.sort(key=lambda s: (str(s.get("date")), s.get("week_index") or 0, str(s["id"])))
 
     # 第 1 步：跑量缩放（conservative）
     _apply_conservative_scale(work, strategy, start, end, ratio, warnings, reasons_by_id)
@@ -596,11 +598,8 @@ def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> di
         after = _view(item)
         if before == after:
             continue
-        if (
-            item.get("completed_activity_id") is not None
-            or _as_date(item.get("date")) is None
-            or _as_date(item.get("date")) < today
-        ):
+        item_day = _as_date(item.get("date"))
+        if item.get("completed_activity_id") is not None or item_day is None or item_day < today:
             # 防御性保护：绝不输出历史或无日期或已完成课变更
             continue
         changes.append(

@@ -146,15 +146,9 @@ def test_load_snapshot_baseline_falls_back_to_profile_and_pure_select(conn) -> N
 
     _make_plan(conn, sessions=[_session("s1", -1, "easy", 8.0)])
     save_profile(conn, "u1", {"level": {"weekly_km": 36}})
-    before_sessions = [
-        tuple(dict(r).values())
-        for r in conn.execute("SELECT * FROM plan_sessions").fetchall()
-    ]
+    before_sessions = [tuple(dict(r).values()) for r in conn.execute("SELECT * FROM plan_sessions").fetchall()]
     snap = load_snapshot(conn, "u1", "p1", TODAY)
-    after_sessions = [
-        tuple(dict(r).values())
-        for r in conn.execute("SELECT * FROM plan_sessions").fetchall()
-    ]
+    after_sessions = [tuple(dict(r).values()) for r in conn.execute("SELECT * FROM plan_sessions").fetchall()]
     assert snap["baseline_weekly_km"] == 36.0
     assert before_sessions == after_sessions
 
@@ -178,9 +172,7 @@ def test_compute_fingerprint_order_independent_and_sensitive(conn) -> None:
     v1["sessions"][0]["distance_km"] = 12.0
     variants.append(v1)
     v2 = copy.deepcopy(s1)
-    v2["past_activities"] = [{
-        "id": 99, "started_at": NOW, "distance_m": 5000.0, "local_date": "2026-12-30"
-    }]
+    v2["past_activities"] = [{"id": 99, "started_at": NOW, "distance_m": 5000.0, "local_date": "2026-12-30"}]
     variants.append(v2)
     v3 = copy.deepcopy(s1)
     v3["paces"] = {"E": {"fast": 300, "slow": 330}}
@@ -193,8 +185,15 @@ def test_compute_fingerprint_order_independent_and_sensitive(conn) -> None:
 
 def _snap(sessions: list[dict[str, Any]], **extra: Any) -> dict[str, Any]:
     base: dict[str, Any] = {
-        "plan": {"id": "p1", "name": "测试", "source": "manual", "status": "active",
-                 "read_only": False, "race_date": "2027-03-01", "updated_at": NOW},
+        "plan": {
+            "id": "p1",
+            "name": "测试",
+            "source": "manual",
+            "status": "active",
+            "read_only": False,
+            "race_date": "2027-03-01",
+            "updated_at": NOW,
+        },
         "sessions": sessions,
         "past_activities": [],
         "classifications": {},
@@ -216,10 +215,13 @@ def test_conservative_low_completion_scales_to_070_and_respects_protected() -> N
         _session("future_t", 3, "tempo", 10.0, target_pace="4:45-4:50", intensity="hard"),
         _session("after_win", 7, "easy", 10.0),
     ]
-    snap = _snap(sessions, past_activities=[
-        {"id": 1, "started_at": NOW, "distance_m": 10000.0, "local_date": "2026-12-28"},
-        {"id": 2, "started_at": NOW, "distance_m": 2000.0, "local_date": "2026-12-29"},
-    ])
+    snap = _snap(
+        sessions,
+        past_activities=[
+            {"id": 1, "started_at": NOW, "distance_m": 10000.0, "local_date": "2026-12-28"},
+            {"id": 2, "started_at": NOW, "distance_m": 2000.0, "local_date": "2026-12-29"},
+        ],
+    )
     res = build_adjustment(snap, "conservative", TODAY)
     by_id = {c["session_id"]: c for c in res["changes"]}
 
@@ -244,19 +246,27 @@ def test_conservative_scales_at_low_ratio_and_surge_ratio() -> None:
     # planned past = 20km (2 sessions of 10km)
     past = [_session("p1", -4, "easy", 10), _session("p2", -3, "easy", 10)]
     # ratio = 8/20 = 0.40 < 0.70 → scale 0.70
-    res_low = build_adjustment(_snap(
-        past + [_session("f1", 1, "easy", 10.0)],
-        past_activities=[{"id": 1, "started_at": NOW, "distance_m": 8000.0, "local_date": "2026-12-27"}],
-    ), "conservative", TODAY)
+    res_low = build_adjustment(
+        _snap(
+            past + [_session("f1", 1, "easy", 10.0)],
+            past_activities=[{"id": 1, "started_at": NOW, "distance_m": 8000.0, "local_date": "2026-12-27"}],
+        ),
+        "conservative",
+        TODAY,
+    )
     assert res_low["changes"][0]["after"]["distance_km"] == 7.0
     assert res_low["meta"]["completion_ratio"] == 0.4
     assert any("七折" in w for w in res_low["meta"]["warnings"])
 
     # ratio = 30/20 = 1.5 > 1.3 → scale 0.90
-    res_high = build_adjustment(_snap(
-        past + [_session("f1", 1, "easy", 10.0)],
-        past_activities=[{"id": 1, "started_at": NOW, "distance_m": 30000.0, "local_date": "2026-12-27"}],
-    ), "conservative", TODAY)
+    res_high = build_adjustment(
+        _snap(
+            past + [_session("f1", 1, "easy", 10.0)],
+            past_activities=[{"id": 1, "started_at": NOW, "distance_m": 30000.0, "local_date": "2026-12-27"}],
+        ),
+        "conservative",
+        TODAY,
+    )
     assert res_high["changes"][0]["after"]["distance_km"] == 9.0
 
 
@@ -274,16 +284,20 @@ def test_guardrails_yesterday_load_and_consecutive_hard() -> None:
     # 昨天实际活动 id=50（20km）关联到昨天的 long 课：past_planned=20km、actual=20km → ratio=1.0 不触发缩量
     acts = [{"id": 50, "started_at": "2026-12-30T07:00:00+08:00", "distance_m": 20000.0, "local_date": "2026-12-30"}]
     # 分类为 manual easy 时不算昨天负荷 → t_hard 完全不变
-    snap_no_load = _snap(sessions, past_activities=acts, classifications={
-        "50": {"run_type": "easy", "intensity": "easy", "source": "manual"}
-    })
+    snap_no_load = _snap(
+        sessions,
+        past_activities=acts,
+        classifications={"50": {"run_type": "easy", "intensity": "easy", "source": "manual"}},
+    )
     res_no = build_adjustment(snap_no_load, "conservative", TODAY)
     assert "t_hard" not in {c["session_id"] for c in res_no["changes"]}
 
     # manual run_type=long 触发昨天负荷 → 今天降级；连续 hard_a/hard_b → hard_b 降 easy，hard_c 保留；tempo 后 long 不误降
-    snap = _snap(sessions, past_activities=acts, classifications={
-        "50": {"run_type": "long", "intensity": "moderate", "source": "manual"}
-    })
+    snap = _snap(
+        sessions,
+        past_activities=acts,
+        classifications={"50": {"run_type": "long", "intensity": "moderate", "source": "manual"}},
+    )
     res = build_adjustment(snap, "conservative", TODAY)
     by_id = {c["session_id"]: c for c in res["changes"]}
     assert by_id["t_hard"]["after"]["session_type"] == "easy"
@@ -333,7 +347,12 @@ def test_catch_up_places_at_most_one_on_clean_rest_slot() -> None:
     assert any("其余漏课" in w for w in res["meta"]["warnings"])
     # before/after 各字段含全部 6 个可变键
     assert set(by_id["rest_good"]["before"]) == {
-        "session_type", "distance_km", "duration_min", "target_pace", "intensity", "notes",
+        "session_type",
+        "distance_km",
+        "duration_min",
+        "target_pace",
+        "intensity",
+        "notes",
     }
 
 
