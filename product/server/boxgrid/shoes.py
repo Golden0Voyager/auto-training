@@ -3,11 +3,15 @@ from __future__ import annotations
 import sqlite3
 from datetime import UTC, datetime
 from typing import Any
+from uuid import uuid4
+
+from .shoe_catalog import match_model, models_by_id
 
 DEFAULT_LIFE_KM = 650.0
 NON_RUNNING_KEYWORDS = ("羽毛球", "登山", "徒步", "训练鞋", "篮球", "足球", "网球", "靴")
 UPDATABLE_FIELDS = {
     "nickname",
+    "model_id",
     "purchase_date",
     "initial_km",
     "life_km",
@@ -87,7 +91,34 @@ def import_gear(conn: sqlite3.Connection, user_id: str) -> int:
                 "WHERE user_id = ? AND status != 'retired' AND nickname LIKE ?",
                 (now, user_id, f"%{keyword}%"),
             )
+    backfill_model_links(conn, user_id)
     return count
+
+
+def backfill_model_links(
+    conn: sqlite3.Connection, user_id: str | None = None
+) -> int:
+    sql = "SELECT id, nickname FROM user_shoes WHERE model_id IS NULL AND model_id_manual = 0"
+    params: list[str] = []
+    if user_id is not None:
+        sql += " AND user_id = ?"
+        params.append(user_id)
+    linked = 0
+    with conn:
+        for row in conn.execute(sql, params).fetchall():
+            nickname = row["nickname"] or ""
+            if not nickname.strip():
+                continue
+            result = match_model(conn, brand="", name=nickname)
+            if result["status"] == "matched" and result["confidence"] in {"exact", "alias"}:
+                cursor = conn.execute(
+                    "UPDATE user_shoes SET model_id = ?, updated_at = ? "
+                    "WHERE id = ? AND model_id IS NULL AND model_id_manual = 0",
+                    (result["model"]["id"], _now(), row["id"]),
+                )
+                if cursor.rowcount:
+                    linked += 1
+    return linked
 
 
 def recompute_mileage(conn: sqlite3.Connection, user_id: str) -> None:
@@ -124,18 +155,77 @@ def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
     return shoe
 
 
+def _with_models(
+    conn: sqlite3.Connection, shoes: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    models = models_by_id(conn, [shoe["model_id"] for shoe in shoes])
+    for shoe in shoes:
+        shoe["model"] = models.get(shoe["model_id"]) if shoe["model_id"] else None
+    return shoes
+
+
 def list_shoes(conn: sqlite3.Connection, user_id: str) -> list[dict[str, Any]]:
     rows = conn.execute(
         "SELECT * FROM user_shoes WHERE user_id = ? ORDER BY status = 'retired', nickname",
         (user_id,),
     ).fetchall()
-    return [_to_dict(row) for row in rows]
+    return _with_models(conn, [_to_dict(row) for row in rows])
+
+
+def create_shoe(
+    conn: sqlite3.Connection,
+    user_id: str,
+    model_id: str,
+    *,
+    nickname: str | None = None,
+    size: str | None = None,
+    initial_km: float = 0,
+    purchase_date: str | None = None,
+) -> dict[str, Any]:
+    model = models_by_id(conn, [model_id]).get(model_id)
+    if model is None or model.get("retired"):
+        raise KeyError(model_id)
+    spec = model["spec"]
+    shoe_id = f"shoe_manual_{uuid4().hex}"
+    now = _now()
+    life_km = spec.get("effectiveLifeKm") or spec.get("lifeKm") or DEFAULT_LIFE_KM
+    with conn:
+        conn.execute(
+            "INSERT INTO user_shoes ("
+            "id, user_id, nickname, model_id, model_id_manual, size, purchase_date, "
+            "initial_km, provider_km, computed_km, life_km, status, rating, "
+            "created_at, updated_at"
+            ") VALUES (?, ?, ?, ?, 1, ?, ?, ?, NULL, ?, ?, 'active', 3, ?, ?)",
+            (
+                shoe_id,
+                user_id,
+                nickname or spec.get("name") or model_id,
+                model_id,
+                size,
+                purchase_date,
+                initial_km,
+                initial_km,
+                life_km,
+                now,
+                now,
+            ),
+        )
+    row = conn.execute("SELECT * FROM user_shoes WHERE id = ?", (shoe_id,)).fetchone()
+    shoe = _to_dict(row)
+    shoe["model"] = model
+    return shoe
 
 
 def update_shoe(
     conn: sqlite3.Connection, user_id: str, shoe_id: str, fields: dict[str, Any]
 ) -> dict[str, Any]:
     updates = {key: value for key, value in fields.items() if key in UPDATABLE_FIELDS}
+    if "model_id" in updates:
+        model = models_by_id(conn, [str(updates["model_id"])]).get(
+            str(updates["model_id"])
+        )
+        if model is None or model.get("retired"):
+            raise KeyError(updates["model_id"])
     if updates:
         assignments = ", ".join(f"{key} = ?" for key in updates)
         manual_flags = []
@@ -145,6 +235,8 @@ def update_shoe(
             manual_flags.append("life_km_manual = 1")
         if "status" in updates:
             manual_flags.append("status_manual = 1")
+        if "model_id" in updates:
+            manual_flags.append("model_id_manual = 1")
         if manual_flags:
             assignments += ", " + ", ".join(manual_flags)
         conn.execute(
@@ -158,4 +250,7 @@ def update_shoe(
     ).fetchone()
     if row is None:
         raise KeyError(shoe_id)
-    return _to_dict(row)
+    shoe = _to_dict(row)
+    models = models_by_id(conn, [shoe["model_id"]]) if shoe["model_id"] else {}
+    shoe["model"] = models.get(shoe["model_id"])
+    return shoe

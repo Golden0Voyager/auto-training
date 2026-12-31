@@ -1,7 +1,52 @@
 const test = require('node:test');
 const assert = require('node:assert');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
 
 const Shoes = require('../shoes.js');
+
+const shoesSource = fs.readFileSync(path.join(__dirname, '..', 'shoes.js'), 'utf8').replace(
+  '  return {\n    boot: boot,',
+  '  root.__shoesTest = { state: state, searchModel: searchModel };\n  return {\n    boot: boot,'
+);
+
+function fakeNode() {
+  return { innerHTML: '', textContent: '', className: '', value: '' };
+}
+
+function loadShoes(apiOverrides) {
+  const nodes = {};
+  ['shoe-name', 'shoe-brand', 'shoe-generation', 'shoe-variant', 'status', 'shoe-match-result']
+    .forEach((id) => { nodes[id] = fakeNode(); });
+  const document = {
+    readyState: 'complete',
+    addEventListener() {},
+    getElementById(id) {
+      if (!nodes[id]) nodes[id] = fakeNode();
+      return nodes[id];
+    },
+  };
+  const api = Object.assign({
+    async matchShoeModel() { throw new Error('unexpected matchShoeModel'); },
+  }, apiOverrides);
+  const context = {
+    document,
+    console,
+    module: { exports: {} },
+    BoxGridAPI: api,
+    BoxGridView: {
+      renderShoeMatch(result) {
+        return '<section>' + result.status + ':' + (result.query || '') + '</section>';
+      },
+    },
+    BoxGridMatrix: {},
+    BoxGridShoeAdapter: {},
+    BoxGridSettings: {},
+  };
+  vm.runInNewContext(shoesSource, context);
+  return { controller: context.__shoesTest, nodes, api: context.module.exports };
+}
 
 const ROLES = ['RACE', 'RECOVERY', 'SPEED', 'LONG', 'DAILY'];
 
@@ -95,6 +140,51 @@ test('captures focus inside a panel and restores focus to the visible new panel'
   assert.deepStrictEqual(newPanel.focusCalls[0], { preventScroll: true });
 });
 
+test('stale search response cannot replace the newer result', async () => {
+  const pending = {};
+  const { controller, nodes } = loadShoes({
+    matchShoeModel(query) {
+      return new Promise((resolve, reject) => { pending[query.name] = { resolve, reject }; });
+    },
+  });
+  nodes['shoe-name'].value = 'A';
+  const first = controller.searchModel();
+  nodes['shoe-name'].value = 'B';
+  const second = controller.searchModel();
+
+  pending.B.resolve({ status: 'not_found', query: 'B', model: null, candidates: [] });
+  await second;
+  pending.A.resolve({ status: 'matched', query: 'A', model: { spec: { name: 'A 鞋' } }, candidates: [] });
+  await first;
+
+  assert.equal(controller.state.matchResult.query, 'B');
+  assert.ok(nodes['shoe-match-result'].innerHTML.includes(':B'));
+  assert.ok(!nodes['shoe-match-result'].innerHTML.includes(':A'));
+  assert.equal(nodes['status'].textContent, '未找到精确型号，请检查代际或版本。');
+});
+
+test('stale search error cannot overwrite the newer status', async () => {
+  const pending = {};
+  const { controller, nodes } = loadShoes({
+    matchShoeModel(query) {
+      return new Promise((resolve, reject) => { pending[query.name] = { resolve, reject }; });
+    },
+  });
+  nodes['shoe-name'].value = 'slow';
+  const first = controller.searchModel();
+  nodes['shoe-name'].value = 'fast';
+  const second = controller.searchModel();
+
+  pending.fast.resolve({ status: 'not_found', query: 'fast', model: null, candidates: [] });
+  await second;
+  const settledStatus = nodes['status'].textContent;
+  pending.slow.reject(new Error('slow failed'));
+  await first;
+
+  assert.equal(controller.state.matchResult.query, 'fast');
+  assert.equal(nodes['status'].textContent, settledStatus);
+});
+
 test('does not steal focus when it was outside the matrix container', () => {
   const matrix = buildMatrixTree('LONG');
   const syncButton = createNode({ id: 'sync' });
@@ -131,4 +221,34 @@ test('falls back to the selected tab when the focused panel is now hidden', () =
   const selected = after.querySelector('[role="tab"][aria-selected="true"]');
   assert.strictEqual(selected.focusCalls.length, 1);
   assert.strictEqual(hiddenPanel.focusCalls.length, 0);
+});
+
+test('matchQuery trims inputs and drops empty optional fields', () => {
+  const query = Shoes.matchQuery({
+    brand: ' Qiaodan ', name: '飞影 PB ', generation: ' 4.0 ', variant: '',
+  });
+  assert.deepStrictEqual(query, { brand: 'Qiaodan', name: '飞影 PB', generation: '4.0' });
+});
+
+test('selectedCandidateId only accepts ids that are actual candidates', () => {
+  const result = {
+    status: 'ambiguous',
+    candidates: [{ id: 'anta.c202v6' }, { id: 'anta.c202v6pro' }],
+  };
+  assert.equal(Shoes.selectedCandidateId(result, 'anta.c202v6pro'), 'anta.c202v6pro');
+  assert.equal(Shoes.selectedCandidateId(result, 'not.real'), null);
+  assert.equal(Shoes.selectedCandidateId(result, ''), null);
+});
+
+test('shoeEditFields sends only changed fields', () => {
+  const current = { nickname: '旧昵称', life_km: 800 };
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '新昵称', life_km: 800 }), { nickname: '新昵称' });
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '旧昵称', life_km: 900 }), { life_km: 900 });
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '旧昵称', life_km: 800 }), {});
+});
+
+test('shoeEditFields ignores blank nickname and invalid life', () => {
+  const current = { nickname: '旧昵称', life_km: 800 };
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '  ', life_km: 800 }), {});
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '旧昵称', life_km: 0 }), {});
 });

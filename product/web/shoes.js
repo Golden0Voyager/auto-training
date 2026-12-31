@@ -20,7 +20,9 @@
     matrixRole: 'DAILY',
     role: 'RACE',
     user: null,
+    matchResult: null,
   };
+  let searchSequence = 0;
 
   function el(id) {
     return document.getElementById(id);
@@ -30,6 +32,47 @@
     const node = el('status');
     node.textContent = text;
     node.className = 'status' + (kind ? ' status--' + kind : '');
+  }
+
+  function matchQuery(input) {
+    const query = {};
+    ['brand', 'name', 'generation', 'variant'].forEach(function (key) {
+      const value = String(input && input[key] != null ? input[key] : '').trim();
+      if (value) query[key] = value;
+    });
+    return query;
+  }
+
+  function shoeEditFields(current, values) {
+    const fields = {};
+    const nickname = String(values && values.nickname != null ? values.nickname : '').trim();
+    const life = Number(values && values.life_km);
+    if (nickname && nickname !== current.nickname) fields.nickname = nickname;
+    if (Number.isFinite(life) && life > 0 && life !== Number(current.life_km)) {
+      fields.life_km = life;
+    }
+    return fields;
+  }
+
+  function selectedCandidateId(result, value) {
+    if (!value || !result || !Array.isArray(result.candidates)) return null;
+    const found = result.candidates.find(function (candidate) {
+      return candidate && (candidate.id === value || (candidate.spec && candidate.spec.id === value));
+    });
+    return found ? (found.id || (found.spec && found.spec.id) || null) : null;
+  }
+
+  function readMatchForm() {
+    function value(id) {
+      const node = el(id);
+      return node ? node.value : '';
+    }
+    return matchQuery({
+      brand: value('shoe-brand'),
+      name: value('shoe-name'),
+      generation: value('shoe-generation'),
+      variant: value('shoe-variant'),
+    });
   }
 
   function captureMatrixFocus(container, activeElement) {
@@ -144,6 +187,51 @@
       await API.assign(activityId, shoeId);
       await load();
     } catch (error) {
+      setStatus(error.message, 'error');
+    }
+  }
+
+  async function searchModel() {
+    const requestId = ++searchSequence;
+    const query = readMatchForm();
+    if (!query.name) {
+      setStatus('请输入系列名称。', 'error');
+      return;
+    }
+    setStatus('正在查找鞋款…');
+    try {
+      const result = await API.matchShoeModel(query);
+      if (requestId !== searchSequence) return;
+      state.matchResult = result;
+      el('shoe-match-result').innerHTML = View.renderShoeMatch(result);
+      if (result.status === 'matched') {
+        setStatus('匹配到正式型号：' + result.model.spec.name + '。', 'ok');
+      } else if (result.status === 'ambiguous') {
+        setStatus('找到多个版本，请选择后再添加。');
+      } else {
+        setStatus('未找到精确型号，请检查代际或版本。', 'error');
+      }
+    } catch (error) {
+      if (requestId !== searchSequence) return;
+      setStatus(error.message, 'error');
+    }
+  }
+
+  async function addShoe(modelId, button) {
+    if (!modelId) {
+      setStatus('先选择一个鞋款版本。', 'error');
+      return;
+    }
+    if (button) button.disabled = true;
+    setStatus('正在添加到鞋柜…');
+    try {
+      const result = await API.createShoe({ model_id: modelId });
+      const shoe = result && result.shoe;
+      setStatus('已添加到鞋柜：' + (shoe && shoe.nickname ? shoe.nickname : modelId) + '。', 'ok');
+      if (button) button.textContent = '已添加';
+      await load();
+    } catch (error) {
+      if (button) button.disabled = false;
       setStatus(error.message, 'error');
     }
   }
@@ -277,6 +365,30 @@
 
   function bindEvents() {
     el('sync').addEventListener('click', syncGarmin);
+    const matchForm = el('shoe-match-form');
+    if (matchForm) {
+      matchForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        searchModel();
+      });
+    }
+    const matchResult = el('shoe-match-result');
+    if (matchResult) {
+      matchResult.addEventListener('click', function (event) {
+        const direct = event.target.closest('.js-add-model');
+        if (direct) {
+          addShoe(direct.dataset.model, direct);
+          return;
+        }
+        if (event.target.closest('.js-add-candidate')) {
+          const checked = matchResult.querySelector('input[name="shoe-candidate"]:checked');
+          addShoe(
+            selectedCandidateId(state.matchResult, checked ? checked.value : ''),
+            event.target.closest('.js-add-candidate')
+          );
+        }
+      });
+    }
     el('settings').addEventListener('click', openSettings);
     el('logout').addEventListener('click', logout);
     bindSettings();
@@ -327,12 +439,26 @@
 
       if (event.target.closest('.js-save-shoe')) {
         const input = item.querySelector('.js-life');
+        const nicknameInput = item.querySelector('.js-nickname');
         const value = Number(input && input.value);
+        const nickname = nicknameInput ? nicknameInput.value.trim() : '';
         if (!Number.isFinite(value) || value <= 0) {
           setStatus('寿命要填一个正数。', 'error');
           return;
         }
-        patchShoe(item.dataset.shoe, { life_km: value });
+        if (!nickname) {
+          setStatus('昵称不能为空。', 'error');
+          return;
+        }
+        const fields = shoeEditFields(
+          { nickname: item.dataset.nickname || '', life_km: Number(item.dataset.life) },
+          { nickname: nickname, life_km: value }
+        );
+        if (!Object.keys(fields).length) {
+          setStatus('没有修改。');
+          return;
+        }
+        patchShoe(item.dataset.shoe, fields);
         return;
       }
 
@@ -359,5 +485,8 @@
     boot: boot,
     captureMatrixFocus: captureMatrixFocus,
     restoreMatrixFocus: restoreMatrixFocus,
+    matchQuery: matchQuery,
+    shoeEditFields: shoeEditFields,
+    selectedCandidateId: selectedCandidateId,
   };
 });

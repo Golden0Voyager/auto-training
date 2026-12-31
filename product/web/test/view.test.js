@@ -212,3 +212,89 @@ test('matrix without redundancy renders no notice', () => {
   const html = V.renderMatrix(matrix);
   assert.ok(!html.includes('matrix__redundancy'));
 });
+
+test('match result escapes model text and exposes matched model id', () => {
+  const html = V.renderShoeMatch({
+    status: 'matched',
+    model: {
+      id: 'qiaodan.pb4',
+      spec: { name: '<img src=x>', foam: { tech: 'GOPRO SP' } },
+      measurements: [],
+      sources: [],
+    },
+    candidates: [],
+  });
+  assert.ok(!html.includes('<img src=x>'));
+  assert.ok(html.includes('data-model="qiaodan.pb4"'));
+  assert.ok(html.includes('role="status"'));
+});
+
+test('ambiguous result offers native radio candidates only', () => {
+  const html = V.renderShoeMatch({
+    status: 'ambiguous',
+    model: null,
+    candidates: [
+      { id: 'anta.c202v6', spec: { name: 'C202 6代' }, measurements: [], sources: [] },
+      { id: 'anta.c202v6pro', spec: { name: 'C202 6 PRO' }, measurements: [], sources: [] },
+    ],
+  });
+  assert.ok(html.includes('type="radio"'));
+  assert.ok(html.includes('<label'));
+  assert.ok(html.includes('name="shoe-candidate"'));
+  assert.ok(html.includes('value="anta.c202v6"'));
+  assert.ok(html.includes('value="anta.c202v6pro"'));
+});
+
+test('not found never claims a match and asks to check generation', () => {
+  const html = V.renderShoeMatch({
+    status: 'not_found',
+    model: null,
+    candidates: [{ id: 'qiaodan.pb4', spec: { name: '飞影 PB 4.0' }, measurements: [], sources: [] }],
+  });
+  assert.ok(html.includes('未找到精确型号，请检查代际或版本'));
+  assert.ok(!html.includes('已自动匹配'));
+  assert.ok(!html.includes('js-add-model'));
+});
+
+test('shoe list exposes an editable nickname field with escaped value', () => {
+  const html = V.renderShoes([{
+    id: 'shoe_manual_1',
+    nickname: '比赛 <鞋>',
+    status: 'active',
+    display_km: 0,
+    remaining_km: 800,
+    lifeKm: 800,
+    life_km: 800,
+  }]);
+  assert.ok(html.includes('js-nickname'));
+  assert.ok(!html.includes('比赛 <鞋>'));
+  assert.ok(html.includes('比赛 &lt;鞋&gt;'));
+});
+
+test('ambiguous candidates expose variant so identical display names differ', () => {
+  const html = V.renderShoeMatch({
+    status: 'ambiguous',
+    candidates: [
+      { id: 'anta.c202v6', series: 'C202', generation: '6', variant: 'standard', spec: { name: 'C202 6代' } },
+      { id: 'anta.c202v6pro', series: 'C202', generation: '6', variant: 'pro', spec: { name: 'C202 6代' } },
+    ],
+  });
+  assert.ok(html.includes('data-variant="standard"'));
+  assert.ok(html.includes('data-variant="pro"'));
+  assert.ok(html.includes('标准'));
+  assert.ok(html.includes('PRO'));
+});
+
+test('unmatched legacy shoe is marked in the list', () => {
+  const html = V.renderShoes([{
+    id: 'shoe_unknown',
+    nickname: '未知鞋',
+    status: 'active',
+    display_km: 10,
+    remaining_km: 640,
+    lifeKm: 650,
+    life_km: 650,
+    matchStatus: 'unmatched',
+  }]);
+  assert.ok(html.includes('未匹配型号'));
+});

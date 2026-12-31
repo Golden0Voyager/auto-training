@@ -15,7 +15,7 @@ def connect(path: Path) -> sqlite3.Connection:
     return conn
 
 
-def init_db(conn: sqlite3.Connection) -> None:
+def init_db(conn: sqlite3.Connection, *, load_default_catalog: bool = True) -> None:
     conn.executescript(SCHEMA_PATH.read_text(encoding="utf-8"))
     _ensure_columns(conn)
     now = datetime.now(UTC).isoformat()
@@ -28,6 +28,19 @@ def init_db(conn: sqlite3.Connection) -> None:
         ("conn_local_garmin", "u_local", "garmin", "active"),
     )
     conn.commit()
+    if load_default_catalog:
+        _load_default_catalog(conn)
+    from .shoes import backfill_model_links
+
+    backfill_model_links(conn)
+
+
+def _load_default_catalog(conn: sqlite3.Connection) -> None:
+    from .shoe_catalog import DEFAULT_CATALOG_DIR, TABLE_FILES, import_catalog
+
+    if not all((DEFAULT_CATALOG_DIR / name).exists() for name, _ in TABLE_FILES.values()):
+        return
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
 
 
 def _ensure_columns(conn: sqlite3.Connection) -> None:
@@ -41,10 +54,16 @@ def _ensure_columns(conn: sqlite3.Connection) -> None:
             "nickname_manual": "nickname_manual INTEGER NOT NULL DEFAULT 0",
             "life_km_manual": "life_km_manual INTEGER NOT NULL DEFAULT 0",
             "status_manual": "status_manual INTEGER NOT NULL DEFAULT 0",
+            "model_id": "model_id TEXT",
+            "model_id_manual": "model_id_manual INTEGER NOT NULL DEFAULT 0",
+            "size": "size TEXT",
         },
         "connections": {
             "encrypted_token": "encrypted_token TEXT",
             "garmin_is_cn": "garmin_is_cn INTEGER",
+        },
+        "shoe_models": {
+            "retired": "retired INTEGER NOT NULL DEFAULT 0",
         },
     }
     for table, columns in additions.items():

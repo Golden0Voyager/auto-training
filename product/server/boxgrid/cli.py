@@ -12,6 +12,7 @@ from .activities import list_activities
 from .api import load_profile
 from .garmin_source import GarminSource, SyncAuthError, load_garmin_client
 from .invites import create_invite
+from .shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, load_catalog, validate_catalog
 from .sync import sync_garmin
 
 
@@ -32,10 +33,10 @@ def format_invite(invite: dict) -> str:
     )
 
 
-def _open_db():
+def _open_db(*, load_default_catalog: bool = True):
     settings = config.get_settings()
     conn = db.connect(settings.db_path)
-    db.init_db(conn)
+    db.init_db(conn, load_default_catalog=load_default_catalog)
     return settings, conn
 
 
@@ -98,6 +99,38 @@ def cmd_invite(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_catalog(args: argparse.Namespace) -> int:
+    directory = args.data or DEFAULT_CATALOG_DIR
+    try:
+        catalog = load_catalog(directory)
+    except FileNotFoundError as exc:
+        print(f"型号库文件缺失：{exc.filename}")
+        return 1
+    errors = validate_catalog(catalog)
+    if args.catalog_action == "validate":
+        if errors:
+            for error in errors:
+                print(error)
+            return 1
+        print(f"CSV 校验通过：{len(catalog.models)} 款型号")
+        return 0
+    if errors:
+        for error in errors:
+            print(error)
+        return 1
+    settings, conn = _open_db(load_default_catalog=False)
+    try:
+        counts = import_catalog(conn, directory)
+    finally:
+        conn.close()
+    print(
+        "导入完成："
+        f"型号 {counts['models']}，别名 {counts['aliases']}，"
+        f"测量 {counts['measurements']}，来源 {counts['sources']}。"
+    )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="boxgrid", description="盒练 M0 CLI")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -125,6 +158,14 @@ def main(argv: list[str] | None = None) -> int:
     invite_create.add_argument("--email", default=None, help="限定邮箱；不填则任意邮箱")
     invite_create.add_argument("--days", type=int, default=7, help="有效期天数")
     invite_create.set_defaults(func=cmd_invite)
+
+    catalog = sub.add_parser("catalog", help="校验或导入跑鞋型号 CSV")
+    catalog_sub = catalog.add_subparsers(dest="catalog_command", required=True)
+    for command in ("validate", "import"):
+        child = catalog_sub.add_parser(command)
+        child.add_argument("--data", type=Path, default=None)
+        child.set_defaults(catalog_action=command)
+    catalog.set_defaults(func=cmd_catalog)
 
     args = parser.parse_args(argv)
     return args.func(args)

@@ -1,8 +1,12 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
+const fs = require('node:fs');
+const path = require('node:path');
+
 const Adapter = require('../shoe-adapter.js');
 const Matrix = require('../matrix.js');
+const Engine = require('../../../assets/engine.js');
 
 const catalog = [
   {
@@ -156,4 +160,132 @@ test('one active shoe still leaves genuine gaps', () => {
   const matrix = Matrix.buildMatrix(engineShoes, profile);
   assert.ok(matrix.roles.some((role) => role.status === 'gap'));
   assert.ok(matrix.roles.every((role) => role.picks.every((pick) => pick.shoe.id === 'shoe_1')));
+});
+
+test('adapter prefers authoritative backend model over fuzzy catalog', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '用户自定义昵称',
+    life_km_manual: 1,
+    model: {
+      spec: {
+        id: 'qiaodan.pb4', name: '飞影 PB 4.0', brand: 'Qiaodan', category: 'A', surface: 'road',
+        lifeKm: 800, paceSweet: { fast: 240, slow: 330 }, paceUsable: { fast: 235, slow: 340 },
+        maxDistanceKm: 42, traits: { cushion: 4, stability: 3, propulsion: 3, responsiveness: 3, durability: 4, weight: 5 },
+      },
+    },
+  }), []);
+  assert.equal(shoe.name, '用户自定义昵称');
+  assert.equal(shoe.brand, 'Qiaodan');
+  assert.equal(shoe.lifeKm, 650, '用户手工寿命仍优先');
+  assert.equal(shoe.paceSweet.fast, 240);
+  assert.equal(shoe.matchStatus, 'matched');
+});
+
+test('adapter marks legacy catalog fallback as unmatched', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({ nickname: '赤兔 7' }), catalog);
+  assert.equal(shoe.matchStatus, 'unmatched');
+  assert.equal(shoe.category, 'C');
+});
+
+test('manual life overrides linked catalog effective life for wear consumers', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '柏油路霸 2',
+    display_km: 400,
+    life_km: 1000,
+    life_km_manual: 1,
+    model: {
+      spec: {
+        id: 'anta.bylb2', name: '柏油路霸 2', brand: 'Anta', category: 'D', surface: 'road',
+        lifeKm: 300, effectiveLifeKm: 300, maxDistanceKm: 25,
+      },
+    },
+  }), []);
+  assert.equal(shoe.lifeKm, 1000);
+  assert.equal(shoe.effectiveLifeKm, null);
+  const wear = Engine.shoeWear(shoe);
+  assert.equal(wear.lifeKm, 1000);
+  assert.equal(wear.remainingKm, 600);
+});
+
+test('authoritative model keeps personal race priority for matrix ordering', () => {
+  const profile = {
+    paces: Matrix.defaultPaces(),
+    cadence: 176,
+    overpronation: false,
+    goal: { type: 'race', race_distance: 'half', target_time: '1:40:00' },
+  };
+  const plaidSpec = {
+    id: 'qiaodan.plaid2', name: '飞影 Plaid 2.0', brand: 'Qiaodan', category: 'A',
+    surface: 'road', lifeKm: 650, effectiveLifeKm: 650,
+    paceSweet: { fast: 210, slow: 270 }, paceUsable: { fast: 205, slow: 285 },
+    maxDistanceKm: 42,
+    traits: { cushion: 4, stability: 3, propulsion: 5, responsiveness: 5, durability: 4, weight: 5 },
+    preferredFor: ['RACE'], notFor: [],
+  };
+  const pb4Spec = {
+    id: 'qiaodan.pb4', name: '飞影 PB 4.0', brand: 'Qiaodan', category: 'A',
+    surface: 'road', lifeKm: 800, effectiveLifeKm: 800,
+    paceSweet: { fast: 240, slow: 330 }, paceUsable: { fast: 235, slow: 340 },
+    maxDistanceKm: 42,
+    traits: { cushion: 4, stability: 3, propulsion: 3, responsiveness: 3, durability: 4, weight: 5 },
+    preferredFor: ['LONG'], notFor: [],
+  };
+  const plaid = Adapter.toEngineShoe(apiShoe({
+    id: 'shoe_plaid', nickname: '比赛鞋', display_km: 100,
+    model: { spec: plaidSpec },
+  }), []);
+  const pb4 = Adapter.toEngineShoe(apiShoe({
+    id: 'shoe_pb4', nickname: '训练鞋', display_km: 100,
+    model: { spec: pb4Spec },
+  }), []);
+  assert.ok(plaid.topFor.includes('RACE'));
+  const race = Matrix.recommendForSession('RACE', [plaid, pb4], profile);
+  assert.equal(race.picks[0].shoe.id, 'shoe_plaid');
+});
+
+
+function loadCsvModel(modelId) {
+  const file = path.join(__dirname, '../../server/boxgrid/data/shoe_catalog/shoe_models.csv');
+  const lines = fs.readFileSync(file, 'utf8').trim().split('\n');
+  const header = lines[0].split(',');
+  const cols = lines.slice(1).map((line) => line.split(',')).find((row) => row[0] === modelId);
+  const record = {};
+  header.forEach((key, index) => { record[key] = cols[index]; });
+  return {
+    id: record.model_id,
+    name: record.display_name,
+    brand: record.brand_name,
+    category: record.category,
+    surface: record.surface,
+    lifeKm: Number(record.life_km_max),
+    paceSweet: { fast: Number(record.pace_sweet_fast_s), slow: Number(record.pace_sweet_slow_s) },
+    paceUsable: { fast: Number(record.pace_usable_fast_s), slow: Number(record.pace_usable_slow_s) },
+    maxDistanceKm: Number(record.max_distance_km),
+    traits: {
+      cushion: Number(record.cushion), stability: Number(record.stability),
+      propulsion: Number(record.propulsion), responsiveness: Number(record.responsiveness),
+      durability: Number(record.durability), weight: Number(record.weight_score),
+    },
+    preferredFor: record.preferred_for.split('|').filter(Boolean),
+    notFor: record.not_for.split('|').filter(Boolean),
+  };
+}
+
+test('csv scenes keep a worn qf3tr out of quality roles', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const spec = loadCsvModel('qiaodan.qf3tr');
+  const engineShoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '强风3 TR',
+    display_km: 640,
+    life_km: 900,
+    model: { spec: spec },
+  }), []);
+  const matrix = Matrix.buildMatrix([engineShoe], profile);
+  const picked = matrix.roles
+    .filter((role) => role.picks.some((pick) => pick.shoe.id === 'shoe_1'))
+    .map((role) => role.key);
+  assert.ok(!picked.includes('TEMPO'), picked.join(','));
+  assert.ok(!picked.includes('SPEED'), picked.join(','));
+  assert.ok(!picked.includes('RACE'), picked.join(','));
+  assert.ok(picked.includes('DAILY'), picked.join(','));
 });

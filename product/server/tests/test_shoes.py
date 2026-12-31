@@ -66,3 +66,145 @@ def test_resync_preserves_manual_edits(conn, seeded_gear):
     assert after["life_km"] == 500
     assert after["status"] == "retired"
     assert after["provider_km"] == 178.6
+
+
+def test_list_shoes_combines_model_and_personal_mileage(conn, seeded_gear):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    shoes.import_gear(conn, "u_local")
+    row = next(
+        item for item in shoes.list_shoes(conn, "u_local") if item["nickname"] == "飞影 PB 4.0"
+    )
+    assert row["model_id"] == "qiaodan.pb4"
+    assert row["model"]["spec"]["foam"]["tech"] == "GOPRO SP"
+    assert row["provider_km"] == 178.6
+    assert row["display_km"] == 178.6
+
+
+def test_unmatched_shoe_has_no_model(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_unknown", "u_local", "飞影 PB 5", "now", "now"),
+    )
+    candidate = match_model(conn, brand="", name="飞影 PB 5")
+    assert candidate["status"] == "not_found"
+    assert candidate["candidates"]
+    shoes.backfill_model_links(conn, "u_local")
+    row = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_unknown")
+    assert row["model_id"] is None
+    assert row["model"] is None
+
+
+def test_backfill_keeps_manual_model_choice_committed_after_read(conn, monkeypatch):
+    from boxgrid import shoes
+
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_race", "u_local", "待匹配鞋", "now", "now"),
+    )
+    conn.commit()
+
+    def fake_match_model(connection, brand, name):
+        connection.execute(
+            "UPDATE user_shoes SET model_id = ?, model_id_manual = 1 WHERE id = ?",
+            ("qiaodan.pb4", "shoe_race"),
+        )
+        return {
+            "status": "matched",
+            "confidence": "exact",
+            "model": {"id": "qiaodan.plaid2"},
+        }
+
+    monkeypatch.setattr(shoes, "match_model", fake_match_model)
+    assert shoes.backfill_model_links(conn, "u_local") == 0
+    row = conn.execute(
+        "SELECT model_id, model_id_manual FROM user_shoes WHERE id = 'shoe_race'"
+    ).fetchone()
+    assert row["model_id"] == "qiaodan.pb4"
+    assert row["model_id_manual"] == 1
+
+
+def test_create_shoe_requires_real_model(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    created = shoes.create_shoe(conn, "u_local", "qiaodan.pb4", nickname="比赛鞋", size="43")
+    assert created["model_id"] == "qiaodan.pb4"
+    assert created["model_id_manual"] == 1
+    assert created["size"] == "43"
+
+
+def test_create_shoe_rejects_unknown_model(conn):
+    import pytest
+
+    from boxgrid import shoes
+
+    with pytest.raises(KeyError):
+        shoes.create_shoe(conn, "u_local", "not.real")
+
+
+REAL_GARMIN_GEAR = [
+    ("Qiandan  飞影 PB 4.0 落日橙 43", "qiaodan.pb4"),
+    ("Qiaodan 飞影 Plaid 2.0 耀火红/冰蓝 43", "qiaodan.plaid2"),
+    ("Anta C 202 V6 涅槃色 43", "anta.c202v6"),
+    ("Do-win 多威  PB 跑吧 3.0", "do-win.paoba3"),
+    ("Qiandan   强风 2.0 PRO 白/荧光亮黄 42.5", "qiaodan.qf2pro"),
+    ("Xtep 特步 一体成型 V3 势如破竹 42", "xtep.yttc3"),
+    ("Li-Ning 赤兔 v7.0", "li-ning.ct7"),
+    ("Qiandan 强风 3.0 TR 樱花粉 42.5", "qiaodan.qf3tr"),
+    ("Anta 柏油路霸 V2 荧光黄 43", "anta.bylb2"),
+    ("Do-win 多威  六边形 V1 亮绿/深蓝 42", "do-win.dw6"),
+    ("Xtep  特步 2000km V2 亮蓝 42", "xtep.xk2000"),
+]
+
+
+def test_backfill_links_real_garmin_names(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    rows = [
+        (f"garmin:shoe-real-{index}", "u_local", "garmin", f"shoe-real-{index}", name,
+         "Shoes", 10.0, 650, 0, 0, "now")
+        for index, (name, _) in enumerate(REAL_GARMIN_GEAR)
+    ]
+    conn.executemany(
+        "INSERT INTO gear_items (id,user_id,source,external_id,name,type,distance_km,max_distance_km,retired,is_default,updated_at) "
+        "VALUES (?,?,?,?,?,?,?,?,?,?,?)",
+        rows,
+    )
+    conn.commit()
+    shoes.import_gear(conn, "u_local")
+    mapped = {item["nickname"]: item["model_id"] for item in shoes.list_shoes(conn, "u_local")}
+    for name, model_id in REAL_GARMIN_GEAR:
+        assert mapped.get(name) == model_id, name
+
+
+def test_rename_only_keeps_life_manual_off(conn, seeded_gear):
+    from boxgrid import shoes
+
+    shoes.import_gear(conn, "u_local")
+    shoe = next(item for item in shoes.list_shoes(conn, "u_local") if item["nickname"] == "飞影 PB 4.0")
+    updated = shoes.update_shoe(conn, "u_local", shoe["id"], {"nickname": "比赛鞋"})
+    assert updated["nickname"] == "比赛鞋"
+    assert updated["life_km"] == shoe["life_km"]
+    assert updated["life_km_manual"] == 0
+    assert updated["nickname_manual"] == 1
+
+
+def test_life_edit_only_keeps_nickname_manual_off(conn, seeded_gear):
+    from boxgrid import shoes
+
+    shoes.import_gear(conn, "u_local")
+    shoe = next(item for item in shoes.list_shoes(conn, "u_local") if item["nickname"] == "飞影 PB 4.0")
+    updated = shoes.update_shoe(conn, "u_local", shoe["id"], {"life_km": 900})
+    assert updated["life_km"] == 900
+    assert updated["life_km_manual"] == 1
+    assert updated["nickname_manual"] == 0

@@ -33,6 +33,20 @@
     getBootstrap: function () {
       return request('/api/bootstrap');
     },
+    matchShoeModel: function (params) {
+      const query = new URLSearchParams();
+      ['brand', 'name', 'generation', 'variant'].forEach(function (key) {
+        if (params[key]) query.set(key, params[key]);
+      });
+      return request('/api/shoe-models/match?' + query.toString());
+    },
+    createShoe: function (fields) {
+      return request('/api/shoes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(fields),
+      });
+    },
     getProfile: function () {
       return request('/api/profile');
     },
