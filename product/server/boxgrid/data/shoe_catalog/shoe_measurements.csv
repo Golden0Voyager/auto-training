@@ -1,0 +1,13 @@
+model_id,size_system,size_value,weight_g,stack_heel_mm,stack_forefoot_mm,drop_mm,measurement_type,is_reference,source_id,note
+qiaodan.plaid2,EU,43,220,37,30,7,third_party,1,kb,43 码官方参考值
+qiaodan.pb4,EU,41,194,34,27,7,third_party,0,review-tt,单只实测
+qiaodan.pb4,EU,42,196,34,27,7,third_party,1,kb,42 码参考值
+anta.c202v6,EU,43,220,33,27,6,third_party,1,kb,43 码参考值
+do-win.paoba3,EU,42,207,34,26,8,personal,1,personal,本人 42 码实测
+qiaodan.qf2pro,EU,42.5,224,33,23.5,9.5,personal,1,personal,本人 42.5 码实测
+xtep.yttc3,EU,42.5,249,29,22,7,third_party,1,kb,42.5 码参考值
+li-ning.ct7,EU,42,255,26,18,6,third_party,1,kb,42 码参考值
+qiaodan.qf3tr,EU,42.5,250,31,23,6,third_party,1,kb,42.5 码参考值
+anta.bylb2,EU,43,225,28.5,22.5,6,third_party,1,kb,43 码参考值
+do-win.dw6,EU,42,230,32,26,6,third_party,1,kb,42 码实测参考
+xtep.xk2000,EU,42,250,24,17.5,6.5,third_party,1,kb,42 码参考值
