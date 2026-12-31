@@ -312,3 +312,17 @@ test('match card marks blank traits as pending instead of defaults', () => {
   assert.ok(html.includes('六维评分待补'));
   assert.ok(!html.includes('缓震 3'));
 });
+
+test('partial trait scores render known values with a pending marker', () => {
+  const html = V.renderShoeMatch({
+    status: 'matched',
+    model: {
+      id: 'qiaodan.pb5',
+      spec: { name: '飞影 PB 5.0', traits: { cushion: 4, propulsion: 5 } },
+      measurements: [],
+      sources: [],
+    },
+  });
+  assert.ok(html.includes('缓震 4'));
+  assert.ok(html.includes('部分待补'));
+});
