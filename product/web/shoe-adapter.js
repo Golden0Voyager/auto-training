@@ -87,10 +87,15 @@
     const scenePreference = authoritative
       ? { topFor: preference.topFor, preferredFor: [], notFor: [], usageTags: [] }
       : preference;
+    const traitKeys = [
+      'cushion', 'stability', 'propulsion', 'responsiveness', 'durability', 'weight',
+    ];
     const authoritativeTraits = authoritative && spec.traits
-      && typeof spec.traits === 'object' && Object.keys(spec.traits).length > 0
-      ? spec.traits
-      : null;
+      && typeof spec.traits === 'object' ? spec.traits : null;
+    const completeTraits = authoritativeTraits && traitKeys.every(function (key) {
+      return typeof authoritativeTraits[key] === 'number'
+        && Number.isFinite(authoritativeTraits[key]);
+    });
     const preferredFor = uniq((spec.preferredFor || []).concat(scenePreference.preferredFor || []));
     const notFor = uniq((spec.notFor || []).concat(scenePreference.notFor || []));
     const mileage = apiShoe.display_km != null
@@ -119,7 +124,7 @@
       maxDistanceKm: spec.maxDistanceKm || 42,
       minCadence: spec.minCadence || null,
       traits: authoritative ? authoritativeTraits : (spec.traits || DEFAULT_TRAITS),
-      specIncomplete: authoritative ? !authoritativeTraits : false,
+      specIncomplete: authoritative ? !completeTraits : false,
       notFor: notFor,
       preferredFor: preferredFor,
       topFor: uniq((spec.topFor || []).concat(preference.topFor || [])),
