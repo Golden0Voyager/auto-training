@@ -461,3 +461,35 @@ test('renderGenerationMeta shows training method label', () => {
   });
   assert.ok(html.includes('训练方法：汉森训练法'));
 });
+
+test('renderAdjustPreview escapes user text and renders diff rows', () => {
+  const html = P.renderAdjustPreview({
+    requires_copy: true,
+    changes: [{
+      session_id: 's1',
+      date: '2026-12-31',
+      before: { session_type: 'tempo', distance_km: 10.0, duration_min: null, target_pace: '4:45-4:50', intensity: 'hard', notes: '<script>alert(1)</script>' },
+      after: { session_type: 'easy', distance_km: 7.0, duration_min: null, target_pace: '5:30-6:00', intensity: 'easy', notes: '轻松跑' },
+      reasons: ['过去 7 天完成率偏低 <script>x</script>'],
+    }],
+    meta: { past_planned_km: 20.0, past_actual_km: 12.0, completion_ratio: 0.6, orig_future_km: 20.0, new_future_km: 14.0, warnings: ['警告 <b>加粗</b>'], message: null },
+  });
+  assert.ok(!html.includes('<script>alert(1)</script>'));
+  assert.ok(!html.includes('<script>x</script>'));
+  assert.ok(!html.includes('<b>加粗</b>'));
+  assert.ok(html.includes('节奏跑'));
+  assert.ok(html.includes('轻松跑'));
+  assert.ok(html.includes('60%'));
+  assert.ok(html.includes('data-label="原计划"'));
+  assert.ok(html.includes('复制可编辑副本'));
+});
+
+test('renderAdjustPreview empty changes renders message without fake rows', () => {
+  const html = P.renderAdjustPreview({
+    requires_copy: false,
+    changes: [],
+    meta: { past_planned_km: 0, past_actual_km: 0, completion_ratio: null, orig_future_km: 12.0, new_future_km: 12.0, warnings: [], message: '未来 7 天课表已符合近期完成情况，无需调整' },
+  });
+  assert.ok(html.includes('无需调整'));
+  assert.ok(!html.includes('data-adjust-session='));
+});
