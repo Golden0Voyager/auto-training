@@ -242,11 +242,14 @@
       cushion: '缓震', stability: '稳定', propulsion: '推进',
       responsiveness: '响应', durability: '耐久', weight: '轻量',
     };
-    const hasTraits = spec.traits && typeof spec.traits === 'object'
-      && traitKeys.some(function (key) { return spec.traits[key] != null; });
-    const traitText = hasTraits
+    const presentTraits = spec.traits && typeof spec.traits === 'object'
       ? traitKeys.filter(function (key) { return spec.traits[key] != null; })
-        .map(function (key) { return traitLabels[key] + ' ' + spec.traits[key]; }).join(' · ')
+      : [];
+    const hasTraits = presentTraits.length > 0;
+    const traitText = hasTraits
+      ? presentTraits.map(function (key) {
+          return traitLabels[key] + ' ' + spec.traits[key];
+        }).join(' · ') + (presentTraits.length === traitKeys.length ? '' : '（部分待补）')
       : '';
     const scenes = [];
     if (listText(spec.preferredFor)) scenes.push('适合：' + listText(spec.preferredFor));
