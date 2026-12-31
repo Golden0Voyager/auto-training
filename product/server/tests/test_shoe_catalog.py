@@ -88,3 +88,31 @@ def test_wrong_table_header_is_reported(tmp_path):
     )
     errors = validate_catalog(load_catalog(tmp_path))
     assert any("表头" in error and "shoe_sources.csv" in error for error in errors)
+
+
+def test_import_is_idempotent(conn, tmp_path):
+    from boxgrid.shoe_catalog import import_catalog
+
+    write_minimal_catalog(tmp_path)
+    first = import_catalog(conn, tmp_path)
+    second = import_catalog(conn, tmp_path)
+    assert first == {"models": 1, "aliases": 1, "measurements": 1, "sources": 2}
+    assert second == first
+    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 1
+    assert conn.execute("SELECT count(*) FROM shoe_aliases").fetchone()[0] == 1
+
+
+def test_old_user_shoes_gain_model_columns(tmp_path):
+    import sqlite3
+
+    from boxgrid import db
+
+    path = tmp_path / "old.db"
+    raw = sqlite3.connect(path)
+    raw.execute("CREATE TABLE user_shoes (id TEXT PRIMARY KEY, nickname TEXT)")
+    raw.close()
+    migrated = db.connect(path)
+    db.init_db(migrated, load_default_catalog=False)
+    columns = {row["name"] for row in migrated.execute("PRAGMA table_info(user_shoes)")}
+    assert {"model_id", "model_id_manual", "size"} <= columns
+    migrated.close()
