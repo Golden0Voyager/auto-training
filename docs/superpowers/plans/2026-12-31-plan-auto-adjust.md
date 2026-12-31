@@ -1032,6 +1032,7 @@ def _apply_catch_up(
 ) -> dict[str, str] | None:
     placed: dict[str, str] | None = None
     baseline = snapshot.get("baseline_weekly_km") or 0.0
+    orig_future_km = _future_km(snapshot["sessions"], start, end)
 
     for m in missed:
         if placed is not None:
@@ -1079,7 +1080,7 @@ def _apply_catch_up(
                 f"顺延补 {m_date_iso} 漏跑的{DEFAULT_SESSION_NOTES.get(new_type, new_type)}，借用原休息日（建议参考）"
             )
 
-            cap_km = max(_future_km(work, start, end), float(baseline)) * CATCH_UP_VOLUME_CAP_RATIO
+            cap_km = max(orig_future_km, float(baseline)) * CATCH_UP_VOLUME_CAP_RATIO
             adjustable = [
                 s for s in work
                 if str(s["id"]) != str(target_slot["id"])
@@ -1244,7 +1245,7 @@ def _mk_plan(
         (plan_id, user_id, source, f"计划{plan_id}", "2026-12-01", "2027-03-01", 1, status, read_only, NOW, NOW),
     )
     for s in sessions:
-        row = {k: s[k] for k in SESSION_FIELDS}
+        row = {k: s.get(k) for k in SESSION_FIELDS}
         row["plan_id"] = plan_id
         row["user_id"] = user_id
         row["confirmed"] = 1 if row["confirmed"] else 0
