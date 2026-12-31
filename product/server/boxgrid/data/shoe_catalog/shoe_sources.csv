@@ -1,0 +1,31 @@
+model_id,source_id,field_name,source_type,citation,url,accessed_at,confidence,note
+qiaodan.pb4,official,stack_heel_mm,official,品牌公开厚度：34/27 mm 纯中底,,2026-11-23,high,不含鞋垫与大底
+qiaodan.pb4,review-tt,weight_g,review,天天的跑步频道：41 码 194g,,2026-11-23,medium,B 站测评标题记录于知识库
+qiaodan.pb4,kb,life_km_max,community,S26-27 跑鞋装备知识库：400–800 km,,2026-12-27,medium,不是 Garmin 默认提醒线
+qiaodan.plaid2,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+qiaodan.plaid2,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+qiaodan.pb4,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+anta.c202v6,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+anta.c202v6,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+do-win.paoba3,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+do-win.paoba3,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+qiaodan.qf2pro,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+qiaodan.qf2pro,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+xtep.yttc3,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+xtep.yttc3,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+li-ning.ct7,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+li-ning.ct7,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+qiaodan.qf3tr,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+qiaodan.qf3tr,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+anta.bylb2,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+anta.bylb2,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+do-win.dw6,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+do-win.dw6,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+xtep.xk2000,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+xtep.xk2000,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+anta.typrov2,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+anta.typrov2,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+anta.ty1,kb,life_km_max,community,S26-27 跑鞋装备知识库,,2026-12-27,medium,字段级参考，非厂商官方数据
+anta.ty1,personal,display_name,personal,Garmin 装备名称记录,,2026-12-27,high,仅用于匹配，不含个人里程
+do-win.paoba3,personal,weight_g,measurement,S26-27 跑鞋装备知识库本人实测,,2026-12-27,high,单只重量
+qiaodan.qf2pro,personal,weight_g,measurement,S26-27 跑鞋装备知识库本人实测,,2026-12-27,high,单只重量
