@@ -96,6 +96,13 @@
       return typeof authoritativeTraits[key] === 'number'
         && Number.isFinite(authoritativeTraits[key]);
     });
+    const backendRecommendable = authoritative && apiShoe.model
+      && typeof apiShoe.model.recommendable === 'boolean'
+      ? apiShoe.model.recommendable
+      : null;
+    const recommendable = authoritative
+      ? (backendRecommendable === null ? !!completeTraits : backendRecommendable)
+      : true;
     const preferredFor = uniq((spec.preferredFor || []).concat(scenePreference.preferredFor || []));
     const notFor = uniq((spec.notFor || []).concat(scenePreference.notFor || []));
     const mileage = apiShoe.display_km != null
@@ -104,7 +111,8 @@
 
     const lifeKm = apiShoe.life_km_manual
       ? apiShoe.life_km
-      : (spec.lifeKm || apiShoe.life_km || 650);
+      : (authoritative ? (spec.lifeKm == null ? null : spec.lifeKm)
+        : (spec.lifeKm || apiShoe.life_km || 650));
     const effectiveLifeKm = apiShoe.life_km_manual
       ? null
       : (spec.effectiveLifeKm || null);
@@ -119,12 +127,17 @@
       mileage: mileage,
       lifeKm: lifeKm,
       effectiveLifeKm: effectiveLifeKm,
-      paceSweet: spec.paceSweet || DEFAULT_SWEET,
-      paceUsable: spec.paceUsable || DEFAULT_USABLE,
-      maxDistanceKm: spec.maxDistanceKm || 42,
+      paceSweet: authoritative ? (spec.paceSweet || null) : (spec.paceSweet || DEFAULT_SWEET),
+      paceUsable: authoritative ? (spec.paceUsable || null) : (spec.paceUsable || DEFAULT_USABLE),
+      maxDistanceKm: authoritative
+        ? (spec.maxDistanceKm == null ? null : spec.maxDistanceKm)
+        : (spec.maxDistanceKm || 42),
       minCadence: spec.minCadence || null,
       traits: authoritative ? authoritativeTraits : (spec.traits || DEFAULT_TRAITS),
-      specIncomplete: authoritative ? !completeTraits : false,
+      specIncomplete: authoritative ? !recommendable : false,
+      recommendationReasons: authoritative && apiShoe.model
+        ? (apiShoe.model.exclusion_reasons || [])
+        : [],
       notFor: notFor,
       preferredFor: preferredFor,
       topFor: uniq((spec.topFor || []).concat(preference.topFor || [])),
