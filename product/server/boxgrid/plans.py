@@ -92,7 +92,9 @@ def _as_date(value: Any) -> date | None:
         return None
 
 
-def _plan_row(conn: sqlite3.Connection, user_id: str, plan_id: str) -> sqlite3.Row:
+def _plan_row(
+    conn: sqlite3.Connection, user_id: str, plan_id: str
+) -> sqlite3.Row:
     row = conn.execute(
         "SELECT * FROM training_plans WHERE id = ? AND user_id = ?",
         (plan_id, user_id),
@@ -108,7 +110,9 @@ def _session_payload(row: sqlite3.Row) -> dict:
     return data
 
 
-def _sessions_for_plan(conn: sqlite3.Connection, user_id: str, plan_id: str) -> list[dict]:
+def _sessions_for_plan(
+    conn: sqlite3.Connection, user_id: str, plan_id: str
+) -> list[dict]:
     rows = conn.execute(
         """
         SELECT * FROM plan_sessions
@@ -120,14 +124,18 @@ def _sessions_for_plan(conn: sqlite3.Connection, user_id: str, plan_id: str) -> 
     return [_session_payload(row) for row in rows]
 
 
-def _plan_payload(conn: sqlite3.Connection, user_id: str, row: sqlite3.Row) -> dict:
+def _plan_payload(
+    conn: sqlite3.Connection, user_id: str, row: sqlite3.Row
+) -> dict:
     data = {field: row[field] for field in PLAN_FIELDS}
     data["read_only"] = bool(data["read_only"])
     data["sessions"] = _sessions_for_plan(conn, user_id, row["id"])
     return data
 
 
-def list_plan_sessions(conn: sqlite3.Connection, user_id: str, plan_id: str) -> list[dict]:
+def list_plan_sessions(
+    conn: sqlite3.Connection, user_id: str, plan_id: str
+) -> list[dict]:
     _plan_row(conn, user_id, plan_id)
     return _sessions_for_plan(conn, user_id, plan_id)
 
@@ -154,7 +162,9 @@ def list_plans(conn: sqlite3.Connection, user_id: str) -> list[dict]:
 
 def _draft_sessions(draft: dict) -> list[dict]:
     start = _as_date(draft.get("start_date"))
-    anchor = start - timedelta(days=start.isoweekday() - 1) if start else None
+    anchor = (
+        start - timedelta(days=start.isoweekday() - 1) if start else None
+    )
     sessions: list[dict] = []
     position = 0
     for week in draft["weeks"]:
@@ -171,7 +181,9 @@ def _draft_sessions(draft: dict) -> list[dict]:
                     "position": position,
                     "week_index": week_index,
                     "day_of_week": day_of_week,
-                    "date": (session_date.isoformat() if session_date else None),
+                    "date": (
+                        session_date.isoformat() if session_date else None
+                    ),
                     "session_type": item["type"],
                     "distance_km": item["distance_km"],
                     "duration_min": item["duration_min"],
@@ -264,7 +276,8 @@ def _resolve_upload(
         return row["id"]
 
     rows = conn.execute(
-        "SELECT id, parsed_json FROM plan_uploads WHERE user_id = ? AND status = 'parsed'",
+        "SELECT id, parsed_json FROM plan_uploads "
+        "WHERE user_id = ? AND status = 'parsed'",
         (user_id,),
     ).fetchall()
     if len(rows) != 1:
@@ -290,16 +303,26 @@ def create_plan(
     has_undated = any(session["date"] is None for session in sessions)
     if has_undated and not normalized["start_date"]:
         if explicit_week is None:
-            raise ValueError("计划有未指定日期的课程，请提供开始日期或当前周次")
+            raise ValueError(
+                "计划有未指定日期的课程，请提供开始日期或当前周次"
+            )
         normalized["start_date"] = _start_for_week(explicit_week)
         sessions = _draft_sessions(normalized)
     if not any(session["date"] for session in sessions):
-        raise ValueError("计划没有可用的日期，请补充开始日期或课程日期")
+        raise ValueError(
+            "计划没有可用的日期，请补充开始日期或课程日期"
+        )
     start_date = _start_date(normalized, sessions)
     end_date = _end_date(normalized, sessions)
-    current_week = explicit_week if explicit_week is not None else _current_week(start_date, sessions)
+    current_week = (
+        explicit_week
+        if explicit_week is not None
+        else _current_week(start_date, sessions)
+    )
     plan_id = f"{source}:{user_id}:{uuid4().hex}"
-    resolved_upload = _resolve_upload(conn, user_id, upload_id, draft, normalized, source)
+    resolved_upload = _resolve_upload(
+        conn, user_id, upload_id, draft, normalized, source
+    )
     now = _now()
 
     with conn:
@@ -356,7 +379,8 @@ def create_plan(
             )
         if resolved_upload:
             conn.execute(
-                "UPDATE plan_uploads SET status = 'confirmed', updated_at = ? WHERE id = ? AND user_id = ?",
+                "UPDATE plan_uploads SET status = 'confirmed', updated_at = ? "
+                "WHERE id = ? AND user_id = ?",
                 (now, resolved_upload, user_id),
             )
 
@@ -366,12 +390,15 @@ def create_plan(
     return _plan_payload(conn, user_id, row)
 
 
-def get_active_plan(conn: sqlite3.Connection, user_id: str) -> dict | None:
+def get_active_plan(
+    conn: sqlite3.Connection, user_id: str
+) -> dict | None:
     profile = load_profile(conn, user_id)
     current_id = profile.get("current_plan_id")
     if isinstance(current_id, str) and current_id:
         row = conn.execute(
-            "SELECT * FROM training_plans WHERE id = ? AND user_id = ? AND status = 'active'",
+            "SELECT * FROM training_plans "
+            "WHERE id = ? AND user_id = ? AND status = 'active'",
             (current_id, user_id),
         ).fetchone()
         if row is not None:
@@ -394,7 +421,9 @@ def get_active_plan(conn: sqlite3.Connection, user_id: str) -> dict | None:
     return _plan_payload(conn, user_id, row)
 
 
-def activate_plan(conn: sqlite3.Connection, user_id: str, plan_id: str) -> dict:
+def activate_plan(
+    conn: sqlite3.Connection, user_id: str, plan_id: str
+) -> dict:
     row = _plan_row(conn, user_id, plan_id)
     save_profile(conn, user_id, {"current_plan_id": plan_id})
     return _plan_payload(conn, user_id, row)
@@ -544,7 +573,11 @@ def _validate_session_fields(fields: dict) -> dict:
         if key == "week_index":
             clean[key] = _bounded_int(value, "week_index", 1, 30)
         elif key == "day_of_week":
-            clean[key] = None if value is None else _bounded_int(value, "day_of_week", 1, 7)
+            clean[key] = (
+                None
+                if value is None
+                else _bounded_int(value, "day_of_week", 1, 7)
+            )
         elif key == "date":
             clean[key] = _optional_date(value, "date")
         elif key == "session_type":
@@ -585,7 +618,8 @@ def update_session(
     fields: dict,
 ) -> dict:
     row = conn.execute(
-        "SELECT * FROM plan_sessions WHERE id = ? AND plan_id = ? AND user_id = ?",
+        "SELECT * FROM plan_sessions "
+        "WHERE id = ? AND plan_id = ? AND user_id = ?",
         (session_id, plan_id, user_id),
     ).fetchone()
     if row is None:
@@ -602,7 +636,8 @@ def update_session(
     assignments = ", ".join(f"{key} = ?" for key in clean)
     params = list(clean.values()) + [session_id, plan_id, user_id]
     conn.execute(
-        f"UPDATE plan_sessions SET {assignments} WHERE id = ? AND plan_id = ? AND user_id = ?",
+        f"UPDATE plan_sessions SET {assignments} "
+        "WHERE id = ? AND plan_id = ? AND user_id = ?",
         params,
     )
     conn.commit()

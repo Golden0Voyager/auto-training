@@ -85,7 +85,9 @@ class ProfileBody(BaseModel):
 
 
 class AnalysisOverrideBody(BaseModel):
-    key: Literal["endurance", "speed", "consistency", "load", "race_readiness"]
+    key: Literal[
+        "endurance", "speed", "consistency", "load", "race_readiness"
+    ]
     accepted: bool
 
 
@@ -114,19 +116,16 @@ class SessionPatch(BaseModel):
     week_index: int | None = Field(default=None, ge=1, le=30)
     day_of_week: int | None = Field(default=None, ge=1, le=7)
     date: str | None = Field(default=None, max_length=10)
-    session_type: (
-        Literal[
-            "easy",
-            "long",
-            "tempo",
-            "interval",
-            "race",
-            "strength",
-            "rest",
-            "cross",
-        ]
-        | None
-    ) = None
+    session_type: Literal[
+        "easy",
+        "long",
+        "tempo",
+        "interval",
+        "race",
+        "strength",
+        "rest",
+        "cross",
+    ] | None = None
     distance_km: float | None = Field(default=None, ge=0)
     duration_min: float | None = Field(default=None, ge=0)
     target_pace: str | None = Field(default=None, max_length=50)
@@ -161,9 +160,12 @@ ALLOWED_GARMIN_SERVICE_URLS = {
 }
 
 
-def get_source(user: dict = Depends(current_user), conn=Depends(get_conn)) -> GarminSource:
+def get_source(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> GarminSource:
     row = conn.execute(
-        "SELECT encrypted_token, status, garmin_is_cn FROM connections WHERE user_id = ? AND provider = 'garmin'",
+        "SELECT encrypted_token, status, garmin_is_cn FROM connections "
+        "WHERE user_id = ? AND provider = 'garmin'",
         (user["id"],),
     ).fetchone()
     if not row or not row["encrypted_token"] or row["status"] != "active":
@@ -172,9 +174,15 @@ def get_source(user: dict = Depends(current_user), conn=Depends(get_conn)) -> Ga
     try:
         token_json = decrypt_secret(row["encrypted_token"])
     except InvalidToken as exc:
-        raise HTTPException(status_code=400, detail="Garmin 连接已失效，请重新粘贴 token") from exc
+        raise HTTPException(
+            status_code=400, detail="Garmin 连接已失效，请重新粘贴 token"
+        ) from exc
 
-    is_cn = _env_garmin_is_cn() if row["garmin_is_cn"] is None else bool(row["garmin_is_cn"])
+    is_cn = (
+        _env_garmin_is_cn()
+        if row["garmin_is_cn"] is None
+        else bool(row["garmin_is_cn"])
+    )
     try:
         client, refreshed = load_garmin_client_from_token(token_json, is_cn)
     except SyncAuthError as exc:
@@ -197,7 +205,9 @@ def _last_sync(conn, user_id: str) -> str | None:
 
 
 @router.post("/auth/request", status_code=202)
-def auth_request(body: AuthRequest, request: Request, conn=Depends(get_conn)) -> dict:
+def auth_request(
+    body: AuthRequest, request: Request, conn=Depends(get_conn)
+) -> dict:
     auth.request_magic_link(
         conn,
         body.email,
@@ -222,7 +232,9 @@ def me(user: dict = Depends(current_user)) -> dict:
 
 
 @router.get("/connections")
-def list_connections(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def list_connections(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     rows = conn.execute(
         "SELECT provider, status, last_sync_at FROM connections WHERE user_id = ? ORDER BY provider",
         (user["id"],),
@@ -243,7 +255,9 @@ def _env_garmin_is_cn() -> bool:
     return os.environ.get("GARMIN_IS_CN", "").lower() in ("1", "true", "yes")
 
 
-def _save_garmin_token(conn, user_id: str, token_json: str, is_cn: bool | None) -> None:
+def _save_garmin_token(
+    conn, user_id: str, token_json: str, is_cn: bool | None
+) -> None:
     stored_region = None if is_cn is None else int(bool(is_cn))
     conn.execute(
         "INSERT INTO connections (id, user_id, provider, status, encrypted_token, garmin_is_cn) "
@@ -287,7 +301,9 @@ def save_garmin_ticket(
         profile = client.get_user_profile()
         token_json = client.client.dumps()
     except Exception as exc:
-        raise HTTPException(status_code=400, detail="Garmin ticket 无效或已过期，请重新登录") from exc
+        raise HTTPException(
+            status_code=400, detail="Garmin ticket 无效或已过期，请重新登录"
+        ) from exc
 
     _save_garmin_token(conn, user["id"], token_json, is_cn)
     return {
@@ -298,7 +314,9 @@ def save_garmin_ticket(
 
 
 @router.delete("/connections/garmin")
-def delete_garmin_connection(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def delete_garmin_connection(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     conn.execute(
         "UPDATE connections SET encrypted_token = NULL, status = 'disconnected' "
         "WHERE user_id = ? AND provider = 'garmin'",
@@ -316,7 +334,8 @@ def _export_plans(conn, user_id: str) -> list[dict]:
     columns = ", ".join(PLAN_FIELDS)
     plans = _rows_as_dicts(
         conn,
-        f"SELECT {columns} FROM training_plans WHERE user_id = ? ORDER BY created_at, id",
+        f"SELECT {columns} FROM training_plans WHERE user_id = ? "
+        "ORDER BY created_at, id",
         (user_id,),
     )
     for plan in plans:
@@ -353,7 +372,9 @@ def _export_plan_uploads(conn, user_id: str) -> list[dict]:
 
 
 @router.get("/export")
-def export_data(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def export_data(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     user_id = user["id"]
     return {
         "user": user,
@@ -394,14 +415,17 @@ def export_data(user: dict = Depends(current_user), conn=Depends(get_conn)) -> d
 
 
 @router.delete("/account")
-def delete_account(user: dict = Depends(current_user), conn=Depends(get_conn)) -> JSONResponse:
+def delete_account(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> JSONResponse:
     user_id = user["id"]
     conn.execute("DELETE FROM today_choices WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM plan_sessions WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM training_plans WHERE user_id = ?", (user_id,))
     conn.execute("DELETE FROM plan_uploads WHERE user_id = ?", (user_id,))
     conn.execute(
-        "DELETE FROM activity_classifications WHERE activity_id IN (SELECT id FROM activities WHERE user_id = ?)",
+        "DELETE FROM activity_classifications WHERE activity_id IN "
+        "(SELECT id FROM activities WHERE user_id = ?)",
         (user_id,),
     )
     conn.execute("DELETE FROM sessions WHERE user_id = ?", (user_id,))
@@ -426,7 +450,9 @@ def delete_account(user: dict = Depends(current_user), conn=Depends(get_conn)) -
 
 
 @router.get("/profile")
-def get_profile(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def get_profile(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     profile = load_profile(conn, user["id"])
     return {"profile": profile, "needs_onboarding": needs_onboarding(profile)}
 
@@ -440,7 +466,9 @@ def put_profile(
     patch = dict(body.profile)
     if "training_method" in patch:
         try:
-            patch["training_method"] = validate_training_method(patch["training_method"])
+            patch["training_method"] = validate_training_method(
+                patch["training_method"]
+            )
         except ValueError as exc:
             raise HTTPException(status_code=422, detail=str(exc)) from exc
     profile = save_profile(conn, user["id"], patch)
@@ -448,7 +476,9 @@ def put_profile(
 
 
 @router.get("/profile/analysis")
-def get_profile_analysis(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def get_profile_analysis(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     return analyze_profile(conn, user["id"])
 
 
@@ -466,9 +496,15 @@ def patch_profile_analysis(
 
 def _has_pb(level: dict[str, Any]) -> bool:
     def _positive(value: Any) -> bool:
-        return not isinstance(value, bool) and isinstance(value, (int, float)) and value > 0
+        return (
+            not isinstance(value, bool)
+            and isinstance(value, (int, float))
+            and value > 0
+        )
 
-    return _positive(level.get("pb_distance_km")) and _positive(level.get("pb_time_s"))
+    return _positive(level.get("pb_distance_km")) and _positive(
+        level.get("pb_time_s")
+    )
 
 
 @router.post("/onboarding")
@@ -485,7 +521,9 @@ def onboarding(
     level = submitted["level"]
     patch = dict(submitted)
     if _has_pb(level):
-        patch["paces"] = calibrate_paces(level["pb_distance_km"], level["pb_time_s"])
+        patch["paces"] = calibrate_paces(
+            level["pb_distance_km"], level["pb_time_s"]
+        )
         patch["paces_calibrated"] = True
     else:
         patch["paces_calibrated"] = False
@@ -498,7 +536,9 @@ def onboarding(
 
 
 @auth_router.get("/auth/verify")
-def verify_magic_link_route(token: str, request: Request, conn=Depends(get_conn)):
+def verify_magic_link_route(
+    token: str, request: Request, conn=Depends(get_conn)
+):
     user_id = auth.verify_magic_link(conn, token)
     if not user_id:
         return RedirectResponse("/login?error=invalid", status_code=302)
@@ -509,7 +549,9 @@ def verify_magic_link_route(token: str, request: Request, conn=Depends(get_conn)
 
 
 @router.get("/bootstrap")
-def bootstrap(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def bootstrap(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     user_id = user["id"]
     profile = load_profile(conn, user_id)
     return {
@@ -560,13 +602,17 @@ def sync_garmin_plans_endpoint(
 
 
 @router.get("/plans")
-def list_plans_endpoint(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def list_plans_endpoint(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     match_plan_activities(conn, user["id"])
     return {"plans": list_plans(conn, user["id"])}
 
 
 @router.get("/plans/active")
-def get_active_plan_endpoint(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def get_active_plan_endpoint(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     match_plan_activities(conn, user["id"])
     return {"plan": get_active_plan(conn, user["id"])}
 
@@ -582,7 +628,9 @@ def plan_check_endpoint(
     day = date or today_service.local_today(profile)
     match_plan_activities(conn, user["id"], plan_id)
     try:
-        check = today_service.check_plan_week(conn, user["id"], plan_id, day)
+        check = today_service.check_plan_week(
+            conn, user["id"], plan_id, day
+        )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="计划不存在") from exc
     except ValueError as exc:
@@ -661,7 +709,9 @@ def apply_plan_adjust_endpoint(
     conn=Depends(get_conn),
 ) -> dict:
     try:
-        return plan_adjust.apply_plan_adjustment(conn, user["id"], plan_id, body.strategy, body.base_fingerprint)
+        return plan_adjust.apply_plan_adjustment(
+            conn, user["id"], plan_id, body.strategy, body.base_fingerprint
+        )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="计划不存在") from exc
     except plan_adjust.FingerprintMismatchError as exc:
@@ -718,7 +768,9 @@ def update_plan_session_endpoint(
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="计划或课程不存在") from exc
     except PermissionError as exc:
-        raise HTTPException(status_code=409, detail="只读计划不能编辑，请复制后再编辑") from exc
+        raise HTTPException(
+            status_code=409, detail="只读计划不能编辑，请复制后再编辑"
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"session": session}
@@ -737,9 +789,13 @@ def get_today_endpoint(
 
 
 @router.post("/today/generate")
-def generate_today_endpoint(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def generate_today_endpoint(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     profile = load_profile(conn, user["id"])
-    return today_service.generate_today(conn, user["id"], today_service.local_today(profile))
+    return today_service.generate_today(
+        conn, user["id"], today_service.local_today(profile)
+    )
 
 
 @router.post("/today/choice")
@@ -759,7 +815,9 @@ def today_choice_endpoint(
             body.shoe_id,
         )
     except KeyError as exc:
-        raise HTTPException(status_code=404, detail="课程或鞋不存在") from exc
+        raise HTTPException(
+            status_code=404, detail="课程或鞋不存在"
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 
@@ -817,7 +875,9 @@ def _plan_upload_failure(
     message: str,
 ) -> JSONResponse:
     error = (message or PLAN_UPLOAD_PARSE_ERROR)[:PLAN_UPLOAD_MAX_ERROR]
-    upload_id = _record_plan_upload(conn, user_id, filename, mime, "failed", error=error)
+    upload_id = _record_plan_upload(
+        conn, user_id, filename, mime, "failed", error=error
+    )
     return JSONResponse(
         status_code=status_code,
         content={
@@ -865,9 +925,13 @@ def upload_plan(
 
     data = file.file.read(documents.MAX_FILE_BYTES + 1)
     if len(data) > documents.MAX_FILE_BYTES:
-        return _plan_upload_failure(conn, user_id, filename, mime, 413, PLAN_UPLOAD_SIZE_ERROR)
+        return _plan_upload_failure(
+            conn, user_id, filename, mime, 413, PLAN_UPLOAD_SIZE_ERROR
+        )
     if not data:
-        return _plan_upload_failure(conn, user_id, filename, mime, 422, "文件为空")
+        return _plan_upload_failure(
+            conn, user_id, filename, mime, 422, "文件为空"
+        )
 
     try:
         draft = parse_plan_document(vision_client, filename, mime, data)
@@ -881,7 +945,9 @@ def upload_plan(
             str(exc) or PLAN_UPLOAD_PARSE_ERROR,
         )
 
-    upload_id = _record_plan_upload(conn, user_id, filename, mime, "parsed", draft=draft)
+    upload_id = _record_plan_upload(
+        conn, user_id, filename, mime, "parsed", draft=draft
+    )
     return {
         "upload_id": upload_id,
         "status": "parsed",
@@ -907,7 +973,9 @@ def get_activities(
 
 
 @router.get("/shoes")
-def get_shoes(user: dict = Depends(current_user), conn=Depends(get_conn)) -> dict:
+def get_shoes(
+    user: dict = Depends(current_user), conn=Depends(get_conn)
+) -> dict:
     return {"shoes": shoes_service.list_shoes(conn, user["id"])}
 
 
@@ -919,7 +987,9 @@ def patch_shoe(
     conn=Depends(get_conn),
 ) -> dict:
     try:
-        shoe = shoes_service.update_shoe(conn, user["id"], shoe_id, body.model_dump(exclude_none=True))
+        shoe = shoes_service.update_shoe(
+            conn, user["id"], shoe_id, body.model_dump(exclude_none=True)
+        )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="shoe not found") from exc
     return {"shoe": shoe}
@@ -953,7 +1023,9 @@ def patch_activity_classification(
     conn=Depends(get_conn),
 ) -> dict:
     try:
-        classification = set_manual_classification(conn, user["id"], activity_id, body.run_type)
+        classification = set_manual_classification(
+            conn, user["id"], activity_id, body.run_type
+        )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="activity not found") from exc
     except ValueError as exc:
