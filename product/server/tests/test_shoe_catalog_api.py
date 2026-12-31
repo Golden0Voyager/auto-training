@@ -26,6 +26,8 @@ def test_ambiguous_and_not_found_are_explicit(client):
     assert ambiguous.status_code == 200
     assert ambiguous.json()["status"] == "ambiguous"
     assert len(ambiguous.json()["candidates"]) == 2
+    variants = {candidate["variant"] for candidate in ambiguous.json()["candidates"]}
+    assert variants == {"standard", "pro"}
     missing = client.get(
         "/api/shoe-models/match", params={"brand": "Nike", "name": "不存在的鞋"}
     )

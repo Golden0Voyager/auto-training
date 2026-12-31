@@ -230,3 +230,62 @@ def test_cli_catalog_validate_exits_nonzero_on_errors(tmp_path, capsys):
     )
     assert main(["catalog", "validate", "--data", str(tmp_path)]) == 1
     assert "来源引用不存在" in capsys.readouterr().out
+
+
+def test_generation_is_canonicalized_on_import(conn, tmp_path):
+    from boxgrid.shoe_catalog import import_catalog, match_model
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace(",飞影 PB,4,standard,", ",飞影 PB,4.0,standard,"), encoding="utf-8"
+    )
+    import_catalog(conn, tmp_path)
+    result = match_model(conn, brand="Qiaodan", name="飞影 PB 4.0", generation="4")
+    assert result["status"] == "matched"
+    assert result["model"]["id"] == "qiaodan.pb4"
+
+
+def test_malformed_numeric_is_a_validation_error(tmp_path):
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace(",A,196,42,", ",A,abc,42,"), encoding="utf-8"
+    )
+    errors = validate_catalog(load_catalog(tmp_path))
+    assert any("数值无效" in error and "weight_g" in error for error in errors)
+
+
+def test_duplicate_alias_row_is_rejected(tmp_path):
+    write_minimal_catalog(tmp_path)
+    aliases = (tmp_path / "shoe_aliases.csv").read_text(encoding="utf-8")
+    duplicate = aliases.splitlines()[1]
+    (tmp_path / "shoe_aliases.csv").write_text(
+        aliases + duplicate + "\n", encoding="utf-8"
+    )
+    errors = validate_catalog(load_catalog(tmp_path))
+    assert any("别名重复" in error for error in errors)
+
+
+def test_unknown_scenario_value_is_rejected(tmp_path):
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace(",知识库综合建议,LONG,", ",知识库综合建议,DAILY,"), encoding="utf-8"
+    )
+    errors = validate_catalog(load_catalog(tmp_path))
+    assert any("场景无效" in error and "DAILY" in error for error in errors)
+
+
+def test_import_writes_nothing_when_catalog_invalid(conn, tmp_path):
+    import pytest
+
+    from boxgrid.shoe_catalog import import_catalog
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    duplicate = models.splitlines()[1]
+    (tmp_path / "shoe_models.csv").write_text(models + duplicate + "\n", encoding="utf-8")
+    with pytest.raises(ValueError):
+        import_catalog(conn, tmp_path)
+    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 0

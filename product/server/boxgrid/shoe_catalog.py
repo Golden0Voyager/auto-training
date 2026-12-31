@@ -134,6 +134,18 @@ CATEGORIES = {"A", "B", "C", "D", "E", "T"}
 GENDERS = {"men", "women", "unisex"}
 CONFIDENCES = {"high", "medium", "low"}
 SOURCE_TYPES = {"official", "review", "community", "personal", "measurement"}
+SCENARIO_TYPES = {
+    "E",
+    "R",
+    "T",
+    "I",
+    "REP",
+    "MP",
+    "LONG",
+    "MP_LONG",
+    "RACE",
+    "STRIDES",
+}
 TRAIT_FIELDS = (
     "cushion",
     "stability",
@@ -189,6 +201,7 @@ class Catalog:
     measurements: list[dict[str, Any]]
     sources: list[dict[str, Any]]
     header_errors: tuple[str, ...] = ()
+    load_errors: tuple[str, ...] = ()
 
 
 def read_rows(path: Path) -> list[dict[str, str]]:
@@ -227,12 +240,16 @@ def _list(value: Any) -> list[str]:
     return [part.strip() for part in text.split("|") if part.strip()]
 
 
-def _convert_model(row: dict[str, str]) -> dict[str, Any]:
+def _convert_model(row: dict[str, str], errors: list[str]) -> dict[str, Any]:
     converted: dict[str, Any] = {}
     for key, value in row.items():
         text = (value or "").strip()
         if key in NUMERIC_MODEL_FIELDS:
-            converted[key] = _number(text)
+            try:
+                converted[key] = _number(text)
+            except ValueError:
+                errors.append(f"数值无效：{row.get('model_id')}.{key}={text}")
+                converted[key] = None
         elif key in LIST_MODEL_FIELDS:
             converted[key] = _list(text)
         else:
@@ -240,12 +257,16 @@ def _convert_model(row: dict[str, str]) -> dict[str, Any]:
     return converted
 
 
-def _convert_measurement(row: dict[str, str]) -> dict[str, Any]:
+def _convert_measurement(row: dict[str, str], errors: list[str]) -> dict[str, Any]:
     converted: dict[str, Any] = {}
     for key, value in row.items():
         text = (value or "").strip()
         if key in NUMERIC_MEASUREMENT_FIELDS:
-            converted[key] = _number(text)
+            try:
+                converted[key] = _number(text)
+            except ValueError:
+                errors.append(f"数值无效：{row.get('model_id')}.{key}={text}")
+                converted[key] = None
         else:
             converted[key] = text or None
     return converted
@@ -263,14 +284,15 @@ def _key(value: Any) -> str:
 
 
 def load_catalog(directory: Path) -> Catalog:
-    errors: list[str] = []
+    header_errors: list[str] = []
+    load_errors: list[str] = []
     rows: dict[str, list[dict[str, Any]]] = {}
     for table, (filename, header) in TABLE_FILES.items():
-        raw = _read_table(directory / filename, header, errors)
+        raw = _read_table(directory / filename, header, header_errors)
         if table == "models":
-            rows[table] = [_convert_model(row) for row in raw]
+            rows[table] = [_convert_model(row, load_errors) for row in raw]
         elif table == "measurements":
-            rows[table] = [_convert_measurement(row) for row in raw]
+            rows[table] = [_convert_measurement(row, load_errors) for row in raw]
         else:
             rows[table] = [_convert_plain(row) for row in raw]
     return Catalog(
@@ -278,7 +300,8 @@ def load_catalog(directory: Path) -> Catalog:
         aliases=rows["aliases"],
         measurements=rows["measurements"],
         sources=rows["sources"],
-        header_errors=tuple(errors),
+        header_errors=tuple(header_errors),
+        load_errors=tuple(load_errors),
     )
 
 
@@ -291,7 +314,7 @@ def _missing_fields(table: str, row: dict[str, Any], required: tuple[str, ...]) 
 
 
 def validate_catalog(catalog: Catalog) -> list[str]:
-    errors: list[str] = list(catalog.header_errors)
+    errors: list[str] = list(catalog.header_errors) + list(catalog.load_errors)
 
     ids = [row["model_id"] for row in catalog.models]
     for model_id in sorted({value for value in ids if value and ids.count(value) > 1}):
@@ -339,6 +362,12 @@ def validate_catalog(catalog: Catalog) -> list[str]:
             value = row[key]
             if value is not None and not 120 <= value <= 900:
                 errors.append(f"配速越界：{row['model_id']}.{key}={value}")
+        for key in ("preferred_for", "not_for"):
+            for scenario in row[key]:
+                if scenario not in SCENARIO_TYPES:
+                    errors.append(
+                        f"场景无效：{row['model_id']}.{key}={scenario}"
+                    )
         for key in TRAIT_FIELDS:
             value = row[key]
             if value is None or not 1 <= value <= 5:
@@ -353,8 +382,34 @@ def validate_catalog(catalog: Catalog) -> list[str]:
     for row in catalog.sources:
         if row["source_type"] not in SOURCE_TYPES:
             errors.append(f"来源类型无效：{row['model_id']}/{row['source_id']}")
+        if row["confidence"] not in CONFIDENCES:
+            errors.append(f"来源置信度无效：{row['model_id']}/{row['source_id']}")
+        if row["url"] and not str(row["url"]).lower().startswith(("http://", "https://")):
+            errors.append(f"来源 URL 无效：{row['model_id']}/{row['source_id']}")
         if not row["citation"]:
             errors.append(f"来源缺少引用：{row['model_id']}/{row['source_id']}")
+
+    alias_keys: set[tuple[Any, ...]] = set()
+    for row in catalog.aliases:
+        key = (row["model_id"], _key(row["alias"]), row["alias_type"])
+        if key in alias_keys:
+            errors.append(f"别名重复：{row['model_id']}/{row['alias']}")
+        alias_keys.add(key)
+
+    measurement_keys: set[tuple[Any, ...]] = set()
+    for row in catalog.measurements:
+        key = (
+            row["model_id"],
+            row["size_system"],
+            row["size_value"],
+            row["measurement_type"],
+            row["source_id"],
+        )
+        if key in measurement_keys:
+            errors.append(
+                f"测量重复：{row['model_id']}/{row['size_system']} {row['size_value']}"
+            )
+        measurement_keys.add(key)
 
     source_keys = {(row["model_id"], row["source_id"]) for row in catalog.sources}
     for row in catalog.aliases + catalog.measurements:
@@ -420,6 +475,10 @@ def import_catalog(conn: sqlite3.Connection, directory: Path) -> dict[str, int]:
 
     with conn:
         for row in catalog.models:
+            generation = normalize_generation(str(row["generation"])) or str(
+                row["generation"]
+            ).strip()
+            variant = str(row["variant"]).strip().lower()
             conn.execute(
                 "INSERT INTO shoe_models ("
                 "id, brand_id, brand_name, series, series_key, generation, variant, "
@@ -440,8 +499,8 @@ def import_catalog(conn: sqlite3.Connection, directory: Path) -> dict[str, int]:
                     row["brand_name"],
                     row["series"],
                     _key(row["series"]),
-                    str(row["generation"]),
-                    str(row["variant"]),
+                    generation,
+                    variant,
                     row["release_year"],
                     row["surface"],
                     row["category"],
@@ -562,6 +621,9 @@ def models_by_id(
             continue
         result[model_id] = {
             "id": row["id"],
+            "series": row["series"],
+            "generation": row["generation"],
+            "variant": row["variant"],
             "spec": json.loads(row["spec_json"]),
             "measurements": measurements[model_id],
             "sources": sources[model_id],
@@ -623,10 +685,15 @@ def _brand_tokens(row: sqlite3.Row | dict[str, Any]) -> set[str]:
 
 def _strip_brand(value: str, row: sqlite3.Row | dict[str, Any]) -> str:
     text = value
-    for token in sorted(_brand_tokens(row), key=len, reverse=True):
-        if text.startswith(token) and len(text) > len(token):
-            text = text[len(token):]
-            break
+    tokens = sorted(_brand_tokens(row), key=len, reverse=True)
+    stripped = True
+    while stripped:
+        stripped = False
+        for token in tokens:
+            if text.startswith(token) and len(text) > len(token):
+                text = text[len(token):]
+                stripped = True
+                break
     return text
 
 
@@ -666,6 +733,32 @@ def _identity_keys(row: sqlite3.Row | dict[str, Any]) -> set[str]:
             keys.add(base + suffix)
             keys.add(_strip_brand(base, row) + suffix)
     return {value for value in keys if value}
+
+
+SIZE_SUFFIX = re.compile(r"^(?:3[5-9]|4[0-9]|50)(?:\.5)?$")
+VARIANT_TOKENS = ("pro", "se", "tr", "pb", "gt")
+
+
+def _prefix_identity_match(variants: set[str], row: sqlite3.Row) -> bool:
+    variant = (row["variant"] or "").lower()
+    for key in sorted(_identity_keys(row), key=len, reverse=True):
+        if len(key) < 4:
+            continue
+        for value in variants:
+            if not value.startswith(key) or len(value) <= len(key):
+                continue
+            rest = value[len(key):]
+            if SIZE_SUFFIX.match(rest):
+                return True
+            if re.search(r"[a-z]", rest):
+                if variant and variant in rest:
+                    remaining = rest.replace(variant, "", 1)
+                    if not re.search(r"[a-z]", remaining) and remaining[:1] and not remaining[:1].isdigit():
+                        return True
+                continue
+            if re.match(r"^[\u4e00-\u9fa5]", rest):
+                return True
+    return False
 
 
 def _row_generation_matches(row: sqlite3.Row, generation: str | None) -> bool:
@@ -724,13 +817,15 @@ def match_model(
     rows = conn.execute(sql, params).fetchall()
     by_id = {row["id"]: row for row in rows}
 
-    identity_matches = [
-        row
-        for row in rows
-        if _row_generation_matches(row, generation_norm)
-        and _row_variant_matches(row, variant_norm)
-        and _identity_keys(row) & _query_variants(name_norm, row)
-    ]
+    identity_matches: list[sqlite3.Row] = []
+    for row in rows:
+        if not _row_generation_matches(row, generation_norm):
+            continue
+        if not _row_variant_matches(row, variant_norm):
+            continue
+        variants = _query_variants(name_norm, row)
+        if _identity_keys(row) & variants or _prefix_identity_match(variants, row):
+            identity_matches.append(row)
     if len(identity_matches) == 1:
         return _matched_result(conn, identity_matches[0]["id"], "exact")
     if len(identity_matches) > 1:
