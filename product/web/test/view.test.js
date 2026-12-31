@@ -326,3 +326,37 @@ test('partial trait scores render known values with a pending marker', () => {
   assert.ok(html.includes('缓震 4'));
   assert.ok(html.includes('部分待补'));
 });
+
+test('unrecommendable shoe shows unknown life and exclusion reasons', () => {
+  const html = V.renderShoes([{
+    id: 'shoe_unknown_life',
+    nickname: '未知寿命鞋',
+    status: 'active',
+    display_km: 10,
+    remaining_km: null,
+    lifeKm: null,
+    life_km: null,
+    specIncomplete: true,
+    recommendationReasons: ['参考寿命未知', '六维评分不完整'],
+  }]);
+  assert.ok(html.includes('寿命未知'));
+  assert.ok(html.includes('不参与推荐'));
+  assert.ok(html.includes('参考寿命未知'));
+});
+
+test('match card shows exclusion reasons for unrecommendable model', () => {
+  const html = V.renderShoeMatch({
+    status: 'matched',
+    model: {
+      id: 'qiaodan.qf3pro',
+      spec: { name: '强风3 PRO', traits: { cushion: 4 } },
+      measurements: [],
+      sources: [],
+      recommendable: false,
+      exclusion_reasons: ['型号置信度低', '六维评分不完整'],
+    },
+    candidates: [],
+  });
+  assert.ok(html.includes('不参与推荐'));
+  assert.ok(html.includes('型号置信度低'));
+});
