@@ -74,3 +74,48 @@ test('saveProfile sends a profile patch with PUT', async () => {
     profile: { training_method: 'hansons' },
   });
 });
+
+function loadApiWithFetch(fetchImpl) {
+  const context = {
+    self: {},
+    window: { location: { href: '' } },
+    FormData: function () { this.append = function () {}; },
+    fetch: fetchImpl,
+  };
+  vm.runInNewContext(source, context);
+  return { api: context.self.BoxGridAPI, context };
+}
+
+test('plan adjust APIs post to expected endpoints with strategy and fingerprint', async () => {
+  const calls = [];
+  const { api } = loadApiWithFetch(async (url, options) => {
+    calls.push({ url, options });
+    return { ok: true, status: 200, text: async () => '{"ok":true}' };
+  });
+  await api.previewPlanAdjust('p/1', 'catch_up');
+  await api.applyPlanAdjust('p/1', { strategy: 'catch_up', base_fingerprint: 'abc123' });
+  assert.equal(calls[0].url, '/api/plans/p%2F1/adjust/preview');
+  assert.equal(calls[0].options.method, 'POST');
+  assert.deepEqual(JSON.parse(calls[0].options.body), { strategy: 'catch_up' });
+  assert.equal(calls[1].url, '/api/plans/p%2F1/adjust/apply');
+  assert.deepEqual(JSON.parse(calls[1].options.body), {
+    strategy: 'catch_up', base_fingerprint: 'abc123',
+  });
+});
+
+test('request errors expose http status code', async () => {
+  const { api } = loadApiWithFetch(async () => ({
+    ok: false,
+    status: 409,
+    json: async () => ({ detail: '计划课表或完成情况已变化，请重新生成微调预览' }),
+  }));
+  let caught = null;
+  try {
+    await api.applyPlanAdjust('p1', { strategy: 'conservative', base_fingerprint: '0'.repeat(64) });
+  } catch (error) {
+    caught = error;
+  }
+  assert.ok(caught, 'expected rejection');
+  assert.equal(caught.status, 409);
+  assert.ok(caught.message.includes('重新生成微调预览'));
+});

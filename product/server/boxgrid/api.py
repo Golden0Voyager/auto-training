@@ -13,7 +13,7 @@ from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from . import assignments, auth, documents
+from . import assignments, auth, documents, plan_adjust
 from . import shoes as shoes_service
 from . import today as today_service
 from .activities import list_activities
@@ -95,6 +95,19 @@ class PlanCreateBody(BaseModel):
     draft: dict[str, Any]
     upload_id: str | None = None
     source: Literal["upload", "manual", "generated_week", "generated_race"] | None = None
+
+
+class PlanAdjustPreviewBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    strategy: Literal["conservative", "catch_up"] = "conservative"
+
+
+class PlanAdjustApplyBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    strategy: Literal["conservative", "catch_up"]
+    base_fingerprint: str = Field(min_length=64, max_length=64)
 
 
 class SessionPatch(BaseModel):
@@ -668,6 +681,44 @@ def generate_race_plan_endpoint(
     day = today_service.local_today(profile)
     try:
         return generate_race_draft(conn, user["id"], day)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/plans/{plan_id}/adjust/preview")
+def preview_plan_adjust_endpoint(
+    plan_id: str,
+    body: PlanAdjustPreviewBody | None = None,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    strategy = body.strategy if body is not None else "conservative"
+    try:
+        return plan_adjust.preview_plan_adjustment(conn, user["id"], plan_id, strategy)
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="计划不存在") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
+
+
+@router.post("/plans/{plan_id}/adjust/apply")
+def apply_plan_adjust_endpoint(
+    plan_id: str,
+    body: PlanAdjustApplyBody,
+    user: dict = Depends(current_user),
+    conn=Depends(get_conn),
+) -> dict:
+    try:
+        return plan_adjust.apply_plan_adjustment(
+            conn, user["id"], plan_id, body.strategy, body.base_fingerprint
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=404, detail="计划不存在") from exc
+    except plan_adjust.FingerprintMismatchError as exc:
+        raise HTTPException(
+            status_code=409,
+            detail="计划课表或完成情况已变化，请重新生成微调预览",
+        ) from exc
     except ValueError as exc:
         raise HTTPException(status_code=422, detail=str(exc)) from exc
 

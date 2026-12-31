@@ -207,6 +207,70 @@
     });
   }
 
+  function describeAdjustSession(item) {
+    const s = item && typeof item === 'object' ? item : {};
+    const type = SESSION_TEXT[s.session_type] || text(s.session_type) || '训练';
+    const km = numberText(s.distance_km);
+    const kmText = km ? ' ' + km + ' km' : '';
+    const pace = text(s.target_pace);
+    return type + kmText + (pace ? ' @ ' + pace : '');
+  }
+
+  function renderAdjustPreview(payload) {
+    if (!payload || typeof payload !== 'object') return '';
+    const meta = payload.meta && typeof payload.meta === 'object' ? payload.meta : {};
+    const changes = Array.isArray(payload.changes) ? payload.changes : [];
+    const warnings = Array.isArray(meta.warnings) ? meta.warnings : [];
+    const ratioText = typeof meta.completion_ratio === 'number' && Number.isFinite(meta.completion_ratio)
+      ? Math.round(meta.completion_ratio * 100) + '%'
+      : '—';
+
+    const summary = (
+      '<p class="plan__meta">' +
+        '过去 7 天完成率 ' + esc(ratioText) +
+        ' · 计划跑量 ' + esc(numberText(meta.past_planned_km) || '0') + ' km' +
+        ' / 实际 ' + esc(numberText(meta.past_actual_km) || '0') + ' km' +
+        ' · 未来 7 天跑量 ' + esc(numberText(meta.orig_future_km) || '0') +
+        ' → ' + esc(numberText(meta.new_future_km) || '0') + ' km' +
+      '</p>'
+    );
+
+    const copyNote = payload.requires_copy
+      ? '<p class="plan__note">当前为 Garmin 只读计划：确认后将自动复制可编辑副本、应用微调并设为当前计划，原 Garmin 计划保持不变。</p>'
+      : '';
+
+    const warningHtml = warnings.length
+      ? '<ul class="plan-check__reasons">' + warnings.map(function (w) {
+          return '<li>' + esc(w) + '</li>';
+        }).join('') + '</ul>'
+      : '';
+
+    let bodyHtml = '';
+    if (changes.length) {
+      const rows = changes.map(function (c) {
+        const item = c && typeof c === 'object' ? c : {};
+        const reasons = Array.isArray(item.reasons) ? item.reasons.join('；') : '';
+        return (
+          '<tr class="plan-session" data-adjust-session="' + esc(item.session_id) + '">' +
+            '<td data-label="日期">' + esc(item.date || '—') + '</td>' +
+            '<td data-label="原计划">' + esc(describeAdjustSession(item.before)) + '</td>' +
+            '<td data-label="微调后">' + esc(describeAdjustSession(item.after)) + '</td>' +
+            '<td data-label="调整原因">' + esc(reasons || '建议参考') + '</td>' +
+          '</tr>'
+        );
+      }).join('');
+      bodyHtml = (
+        '<div class="plan-week-wrap"><table class="plan-week">' +
+          '<thead><tr><th>日期</th><th>原计划</th><th>微调后</th><th>调整原因</th></tr></thead>' +
+          '<tbody>' + rows + '</tbody></table></div>'
+      );
+    } else {
+      bodyHtml = '<p class="muted">' + esc(meta.message || '未来 7 天课表已符合近期完成情况，无需调整') + '</p>';
+    }
+
+    return '<div class="plan-adjust__preview">' + summary + copyNote + warningHtml + bodyHtml + '</div>';
+  }
+
   function renderWeek(plan, options) {
     if (!plan || typeof plan !== 'object') {
       return (
@@ -741,6 +805,7 @@
   }
 
   return {
+    renderAdjustPreview: renderAdjustPreview,
     renderWeek: renderWeek,
     renderCheck: renderCheck,
     renderDraft: renderDraft,

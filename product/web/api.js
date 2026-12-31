@@ -15,7 +15,9 @@
       if (response.status === 401 && url !== '/api/me') {
         window.location.href = '/login';
       }
-      throw new Error(detail || ('请求失败：' + response.status));
+      const err = new Error(detail || ('请求失败：' + response.status));
+      err.status = response.status;
+      throw err;
     }
     const text = await response.text();
     return text ? JSON.parse(text) : null;
@@ -73,6 +75,23 @@
     },
     generateRacePlan: function () {
       return request('/api/plans/generate/race', { method: 'POST' });
+    },
+    previewPlanAdjust: function (planId, strategy) {
+      return request('/api/plans/' + encodeURIComponent(planId) + '/adjust/preview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ strategy: strategy || 'conservative' }),
+      });
+    },
+    applyPlanAdjust: function (planId, body) {
+      return request('/api/plans/' + encodeURIComponent(planId) + '/adjust/apply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          strategy: body && body.strategy ? body.strategy : 'conservative',
+          base_fingerprint: body && body.base_fingerprint ? body.base_fingerprint : '',
+        }),
+      });
     },
     getActivePlan: function () {
       return request('/api/plans/active');
