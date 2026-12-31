@@ -205,3 +205,82 @@ def test_apply_rolls_back_everything_on_late_failure(conn, monkeypatch) -> None:
     assert _plan_count(conn) == 1
     assert _session_km(conn, "gfut1") == 10.0
     assert conn.in_transaction is False
+
+
+def test_apply_rejects_when_local_date_crosses_midnight(conn) -> None:
+    from datetime import timedelta as td
+
+    sessions = [
+        _mk_session("past_missed", -1, "easy", 10.0),
+        _mk_session("f_day6", 6, "easy", 10.0),
+        _mk_session("f_day7", 7, "easy", 10.0),
+    ]
+    _mk_plan(conn, "p_date", sessions)
+    preview = preview_plan_adjustment(conn, "u1", "p_date", "conservative", today=TODAY)
+    with pytest.raises(FingerprintMismatchError):
+        apply_plan_adjustment(
+            conn,
+            "u1",
+            "p_date",
+            "conservative",
+            preview["base_fingerprint"],
+            today=TODAY + td(days=1),
+        )
+
+
+def test_read_only_apply_consumes_preview_atomically(conn) -> None:
+    sessions = [
+        _mk_session("gp1", -3, "easy", 10.0),
+        _mk_session("gfut1", 1, "easy", 10.0),
+    ]
+    _mk_plan(conn, "g1", sessions, read_only=1, source="garmin_scheduled")
+    save_profile(conn, "u1", {"current_plan_id": "g1"})
+    _add_run(conn, 1, -3, 4.0)
+    preview = preview_plan_adjustment(conn, "u1", "g1", "conservative", today=TODAY)
+
+    res = apply_plan_adjustment(conn, "u1", "g1", "conservative", preview["base_fingerprint"], today=TODAY)
+    assert _plan_count(conn) == 2
+    # 用同一 fingerprint 重放只读计划的 apply → 409 领域异常，且不再生成副本
+    with pytest.raises(FingerprintMismatchError):
+        apply_plan_adjustment(conn, "u1", "g1", "conservative", preview["base_fingerprint"], today=TODAY)
+    assert _plan_count(conn) == 2
+    assert load_profile(conn, "u1")["current_plan_id"] == res["plan_id"]
+
+
+def test_read_only_copy_preserves_today_completed_session(conn) -> None:
+    today_done = _mk_session("today_done", 0, "easy", 10.0)
+    fut = _mk_session("fut_easy", 2, "easy", 10.0)
+    p1 = _mk_session("g_done:past1", -4, "easy", 10.0)
+    p2 = _mk_session("g_done:past2", -3, "easy", 10.0)
+    # ratio = actual 10km / planned 40km（past 20 + today 10 + fut 10 中 past=20 → 10/30=0.33）< 0.7
+    _mk_plan(conn, "g_done", [today_done, fut, p1, p2], read_only=1, source="garmin_scheduled")
+    _add_run(conn, 77, 0, 10.0)
+    conn.execute("UPDATE plan_sessions SET completed_activity_id = 77 WHERE id = 'today_done'")
+    conn.commit()
+
+    preview = preview_plan_adjustment(conn, "u1", "g_done", "conservative", today=TODAY)
+    changed_ids = {c["session_id"] for c in preview["changes"]}
+    assert "today_done" not in changed_ids
+
+    res = apply_plan_adjustment(conn, "u1", "g_done", "conservative", preview["base_fingerprint"], today=TODAY)
+    new_plan = plans.get_plan(conn, "u1", res["plan_id"])
+    copy_today = next(s for s in new_plan["sessions"] if s["date"] == TODAY.isoformat())
+    assert copy_today["distance_km"] == 10.0
+    assert copy_today["completed_activity_id"] == 77
+
+
+def _mk_extra_session(conn, s: dict, plan_id: str) -> None:
+    row = {k: s.get(k) for k in SESSION_FIELDS}
+    row["plan_id"] = plan_id
+    row["user_id"] = "u1"
+    row["confirmed"] = 1 if row["confirmed"] else 0
+    conn.execute(
+        "INSERT INTO plan_sessions (id, plan_id, user_id, week_index, day_of_week,"
+        " date, session_type, distance_km, duration_min, target_pace, intensity,"
+        " notes, source, external_id, confirmed, completed_activity_id,"
+        " created_at, updated_at) VALUES (:id, :plan_id, :user_id, :week_index,"
+        " :day_of_week, :date, :session_type, :distance_km, :duration_min,"
+        " :target_pace, :intensity, :notes, :source, :external_id, :confirmed,"
+        " :completed_activity_id, :created_at, :updated_at)",
+        row,
+    )

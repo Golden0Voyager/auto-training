@@ -407,3 +407,46 @@ def test_catch_up_volume_cap_compresses_easy_then_aborts_if_still_over() -> None
     assert res_over["meta"]["catch_up_applied"] is False
     assert all(c["session_id"] != "rest_slot" for c in res_over["changes"])
     assert any("空档" in w or "上限" in w for w in res_over["meta"]["warnings"])
+
+
+def test_guardrails_never_downgrade_race_sessions() -> None:
+    # 今天 race 课遇昨天实际 long 负荷不降级；day+2 race 课遇 day+1 hard 也不降级，但 race 仍算 hard 邻日
+    sessions = [
+        _session("r_today", 0, "race", 42.2, intensity="hard"),
+        _session("hard_d1", 1, "tempo", 10.0),
+        _session("r_d2", 2, "race", 21.1, intensity="hard"),
+        _session("after_race_hard", 3, "tempo", 8.0),
+    ]
+    acts = [{"id": 50, "started_at": "2026-12-30T07:00:00+08:00", "distance_m": 20000.0, "local_date": "2026-12-30"}]
+    res = build_adjustment(
+        _snap(
+            sessions,
+            past_activities=acts,
+            classifications={
+                "50": {"run_type": "long", "intensity": "moderate", "source": "manual"},
+            },
+        ),
+        "conservative",
+        TODAY,
+    )
+    by_id = {c["session_id"]: c for c in res["changes"]}
+    assert "r_today" not in by_id
+    assert "r_d2" not in by_id
+    # race 仍作为高强度负荷来源：紧跟 r_d2 后面的 day+3 tempo 应降级
+    assert "after_race_hard" in by_id
+    assert by_id["after_race_hard"]["after"]["session_type"] == "easy"
+
+
+def test_catch_up_easy_reduction_is_proportional() -> None:
+    sessions = [
+        _session("miss_l", -4, "tempo", 8.0),
+        _session("rest_slot", 3, "rest", None),
+        _session("e10", 4, "easy", 10.0),
+        _session("e6", 5, "easy", 6.0),
+    ]
+    res = build_adjustment(_snap(sessions, baseline_weekly_km=16.0), "catch_up", TODAY)
+    assert res["meta"]["catch_up_applied"] is True
+    kms = {c["session_id"]: c["after"]["distance_km"] for c in res["changes"]}
+    assert kms["e10"] == 5.5
+    assert kms["e6"] == 3.3
+    assert res["meta"]["new_future_km"] <= 16.85

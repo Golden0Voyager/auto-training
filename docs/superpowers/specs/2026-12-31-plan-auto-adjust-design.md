@@ -71,7 +71,9 @@
   "past_activities": [ {"id": 1, "started_at": "...", "distance_m": 10500.0, "local_date": "2026-12-28"} ],
   "classifications": {"1": {"run_type": "easy", "intensity": "easy", "source": "planned_match"}},
   "paces": {"E": {"fast": 330, "slow": 360}},
-  "baseline_weekly_km": 32.5
+  "baseline_weekly_km": 32.5,
+  "today": "2026-12-31",
+  "current_plan_id": "p1"
 }
 ```
 
@@ -147,6 +149,8 @@
 2. **未来连续高强度 → 后一天降级**：扫描 `d` 从 `today + 1` 到 `today + 6`（左到右单遍扫描）：若 `d` 当天某节课在工作副本中为强度课，且前一天 `d - 1` 的工作副本课（经第 1 小步及本次扫描前序修改后的最新状态）中存在强度课 → 将该课降级为 `easy`，`reasons` 写「连续两天高强度，建议改为轻松跑」。因为前一天的课若已被降为 easy 就不再是强度课，所以不会连锁误伤第 3 天。
    - `long` 课本身不算强度课（除非 `intensity == "hard"`），因此 `tempo` / `interval` 后接 `long` 不触发降级。
 
+**`race` 比赛课保护**：两条降级规则在检查待降级课都显式排除 `session_type == "race"`（比赛课绝不降级）；但 `race` 在判断「前一天是否为 hard」时仍作为高强度负荷输入。
+
 「降级为 `easy`」统一定义：`session_type = "easy"`，`intensity = "easy"`，`target_pace` = `paces.E` 区间（`fast`/`slow` 秒数取整转 `m:ss` 格式，缺任一则 `None`），`distance_km` 保持当前值，`notes` 按第 5 节规则处理。降级理由写入该课 `reasons`（若同一节课因跑量缩放和护栏都被改，合并 `reasons`，保留一条按首次出现顺序排列的变更项）。
 
 #### 默认文案集合与 `notes` 更新规则
@@ -221,7 +225,7 @@
     1. **事务外预检**：校验登录与归属（不存在 404）、`status == "active"`（否则 422）；调用 `match_plan_activities(conn, user_id, plan_id)` 同步完成关联落库；调用纯 SELECT 的 `load_snapshot` 并比对 `compute_fingerprint(snapshot) == body.base_fingerprint`，不等则直接抛出 `FingerprintMismatchError`（由 `api.py` 捕获映射为 HTTP **409**，`detail="计划课表或完成情况已变化，请重新生成微调预览"`，预检提前拦截过期请求，减少事务冲突）。
     2. **开启原子事务**：若 `conn.in_transaction` 为真先 `conn.rollback()` 清理残留；执行 `conn.execute("BEGIN IMMEDIATE")` 获取 SQLite 写锁（其他并发写会在此排队，直到本事务提交或回滚）。
     3. 事务内用纯 SELECT 重新读取源计划行与快照，再次校验归属与 `status == 'active'` 并复核 `compute_fingerprint(snapshot) == body.base_fingerprint`（事务内复核）。若不一致：抛出 `plan_adjust.FingerprintMismatchError`（触发事务回滚，由 `api.py` 捕获映射为 HTTP **409**，`detail` 同预检）。
-    4. 若源 `plan.read_only` 为真：调用 `plans` 中抽出的无提交内部函数 `_copy_plan_rows(conn, user_id, plan_id) -> str` 创建副本（沿用现有 `COPY_SUFFIX = "（副本）"`、`source="manual"`、`read_only=0`、`status='active'`；副本课次的 `completed_activity_id` 按现有 `copy_plan` 逻辑初始化为 `NULL`，因未来课本来就不带完成关联，微调规则也只改未来 `completed_activity_id IS NULL` 的课，过去历史不动，不受影响）。目标 `plan_id` 改为新 `copy_id`。
+    4. 若源 `plan.read_only` 为真：调用 `plans` 中抽出的无提交内部函数 `_copy_plan_rows(conn, user_id, plan_id) -> str` 创建副本（沿用现有 `COPY_SUFFIX = "（副本）"`、`source="manual"`、`read_only=0`、`status='active'`；副本课次的 `completed_activity_id` 仅普通副本按原逻辑置 `NULL`（微调副本保留完成关联），因未来课本来就不带完成关联，微调规则也只改未来 `completed_activity_id IS NULL` 的课，过去历史不动，不受影响）。目标 `plan_id` 改为新 `copy_id`。
     5. 在事务内用纯 SELECT 读取目标计划的最新 `sessions`，构造目标快照并重新运行 `build_adjustment(target_snapshot, strategy, today)`（这样副本新生成的 `session_id` 自然正确，不依赖预览里的旧 ID）。
     6. 对返回的每个 change 执行 `UPDATE plan_sessions SET session_type=?, distance_km=?, duration_min=?, target_pace=?, intensity=?, notes=?, updated_at=? WHERE id=? AND plan_id=? AND user_id=? AND completed_activity_id IS NULL`（最后这个 `completed_activity_id IS NULL` 是兜底防误写已跑课；若某条影响行数为 0 则抛 `FingerprintMismatchError` 触发整体回滚并由 `api.py` 映射返回 409）。
     7. 仅当第 4 步发生了复制时：调用 `save_profile(conn, user_id, {"current_plan_id": target_id}, commit=False)` 把新副本设为当前计划（`save_profile` 按第 6 节加 `commit: bool = True` 可选参数，默认行为完全不变）。若目标是原本就可编辑的计划，即使它不是当前 `current_plan_id`，也只更新该计划本身，不偷偷切换当前计划。
@@ -244,7 +248,7 @@
 ## 6. 为支撑原子写回的最小重构
 
 - `product/server/boxgrid/plans.py`：
-  - 抽出 `_copy_plan_rows(conn, user_id, plan_id) -> str`：执行原 `copy_plan` 里的 `INSERT INTO training_plans` 与循环 `INSERT INTO plan_sessions`（不包 `with conn:`、不 commit、不调用 `match_plan_activities`），返回 `copy_id`。
+  - 抽出 `_copy_plan_rows(conn, user_id, plan_id, *, preserve_completed: bool = False) -> str`：执行原 `copy_plan` 里的 `INSERT INTO training_plans` 与循环 `INSERT INTO plan_sessions`（不包 `with conn:`、不 commit、不调用 `match_plan_activities`），返回 `copy_id`。
   - 公开 `copy_plan(conn, user_id, plan_id)` 改为 `with conn: copy_id = _copy_plan_rows(...)` 然后返回原有 `_plan_payload`，外部行为与返回值保持不变。
 - `product/server/boxgrid/profile_service.py`：`save_profile(conn, user_id, patch, commit: bool = True)`，仅当 `commit` 为 True 时执行 `conn.commit()`，其余逻辑不变。
 - 这两个文件均不在并行「跑鞋 CSV 型号库」分支的修改文件列表内。

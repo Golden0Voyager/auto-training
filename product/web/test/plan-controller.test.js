@@ -8,7 +8,7 @@ const PlanView = require('../plan-view.js');
 const original = fs.readFileSync(path.join(__dirname, '..', 'plan.js'), 'utf8');
 const source = original.replace(
   "  if (document.readyState === 'loading') {",
-  '  window.__planTest = { state, generateWeek, generateRace, confirmDraft, validatePlanFile, previewAdjust, applyAdjust, setAdjustStrategy };\n\n' +
+  '  window.__planTest = { state, generateWeek, generateRace, confirmDraft, validatePlanFile, previewAdjust, applyAdjust, setAdjustStrategy, activatePlan };\n\n' +
   "  if (document.readyState === 'loading') {"
 );
 
@@ -349,4 +349,65 @@ test('applyAdjust refuses to submit dirtyStrategy or empty changes', async () =>
   controller.state.adjust.preview = adjustPreviewFixture({ changes: [] });
   await controller.applyAdjust();
   assert.equal(applyCalls, 0);
+});
+
+
+test('activating plan restores adjust and generation controls after busy clears', async () => {
+  const { controller, nodes } = loadController({
+    activatePlan: async () => ({}),
+    getActivePlan: async () => ({ plan: { id: 'p1', name: 'P1', sessions: [] } }),
+    getPlanCheck: async () => ({ check: null }),
+    getPlans: async () => ({ plans: [] }),
+  }, adjustViewStub);
+  controller.state.plan = { id: 'p1', name: 'P1', sessions: [] };
+  controller.state.activateId = 'p1';
+  await controller.activatePlan('p1');
+  assert.equal(controller.state.busy, false);
+  assert.equal(nodes['generate-week'].disabled, false);
+  assert.equal(nodes['adjust-preview-btn'].disabled, false);
+  assert.equal(nodes['adjust-strategy-conservative'].disabled, false);
+});
+
+test('late preview response for plan A is discarded after switching to plan B', async () => {
+  let resolvePreview = null;
+  const { controller, nodes } = loadController({
+    previewPlanAdjust: () => new Promise((resolve) => { resolvePreview = resolve; }),
+  }, adjustViewStub);
+  controller.state.plan = { id: 'A' };
+  const pending = controller.previewAdjust();
+  // Simulate plan switch while request in flight
+  controller.state.plan = { id: 'B' };
+  resolvePreview(adjustPreviewFixture({ plan_id: 'A' }));
+  await pending;
+  assert.equal(controller.state.adjust.preview, null);
+});
+
+test('applyAdjust refuses when displayed plan differs from preview plan_id', async () => {
+  let applyCalls = 0;
+  const { controller, nodes } = loadController({
+    applyPlanAdjust: async () => { applyCalls += 1; return {}; },
+  }, adjustViewStub);
+  controller.state.plan = { id: 'B' };
+  controller.state.adjust.preview = adjustPreviewFixture({ plan_id: 'A' });
+  await controller.applyAdjust();
+  assert.equal(applyCalls, 0);
+  assert.equal(nodes['adjust-status'].className.includes('error'), true);
+});
+
+test('applyAdjust copy keeps result.plan visible even when subsequent refresh fails', async () => {
+  const { controller, nodes } = loadController({
+    applyPlanAdjust: async () => ({
+      applied_count: 1, strategy: 'conservative', plan_id: 'copy-1',
+      plan: { id: 'copy-1', name: '微调副本', sessions: [] }, changes: [],
+    }),
+    getActivePlan: async () => { throw new Error('refresh boom'); },
+    getPlans: async () => { throw new Error('list boom'); },
+    getPlanCheck: async () => { throw new Error('check boom'); },
+  }, adjustViewStub);
+  controller.state.plan = { id: 'g1', name: 'Garmin' };
+  controller.state.adjust.preview = adjustPreviewFixture({ plan_id: 'g1' });
+  await controller.applyAdjust();
+  assert.equal(controller.state.plan.id, 'copy-1');
+  assert.equal(controller.state.currentPlanId, 'copy-1');
+  assert.ok(nodes['plan-status'].textContent.includes('刷新失败'), nodes['plan-status'].textContent);
 });

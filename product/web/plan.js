@@ -121,6 +121,9 @@
       const payload = await API.getActivePlan();
       state.plan = payload && payload.plan ? payload.plan : null;
       state.currentPlanId = state.plan ? state.plan.id : null;
+      if (state.adjust.preview && (!state.plan || state.adjust.preview.plan_id !== state.plan.id)) {
+        state.adjust.preview = null;
+      }
       state.selectedWeek = null;
       state.activateId = null;
       state.pendingActivation = false;
@@ -174,6 +177,7 @@
       setStatus(error.message || '同步失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
       if (button) button.disabled = false;
     }
   }
@@ -204,6 +208,7 @@
       setStatus(error.message || '复制失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
     }
   }
 
@@ -222,6 +227,7 @@
       setStatus(error.message || '激活失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
     }
   }
 
@@ -327,12 +333,19 @@
     const a = state.adjust;
     if (a.loading || a.applying || state.busy || !state.plan || !state.plan.id) return;
     const planId = state.plan.id;
+    const reqStrategy = a.strategy;
     a.loading = true;
     setAdjustStatus('正在生成微调预览…');
     renderAdjustPanel();
     try {
-      const payload = await API.previewPlanAdjust(planId, a.strategy);
-      if (payload && payload.strategy && payload.strategy !== a.strategy) {
+      const payload = await API.previewPlanAdjust(planId, reqStrategy);
+      if (!state.plan || state.plan.id !== planId || a.strategy !== reqStrategy) {
+        if (a.preview && (!state.plan || a.preview.plan_id !== state.plan.id)) a.preview = null;
+        a.dirtyStrategy = true;
+        setAdjustStatus('当前计划或模式已变化，已忽略过期的预览响应。');
+        return;
+      }
+      if (payload && payload.strategy && payload.strategy !== reqStrategy) {
         a.dirtyStrategy = true;
       } else {
         a.preview = payload;
@@ -368,6 +381,13 @@
     const a = state.adjust;
     const preview = a.preview;
     if (!preview || a.loading || a.applying || state.busy) return;
+    if (!state.plan || preview.plan_id !== state.plan.id) {
+      a.preview = null;
+      a.dirtyStrategy = true;
+      renderAdjustPanel();
+      setAdjustStatus('当前显示的计划已变化，请重新生成微调预览。', 'error');
+      return;
+    }
     if (a.dirtyStrategy || !Array.isArray(preview.changes) || !preview.changes.length) return;
     a.applying = true;
     setAdjustStatus('正在应用微调…');
@@ -382,7 +402,22 @@
       a.preview = null;
       a.dirtyStrategy = false;
       if (copied) {
-        await load();
+        if (result && result.plan) {
+          state.plan = result.plan;
+          state.currentPlanId = state.plan.id;
+        } else {
+          state.currentPlanId = result.plan_id;
+        }
+        state.selectedWeek = null;
+        state.activateId = null;
+        renderPlan();
+        await loadCheck();
+        await loadPlans();
+        if (state.checkError) {
+          setStatus('已应用 ' + count + ' 处微调；本周检查刷新失败，请稍后刷新页面。', 'warn');
+        } else {
+          setStatus('已应用 ' + count + ' 处微调（已生成可编辑副本）', 'ok');
+        }
       } else {
         if (result && result.plan) {
           state.plan = result.plan;
@@ -391,8 +426,12 @@
         await loadCheck();
         renderPlan();
         await loadPlans();
+        if (state.checkError) {
+          setStatus('已应用 ' + count + ' 处微调；本周检查刷新失败，请稍后刷新页面。', 'warn');
+        } else {
+          setStatus('已应用 ' + count + ' 处微调', 'ok');
+        }
       }
-      setStatus('已应用 ' + count + ' 处微调');
       setAdjustStatus('已应用 ' + count + ' 处微调');
     } catch (error) {
       if (error && error.status === 409) {
@@ -453,6 +492,7 @@
       );
     } finally {
       state.busy = false;
+      renderAdjustPanel();
       state.generationKind = null;
       updateGenerationButtons();
       updateUploadButton();
@@ -503,6 +543,7 @@
       setUploadStatus(error.message || '上传失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
       updateUploadButton();
       updateGenerationButtons();
     }
@@ -643,6 +684,7 @@
       setUploadStatus(error.message || '保存失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
       if (confirmButton) confirmButton.disabled = false;
       updateGenerationButtons();
       updateUploadButton();
@@ -761,6 +803,7 @@
       setStatus(error.message || '课程保存失败，请重试。', 'error');
     } finally {
       state.busy = false;
+      renderAdjustPanel();
     }
   }
 

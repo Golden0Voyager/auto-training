@@ -203,6 +203,10 @@ def load_snapshot(conn: sqlite3.Connection, user_id: str, plan_id: str, today: d
         "classifications": classifications,
         "paces": dict(paces) if isinstance(paces, dict) else {},
         "baseline_weekly_km": baseline_weekly_km,
+        "today": today.isoformat(),
+        "current_plan_id": (
+            profile.get("current_plan_id") if isinstance(profile.get("current_plan_id"), str) else None
+        ),
     }
 
 
@@ -214,6 +218,8 @@ def compute_fingerprint(snapshot: dict[str, Any]) -> str:
         "classifications": snapshot["classifications"],
         "paces": snapshot["paces"],
         "baseline_weekly_km": snapshot["baseline_weekly_km"],
+        "today": snapshot.get("today"),
+        "current_plan_id": snapshot.get("current_plan_id"),
     }
     raw = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
@@ -372,7 +378,7 @@ def _run_guardrails(
 
     if yesterday_loaded:
         for item in day_items(today):
-            if item.get("completed_activity_id") is None and _is_hard(item):
+            if item.get("completed_activity_id") is None and _stype(item) != "race" and _is_hard(item):
                 _downgrade_easy(item, paces, reasons_by_id, "昨天已有强度或长距离负荷，建议今天改为轻松跑")
 
     for offset in range(1, 7):
@@ -384,7 +390,7 @@ def _run_guardrails(
         if not prev_has_hard:
             continue
         for item in day_items(d):
-            if item.get("completed_activity_id") is None and _is_hard(item):
+            if item.get("completed_activity_id") is None and _stype(item) != "race" and _is_hard(item):
                 _downgrade_easy(item, paces, reasons_by_id, "连续两天高强度，建议改为轻松跑")
 
 
@@ -487,11 +493,15 @@ def _apply_catch_up(
                 active = [s for s in adjustable if float(s.get("distance_km") or 0.0) > MIN_RUN_DISTANCE_KM + 1e-9]
                 if not active:
                     break
-                each = over / len(active)
+                active_km = sum(float(s["distance_km"]) for s in active)
+                if active_km <= 0:
+                    break
                 for s in active:
-                    s["distance_km"] = max(MIN_RUN_DISTANCE_KM, float(s["distance_km"]) - each)
+                    km_cur = float(s["distance_km"])
+                    share = over * (km_cur / active_km)
+                    delta = min(km_cur - MIN_RUN_DISTANCE_KM, share)
+                    s["distance_km"] = max(MIN_RUN_DISTANCE_KM, round(km_cur - delta, 4))
                     trimmed.add(str(s["id"]))
-
             for s in work:
                 if str(s["id"]) in trimmed:
                     rounded_km = round(float(s["distance_km"]), 1)
@@ -729,7 +739,7 @@ def apply_plan_adjustment(
         _validate_no_data(in_snapshot, day)
 
         read_only = bool(in_snapshot["plan"]["read_only"])
-        target_id = _copy_plan_rows(conn, user_id, plan_id) if read_only else plan_id
+        target_id = _copy_plan_rows(conn, user_id, plan_id, preserve_completed=True) if read_only else plan_id
         target_snapshot = load_snapshot(conn, user_id, target_id, day) if read_only else in_snapshot
         result = build_adjustment(target_snapshot, strategy, day)
 
