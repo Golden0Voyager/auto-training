@@ -1,10 +1,14 @@
 from __future__ import annotations
 
 import csv
+import json
 import re
+import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
+
+DEFAULT_CATALOG_DIR = Path(__file__).parent / "data" / "shoe_catalog"
 
 MODEL_FIELDS = [
     "model_id",
@@ -356,3 +360,210 @@ def validate_catalog(catalog: Catalog) -> list[str]:
         if (row["model_id"], row["source_id"]) not in source_keys:
             errors.append(f"来源引用不存在：{row['model_id']}/{row['source_id']}")
     return errors
+
+
+def model_to_spec(row: dict[str, Any]) -> dict[str, Any]:
+    life_km = row["effective_life_km"] or row["life_km_max"]
+    traits = {
+        key: row[key]
+        for key in ("cushion", "stability", "propulsion", "responsiveness", "durability")
+    }
+    traits["weight"] = row["weight_score"]
+    sweet = None
+    if row["pace_sweet_fast_s"] is not None:
+        sweet = {"fast": row["pace_sweet_fast_s"], "slow": row["pace_sweet_slow_s"]}
+    usable = None
+    if row["pace_usable_fast_s"] is not None:
+        usable = {"fast": row["pace_usable_fast_s"], "slow": row["pace_usable_slow_s"]}
+    return {
+        "id": row["model_id"],
+        "name": row["display_name"],
+        "brand": row["brand_name"],
+        "category": row["category"],
+        "surface": row["surface"],
+        "weightG": row["weight_g"],
+        "weightSize": row["weight_size"],
+        "drop": row["drop_mm"],
+        "stackF": row["stack_forefoot_mm"],
+        "stackR": row["stack_heel_mm"],
+        "plate": {"type": row["plate_type"], "name": row["plate_name"]},
+        "upperTech": row["upper_tech"],
+        "outsoleTech": row["outsole_tech"],
+        "lifeKm": life_km,
+        "effectiveLifeKm": row["effective_life_km"],
+        "paceSweet": sweet,
+        "paceUsable": usable,
+        "maxDistanceKm": row["max_distance_km"],
+        "minCadence": row["min_cadence"],
+        "traits": traits,
+        "notFor": row["not_for"],
+        "preferredFor": row["preferred_for"],
+        "usageTags": row["usage_tags"],
+        "foam": {
+            "tech": row["foam_tech"],
+            "material": row["foam_material"],
+            "process": row["foam_process"],
+        },
+        "lifeRangeKm": {"min": row["life_km_min"], "max": row["life_km_max"]},
+        "lifeBasis": row["life_basis"],
+        "energyReturnPct": row["energy_return_pct"],
+        "note": row["note"],
+    }
+
+
+def import_catalog(conn: sqlite3.Connection, directory: Path) -> dict[str, int]:
+    catalog = load_catalog(directory)
+    errors = validate_catalog(catalog)
+    if errors:
+        raise ValueError("；".join(errors))
+
+    with conn:
+        for row in catalog.models:
+            conn.execute(
+                "INSERT INTO shoe_models ("
+                "id, brand_id, brand_name, series, series_key, generation, variant, "
+                "release_year, surface, category, spec_json, confidence, reviewed_at, "
+                "schema_version"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET "
+                "brand_id = excluded.brand_id, brand_name = excluded.brand_name, "
+                "series = excluded.series, series_key = excluded.series_key, "
+                "generation = excluded.generation, variant = excluded.variant, "
+                "release_year = excluded.release_year, surface = excluded.surface, "
+                "category = excluded.category, spec_json = excluded.spec_json, "
+                "confidence = excluded.confidence, reviewed_at = excluded.reviewed_at, "
+                "schema_version = excluded.schema_version",
+                (
+                    row["model_id"],
+                    row["brand_id"],
+                    row["brand_name"],
+                    row["series"],
+                    _key(row["series"]),
+                    str(row["generation"]),
+                    str(row["variant"]),
+                    row["release_year"],
+                    row["surface"],
+                    row["category"],
+                    json.dumps(model_to_spec(row), ensure_ascii=False),
+                    row["confidence"],
+                    row["reviewed_at"],
+                    row["schema_version"],
+                ),
+            )
+
+        model_ids = [row["model_id"] for row in catalog.models]
+        if model_ids:
+            placeholders = ", ".join("?" for _ in model_ids)
+            for table in ("shoe_aliases", "shoe_measurements"):
+                conn.execute(
+                    f"DELETE FROM {table} WHERE model_id IN ({placeholders})",
+                    model_ids,
+                )
+
+        for row in catalog.aliases:
+            conn.execute(
+                "INSERT INTO shoe_aliases ("
+                "model_id, brand_id, alias, normalized_alias, alias_type, source_id"
+                ") VALUES (?, ?, ?, ?, ?, ?)",
+                (
+                    row["model_id"],
+                    row["brand_id"],
+                    row["alias"],
+                    _key(row["alias"]),
+                    row["alias_type"],
+                    row["source_id"],
+                ),
+            )
+
+        for row in catalog.measurements:
+            conn.execute(
+                "INSERT INTO shoe_measurements ("
+                "model_id, size_system, size_value, weight_g, stack_heel_mm, "
+                "stack_forefoot_mm, drop_mm, measurement_type, is_reference, source_id, note"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                (
+                    row["model_id"],
+                    row["size_system"],
+                    row["size_value"],
+                    row["weight_g"],
+                    row["stack_heel_mm"],
+                    row["stack_forefoot_mm"],
+                    row["drop_mm"],
+                    row["measurement_type"],
+                    int(row["is_reference"] or 0),
+                    row["source_id"],
+                    row["note"],
+                ),
+            )
+
+        for row in catalog.sources:
+            conn.execute(
+                "INSERT INTO shoe_sources ("
+                "model_id, source_id, field_name, source_type, citation, url, "
+                "accessed_at, confidence, note"
+                ") VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(model_id, source_id, field_name) DO UPDATE SET "
+                "source_type = excluded.source_type, citation = excluded.citation, "
+                "url = excluded.url, accessed_at = excluded.accessed_at, "
+                "confidence = excluded.confidence, note = excluded.note",
+                (
+                    row["model_id"],
+                    row["source_id"],
+                    row["field_name"],
+                    row["source_type"],
+                    row["citation"],
+                    row["url"],
+                    row["accessed_at"],
+                    row["confidence"],
+                    row["note"],
+                ),
+            )
+
+    return {
+        "models": len(catalog.models),
+        "aliases": len(catalog.aliases),
+        "measurements": len(catalog.measurements),
+        "sources": len(catalog.sources),
+    }
+
+
+def models_by_id(
+    conn: sqlite3.Connection, model_ids: list[str] | set[str]
+) -> dict[str, dict[str, Any]]:
+    ids = sorted({str(model_id) for model_id in model_ids if model_id})
+    if not ids:
+        return {}
+    placeholders = ", ".join("?" for _ in ids)
+    models = {
+        row["id"]: row
+        for row in conn.execute(
+            f"SELECT * FROM shoe_models WHERE id IN ({placeholders})", ids
+        ).fetchall()
+    }
+    measurements: dict[str, list[dict[str, Any]]] = {model_id: [] for model_id in ids}
+    for row in conn.execute(
+        "SELECT * FROM shoe_measurements "
+        f"WHERE model_id IN ({placeholders}) ORDER BY model_id, is_reference DESC, size_value",
+        ids,
+    ).fetchall():
+        measurements[row["model_id"]].append(dict(row))
+    sources: dict[str, list[dict[str, Any]]] = {model_id: [] for model_id in ids}
+    for row in conn.execute(
+        "SELECT * FROM shoe_sources "
+        f"WHERE model_id IN ({placeholders}) ORDER BY model_id, source_id, field_name",
+        ids,
+    ).fetchall():
+        sources[row["model_id"]].append(dict(row))
+    result: dict[str, dict[str, Any]] = {}
+    for model_id in ids:
+        row = models.get(model_id)
+        if row is None:
+            continue
+        result[model_id] = {
+            "id": row["id"],
+            "spec": json.loads(row["spec_json"]),
+            "measurements": measurements[model_id],
+            "sources": sources[model_id],
+            "confidence": row["confidence"],
+        }
+    return result
