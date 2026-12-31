@@ -299,3 +299,92 @@ def test_guardrails_yesterday_load_and_consecutive_hard() -> None:
 def test_build_adjustment_invalid_strategy_raises() -> None:
     with pytest.raises(ValueError):
         build_adjustment(_snap([_session("s1", 1)]), "weird", TODAY)
+
+
+def test_catch_up_places_at_most_one_on_clean_rest_slot() -> None:
+    sessions = [
+        # 12-25(-6) 漏 interval 12km（最早优先）；12-28(-3) 漏 long 20km（次优先）
+        _session("miss_i", -6, "interval", 12.0, week_index=1),
+        _session("miss_l", -3, "long", 20.0, week_index=1),
+        # 12-29(-2) 漏 tempo 但当天跑了 5km 未匹配轻松跑 → 不算候选
+        _session("miss_t_partial", -2, "tempo", 10.0, week_index=1),
+        # 未来：today+1 是 hard；today+2 是 rest 但前一天(+1)是 hard → 不能借；today+4 是 rest 且前后非 hard/long → 合法
+        _session("hard_day1", 1, "tempo", 10.0),
+        _session("rest_early", 2, "rest", None),
+        _session("rest_good", 4, "rest", None, notes="休息"),
+        _session("easy_day5", 5, "easy", 8.0),
+        _session("easy_leak", -5, "easy", 6.0),
+    ]
+    past_acts = [
+        {"id": 1, "started_at": NOW, "distance_m": 5000.0, "local_date": "2026-12-29"},
+    ]
+    res = build_adjustment(_snap(sessions, past_activities=past_acts), "catch_up", TODAY)
+    assert res["meta"]["catch_up_applied"] is True
+    by_id = {c["session_id"]: c for c in res["changes"]}
+    assert "rest_good" in by_id  # 借用的未来 rest 格 ID
+    assert "miss_i" not in by_id  # 过去的漏课本身不动
+    assert "rest_early" not in by_id
+    slot_after = by_id["rest_good"]["after"]
+    assert slot_after["session_type"] == "interval"  # 最早漏课 interval 优先于 long
+    assert slot_after["distance_km"] == 12.0
+    assert slot_after["intensity"] == "hard"
+    assert slot_after["target_pace"] == "4:30-4:35"
+    assert slot_after["notes"] == "间歇（补 12-25）"
+    assert any("其余漏课" in w for w in res["meta"]["warnings"])
+    # before/after 各字段含全部 6 个可变键
+    assert set(by_id["rest_good"]["before"]) == {
+        "session_type", "distance_km", "duration_min", "target_pace", "intensity", "notes",
+    }
+
+
+def test_catch_up_ignores_missed_when_matched_or_activity_same_day() -> None:
+    sessions = [
+        _session("miss_a", -4, "interval", 10.0, completed_activity_id=7),  # 已完成
+        _session("miss_b", -3, "easy", 6.0),  # easy 不补
+        _session("miss_c", -2, "tempo", 10.0),  # 当天有未匹配活动
+    ]
+    past_acts = [{"id": 9, "started_at": NOW, "distance_m": 6000.0, "local_date": "2026-12-29"}]
+    res = build_adjustment(_snap(sessions, past_activities=past_acts), "catch_up", TODAY)
+    assert res["meta"]["missed_quality_count"] == 0
+    assert res["meta"]["catch_up_applied"] is False
+    assert res["changes"] == []
+
+
+def test_catch_up_slot_boundaries_check_today_plus_7_and_no_today() -> None:
+    # 只考虑 today+1..today+6，且 today+6 的后一天 today+7 是 long 时不能借 today+6
+    sessions = [
+        _session("miss_i", -4, "interval", 8.0),
+        _session("today_rest", 0, "rest", None),
+        _session("rest_end", 6, "rest", None),
+        _session("d7_long", 7, "long", 20.0),
+    ]
+    res = build_adjustment(_snap(sessions), "catch_up", TODAY)
+    assert res["meta"]["catch_up_applied"] is False
+    assert res["changes"] == []
+    assert res["meta"]["warnings"]
+
+
+def test_catch_up_volume_cap_compresses_easy_then_aborts_if_still_over() -> None:
+    # cap = max(orig_future_km=10, baseline=30)*1.05 = 31.5；漏课 20km long 加到 orig 10km 上总 30km <= 31.5 能补
+    sessions_ok = [
+        _session("miss_l", -4, "long", 20.0),
+        _session("rest_slot", 3, "rest", None),
+        _session("e1", 4, "easy", 6.0),
+        _session("e2", 5, "easy", 4.0),
+    ]
+    snap_ok = _snap(sessions_ok, baseline_weekly_km=30.0)
+    res_ok = build_adjustment(snap_ok, "catch_up", TODAY)
+    assert res_ok["meta"]["catch_up_applied"] is True
+    assert res_ok["meta"]["new_future_km"] <= 31.55
+
+    # 超顶压 easy 场景：baseline=10，漏课 15km，orig=14km(1 rest + 14km easy) → cap=max(14,10)*1.05=14.7；加课总 29 > 14.7
+    # easy 14km 即使压到 2km 也只能让总量降到 15+2=17 > 14.7 → 放弃顺补
+    sessions_over = [
+        _session("miss_l", -4, "long", 15.0),
+        _session("rest_slot", 3, "rest", None),
+        _session("e_big", 5, "easy", 14.0),
+    ]
+    res_over = build_adjustment(_snap(sessions_over, baseline_weekly_km=10.0), "catch_up", TODAY)
+    assert res_over["meta"]["catch_up_applied"] is False
+    assert all(c["session_id"] != "rest_slot" for c in res_over["changes"])
+    assert any("空档" in w or "上限" in w for w in res_over["meta"]["warnings"])

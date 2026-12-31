@@ -359,6 +359,118 @@ def _run_guardrails(
                 _downgrade_easy(item, paces, reasons_by_id, "连续两天高强度，建议改为轻松跑")
 
 
+def _blocks_neighbor(sessions: list[dict], day: date) -> bool:
+    for s in sessions:
+        if _as_date(s.get("date")) != day:
+            continue
+        if _is_hard(s) or _stype(s) == "long":
+            return True
+    return False
+
+
+def _apply_catch_up(
+    work: list[dict], snapshot: dict, missed: list[dict], today: date,
+    start: date, end: date, paces: Any, warnings: list[str],
+    reasons_by_id: dict[str, list[str]],
+) -> dict[str, str] | None:
+    placed: dict[str, str] | None = None
+    baseline = snapshot.get("baseline_weekly_km") or 0.0
+    orig_future_km = _future_km(snapshot["sessions"], start, end)
+
+    for m in missed:
+        if placed is not None:
+            break
+        m_km = m.get("distance_km")
+        if not isinstance(m_km, (int, float)) or isinstance(m_km, bool) or m_km <= 0:
+            continue
+        m_date_iso = str(m.get("date"))
+        new_type = _stype(m)
+        new_km = float(round(m_km, 1))
+        new_intensity = INTENSITY_BY_TYPE.get(new_type, "easy")
+        new_pace = _pace_band(paces, PACE_KEY_BY_TYPE.get(new_type, "E"))
+        new_default_note = f"{DEFAULT_SESSION_NOTES.get(new_type, new_type)}（补 {m_date_iso[5:10]}）"
+
+        for offset in range(1, 7):
+            d = today + timedelta(days=offset)
+            slots_on_day = [s for s in work if _as_date(s.get("date")) == d]
+            if len(slots_on_day) != 1:
+                continue
+            slot = slots_on_day[0]
+            if _stype(slot) != "rest" or slot.get("completed_activity_id") is not None:
+                continue
+            if _blocks_neighbor(work, d - timedelta(days=1)):
+                continue
+            if d + timedelta(days=1) <= end:
+                next_blocked = _blocks_neighbor(work, d + timedelta(days=1))
+            else:
+                next_blocked = _blocks_neighbor(snapshot["sessions"], d + timedelta(days=1))
+            if next_blocked:
+                continue
+
+            work_backup = copy.deepcopy(work)
+            reasons_backup = copy.deepcopy(reasons_by_id)
+            target_slot = next(s for s in work if s["id"] == slot["id"])
+            cur_note = target_slot.get("notes")
+            if cur_note is None or (isinstance(cur_note, str) and (not cur_note.strip() or cur_note.strip() in DEFAULT_NOTES_VALUES)):
+                note_val = new_default_note
+            else:
+                note_val = cur_note
+            target_slot.update({
+                "session_type": new_type, "distance_km": new_km, "duration_min": None,
+                "target_pace": new_pace, "intensity": new_intensity, "notes": note_val,
+            })
+            reasons_by_id.setdefault(str(target_slot["id"]), []).append(
+                f"顺延补 {m_date_iso} 漏跑的{DEFAULT_SESSION_NOTES.get(new_type, new_type)}，借用原休息日（建议参考）"
+            )
+
+            cap_km = max(orig_future_km, float(baseline)) * CATCH_UP_VOLUME_CAP_RATIO
+            adjustable = [
+                s for s in work
+                if str(s["id"]) != str(target_slot["id"])
+                and s.get("completed_activity_id") is None
+                and _as_date(s.get("date")) is not None
+                and start <= _as_date(s.get("date")) <= end
+                and _stype(s) == "easy"
+                and isinstance(s.get("distance_km"), (int, float))
+            ]
+            trimmed: set[str] = set()
+            for _ in range(50):
+                over = _future_km(work, start, end) - cap_km
+                if over <= 0.0:
+                    break
+                active = [s for s in adjustable if float(s.get("distance_km") or 0.0) > MIN_RUN_DISTANCE_KM + 1e-9]
+                if not active:
+                    break
+                each = over / len(active)
+                for s in active:
+                    s["distance_km"] = max(MIN_RUN_DISTANCE_KM, float(s["distance_km"]) - each)
+                    trimmed.add(str(s["id"]))
+
+            for s in work:
+                if str(s["id"]) in trimmed:
+                    rounded_km = round(float(s["distance_km"]), 1)
+                    patch: dict[str, Any] = {"distance_km": rounded_km}
+                    if s.get("duration_min") is not None:
+                        patch["duration_min"] = None
+                    s.update(patch)
+                    reasons_by_id.setdefault(str(s["id"]), []).append("为容纳顺补课负荷，轻松跑距离建议相应下调")
+
+            if _future_km(work, start, end) > cap_km + 0.05:
+                work[:] = work_backup
+                reasons_by_id.clear()
+                reasons_by_id.update(reasons_backup)
+                continue
+
+            placed = {"slot_id": str(target_slot["id"]), "session_type": new_type}
+            break
+
+    if placed is not None and len(missed) > 1:
+        warnings.append("最多只安排 1 节顺补课，其余漏课建议放弃以免负荷叠加")
+    if placed is None and missed:
+        warnings.append("未找到符合强度间隔和周量上限的空档，本次未安排顺延补课")
+    return placed
+
+
 def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> dict[str, Any]:
     if strategy not in STRATEGIES:
         raise ValueError(f"不支持的微调模式: {strategy}")
@@ -407,8 +519,24 @@ def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> di
     _apply_conservative_scale(work, strategy, start, end, ratio, warnings, reasons_by_id)
     # 第 2 步：强度护栏第一遍
     _run_guardrails(work, snapshot, today, start, end, paces, reasons_by_id)
-    # 第 3 步：顺补课插入（catch_up 模式在 Task 3 接入 _apply_catch_up，Task 2 仅执行第 4 步护栏第二遍）
+    # 第 3 步：顺补课插入（仅 catch_up）
+    pre_catchup_work = copy.deepcopy(work)
+    pre_catchup_reasons = copy.deepcopy(reasons_by_id)
+    catch_up_info: dict[str, str] | None = None
+    if strategy == "catch_up":
+        catch_up_info = _apply_catch_up(
+            work, snapshot, missed, today, start, end, paces, warnings, reasons_by_id
+        )
+    # 第 4 步：强度护栏第二遍 + 顺补兜底校验
     _run_guardrails(work, snapshot, today, start, end, paces, reasons_by_id)
+    if catch_up_info is not None:
+        final_slot = next((s for s in work if str(s["id"]) == catch_up_info["slot_id"]), None)
+        if final_slot is None or _stype(final_slot) != catch_up_info["session_type"]:
+            work[:] = pre_catchup_work
+            reasons_by_id.clear()
+            reasons_by_id.update(pre_catchup_reasons)
+            warnings.append("顺补课与强度间隔要求冲突，已保留原休息安排")
+            catch_up_info = None
 
     ordered_work = sorted(work, key=lambda s: (s.get("date") or "", str(s["id"])))
     changes = []
@@ -442,7 +570,7 @@ def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> di
         "orig_future_km": round(_future_km(original_sessions, start, end), 1),
         "new_future_km": round(_future_km(work, start, end), 1),
         "missed_quality_count": len(missed),
-        "catch_up_applied": False,
+        "catch_up_applied": catch_up_info is not None,
         "warnings": warnings,
         "message": None if changes else "未来 7 天课表已符合近期完成情况，无需调整",
     }
