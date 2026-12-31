@@ -202,7 +202,7 @@ def test_all_seed_models_import_and_match(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
 
     import_catalog(conn, DEFAULT_CATALOG_DIR)
-    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 13
+    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 20
     for brand, name, generation, variant, model_id in EXPECTED:
         result = match_model(
             conn, brand=brand, name=name, generation=generation, variant=variant
@@ -216,7 +216,7 @@ def test_cli_catalog_validate_reports_seed(capsys):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR
 
     assert main(["catalog", "validate", "--data", str(DEFAULT_CATALOG_DIR)]) == 0
-    assert "CSV 校验通过：13 款型号" in capsys.readouterr().out
+    assert "CSV 校验通过：20 款型号" in capsys.readouterr().out
 
 
 def test_cli_catalog_validate_exits_nonzero_on_errors(tmp_path, capsys):
@@ -289,3 +289,102 @@ def test_import_writes_nothing_when_catalog_invalid(conn, tmp_path):
     with pytest.raises(ValueError):
         import_catalog(conn, tmp_path)
     assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 0
+
+
+def test_blank_traits_are_allowed(tmp_path):
+    from boxgrid.shoe_catalog import model_to_spec
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace(",42,,4,3,3,3,4,5,400,800,", ",42,,,,,,,,400,800,"),
+        encoding="utf-8",
+    )
+    catalog = load_catalog(tmp_path)
+    assert validate_catalog(catalog) == []
+    assert model_to_spec(catalog.models[0])["traits"] is None
+
+
+QIAODAN_2025 = [
+    ("qiaodan", "飞影 PB 5.0", "5", "standard", "qiaodan.pb5"),
+    ("qiaodan", "飞影 PRO 2.0", "2", "pro", "qiaodan.fypro2"),
+    ("qiaodan", "飞影 5.0", "5", "standard", "qiaodan.fy5"),
+    ("qiaodan", "强风 3 PRO", "3", "pro", "qiaodan.qf3pro"),
+    ("qiaodan", "强风 3.0", "3", "standard", "qiaodan.qf3"),
+    ("qiaodan", "飞腾 2 PRO", "2", "pro", "qiaodan.ft2pro"),
+    ("qiaodan", "飞腾 2.0", "2", "standard", "qiaodan.ft2"),
+]
+
+
+def test_qiaodan_2025_models_match(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    for brand, name, generation, variant, model_id in QIAODAN_2025:
+        result = match_model(
+            conn, brand=brand, name=name, generation=generation, variant=variant
+        )
+        assert result["status"] == "matched", name
+        assert result["model"]["id"] == model_id, name
+
+
+def test_pb4_and_pb5_are_distinct(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    pb4 = match_model(conn, brand="Qiaodan", name="飞影 PB 4.0", generation="4")
+    pb5 = match_model(conn, brand="Qiaodan", name="飞影 PB 5.0", generation="5")
+    assert pb4["model"]["id"] == "qiaodan.pb4"
+    assert pb5["model"]["id"] == "qiaodan.pb5"
+
+
+def test_qiangfeng3_is_ambiguous_without_variant(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    result = match_model(conn, brand="Qiaodan", name="强风 3", generation="3")
+    assert result["status"] == "ambiguous"
+    variants = {candidate["variant"] for candidate in result["candidates"]}
+    assert variants == {"standard", "pro", "tr"}
+
+
+def test_plaid_15_does_not_match_plaid_20(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    old = match_model(conn, brand="Qiaodan", name="飞影 Plaid 1.5")
+    new = match_model(conn, brand="Qiaodan", name="飞影 Plaid 2.0")
+    assert old["status"] == "not_found"
+    assert new["model"]["id"] == "qiaodan.plaid2"
+
+
+def test_colorway_and_size_suffix_do_not_create_new_models(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    before = conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0]
+    result = match_model(
+        conn, brand="Qiandan", name="强风 3.0 PRO 落日橙 43", generation="3"
+    )
+    after = conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0]
+    assert result["status"] == "matched"
+    assert result["model"]["id"] == "qiaodan.qf3pro"
+    assert after == before
+
+
+def test_unknown_qiaodan_generation_is_not_found(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    result = match_model(conn, brand="Qiaodan", name="飞影 PB 9")
+    assert result["status"] == "not_found"
+    assert result["model"] is None
+
+
+def test_new_models_keep_blank_traits(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    models = models_by_id(conn, ["qiaodan.pb5", "qiaodan.pb4"])
+    assert models["qiaodan.pb5"]["spec"]["traits"] is None
+    assert models["qiaodan.pb4"]["spec"]["traits"] is not None
