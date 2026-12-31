@@ -199,7 +199,7 @@
   function renderShoeMatch(result) {
     result = result || {};
     if (result.status === 'matched' && result.model) {
-      return renderMatchedModel(result.model);
+      return renderMatchedModel(result.model, result);
     }
     if (result.status === 'ambiguous' && (result.candidates || []).length) {
       return renderCandidatePicker(result.candidates);
@@ -207,7 +207,7 @@
     return renderNotFound(result.candidates);
   }
 
-  function renderMatchedModel(model) {
+  function renderMatchedModel(model, result) {
     const spec = modelSpec(model);
     const id = modelId(model);
     const facts = [];
@@ -251,6 +251,8 @@
           return traitLabels[key] + ' ' + spec.traits[key];
         }).join(' · ') + (presentTraits.length === traitKeys.length ? '' : '（部分待补）')
       : '';
+    const reasons = (result && result.exclusion_reasons)
+      || model.exclusion_reasons || [];
     const scenes = [];
     if (listText(spec.preferredFor)) scenes.push('适合：' + listText(spec.preferredFor));
     if (listText(spec.notFor)) scenes.push('不宜：' + listText(spec.notFor));
@@ -286,6 +288,9 @@
           spec.surface === 'trail' ? '越野' : '路跑',
           spec.category ? spec.category + ' 类' : '',
         ].filter(Boolean).join(' · ')) + '</p>' +
+        (reasons.length
+          ? '<p class="match__warn">不参与推荐：' + esc(reasons.join('、')) + '</p>'
+          : '') +
         (facts.length
           ? '<ul class="match__params">' + facts.map(function (fact) {
               return '<li>' + esc(fact) + '</li>';
@@ -375,9 +380,8 @@
       const usedKm = Number(shoe.display_km);
       const rawLifeKm = shoe.effectiveLifeKm || shoe.lifeKm || shoe.life_km;
       const lifeKm = Number(rawLifeKm);
-      const lifePct = Number.isFinite(usedKm) && Number.isFinite(lifeKm) && lifeKm > 0
-        ? (usedKm / lifeKm) * 100
-        : null;
+      const lifeKnown = rawLifeKm != null && Number.isFinite(lifeKm) && lifeKm > 0;
+      const lifePct = lifeKnown ? (usedKm / lifeKm) * 100 : null;
       const remainingKm = lifePct != null
         ? Math.round(Math.max(0, lifeKm - usedKm) * 10) / 10
         : shoe.remaining_km;
@@ -388,11 +392,16 @@
           '<div class="shoe__name">' + esc(shoe.nickname) +
             (retired ? '<span class="tag">已退役</span>' : '') +
             (unmatched ? '<span class="tag tag--warn">未匹配型号</span>' : '') +
-            (shoe.specIncomplete ? '<span class="tag tag--warn">参数不完整</span>' : '') +
+            (shoe.specIncomplete
+              ? '<span class="tag tag--warn" title="' +
+                esc((shoe.recommendationReasons || []).join('、')) + '">不参与推荐</span>'
+              : '') +
             usageTagsHtml(shoe.usageTags) +
           '</div>' +
           '<div class="shoe__meta">已用 ' + esc(shoe.display_km == null ? '-' : shoe.display_km) +
-            ' km · 剩余 ' + esc(remainingKm == null ? '-' : remainingKm) + ' km</div>' +
+            ' km · ' + (lifeKnown
+              ? '剩余 ' + esc(remainingKm == null ? '-' : remainingKm) + ' km'
+              : '寿命未知') + '</div>' +
           lifeBar(lifePct) +
           edit +
         '</li>'
