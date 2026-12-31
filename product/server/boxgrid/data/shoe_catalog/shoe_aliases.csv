@@ -1,0 +1,40 @@
+model_id,brand_id,alias,alias_type,source_id
+qiaodan.plaid2,qiaodan,飞影 Plaid 2.0,official,kb
+qiaodan.plaid2,qiaodan,飞影Plaid2.0,abbreviation,kb
+qiaodan.plaid2,qiaodan,Qiaodan 飞影 Plaid 2.0,garmin,personal
+qiaodan.pb4,qiaodan,飞影 PB 4.0,official,official
+qiaodan.pb4,qiaodan,飞影PB4,abbreviation,official
+qiaodan.pb4,qiaodan,Qiaodan 飞影 PB 4.0 落叶橙,garmin,personal
+anta.c202v6,anta,C202 6代,official,kb
+anta.c202v6,anta,C2026,abbreviation,kb
+anta.c202v6,anta,Anta C202 6代,garmin,personal
+do-win.paoba3,do-win,跑吧 3.0,official,kb
+do-win.paoba3,do-win,跑吧3,abbreviation,kb
+do-win.paoba3,do-win,Do-Win 跑吧 3.0,garmin,personal
+qiaodan.qf2pro,qiaodan,强风2 PRO,official,kb
+qiaodan.qf2pro,qiaodan,强风 2.0 Pro,abbreviation,kb
+qiaodan.qf2pro,qiaodan,Qiaodan 强风 2.0 PRO,garmin,personal
+xtep.yttc3,xtep,一体成型 3代,official,kb
+xtep.yttc3,xtep,一体成型3,abbreviation,kb
+xtep.yttc3,xtep,Xtep 一体成型 3代,garmin,personal
+li-ning.ct7,li-ning,李宁赤兔 7,official,kb
+li-ning.ct7,li-ning,赤兔7,abbreviation,kb
+li-ning.ct7,li-ning,Li-Ning 赤兔 7,garmin,personal
+qiaodan.qf3tr,qiaodan,强风3 TR,official,kb
+qiaodan.qf3tr,qiaodan,强风 3.0 TR,abbreviation,kb
+qiaodan.qf3tr,qiaodan,Qiaodan 强风 3.0 TR,garmin,personal
+anta.bylb2,anta,柏油路霸 2,official,kb
+anta.bylb2,anta,柏油路霸2.0,abbreviation,kb
+anta.bylb2,anta,Anta 柏油路霸 2,garmin,personal
+do-win.dw6,do-win,多威六边形,official,kb
+do-win.dw6,do-win,多威六边形战士,abbreviation,kb
+do-win.dw6,do-win,Do-Win 多威六边形,garmin,personal
+xtep.xk2000,xtep,2000公里 2代,official,kb
+xtep.xk2000,xtep,2000km 2.0,abbreviation,kb
+xtep.xk2000,xtep,Xtep 2000公里 2.0,garmin,personal
+anta.typrov2,anta,探野 PRO V2,official,kb
+anta.typrov2,anta,探野PRO V2,abbreviation,kb
+anta.typrov2,anta,Anta 探野 PRO V2,garmin,personal
+anta.ty1,anta,探野 1代,official,kb
+anta.ty1,anta,探野1,abbreviation,kb
+anta.ty1,anta,Anta 探野 1代,garmin,personal
