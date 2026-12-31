@@ -134,6 +134,11 @@ VDOT 是人群平均模型。当个体耐力曲线偏离标准时，它会同时
 首次打开灌的是种子数据。公开仓库内置的 `assets/seed.js` 是**通用虚构演示种子**（DemoRunner
 演示档案 + 13 双虚构里程的演示跑鞋），不含任何真实用户数据，可直接用于试用与测试。
 
+产品版（`product/`）的共享鞋款参数不在 `seed.js`：以
+`product/server/boxgrid/data/shoe_catalog/` 的四张 CSV 为唯一维护源，服务启动时校验并导入
+SQLite。`seed.js` 只保留本地演示与引擎单测所需的数据。维护方式见 `product/README.md` 的
+「鞋款型号库（CSV）」。
+
 想用自己的数据：把个人种子写成本地完整的 UMD 覆盖文件 `assets/seed.local.js`。它被
 `.gitignore` 忽略、不会进仓库；网页版会在 `assets/seed.js` 之后自动加载它并覆盖
 `window.Seed`，`sh scripts/sync-shared.sh` 生成小程序种子时也优先用它（设
