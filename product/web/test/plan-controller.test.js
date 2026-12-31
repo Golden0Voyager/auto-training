@@ -8,7 +8,7 @@ const PlanView = require('../plan-view.js');
 const original = fs.readFileSync(path.join(__dirname, '..', 'plan.js'), 'utf8');
 const source = original.replace(
   "  if (document.readyState === 'loading') {",
-  '  window.__planTest = { state, generateWeek, generateRace, confirmDraft, validatePlanFile };\n\n' +
+  '  window.__planTest = { state, generateWeek, generateRace, confirmDraft, validatePlanFile, previewAdjust, applyAdjust, setAdjustStrategy };\n\n' +
   "  if (document.readyState === 'loading') {"
 );
 
@@ -183,4 +183,170 @@ test('plan file validation rejects unsupported types, MIME mismatch and oversize
   assert.ok(controller.validatePlanFile({
     name: 'plan.png', type: 'image/png', size: 10 * 1024 * 1024 + 1,
   }));
+});
+
+function adjustPreviewFixture(overrides) {
+  return Object.assign({
+    plan_id: 'p1',
+    strategy: 'conservative',
+    requires_copy: false,
+    base_fingerprint: 'fp-conservative',
+    changes: [{
+      session_id: 's1', date: '2027-01-01',
+      before: { session_type: 'easy', distance_km: 10, duration_min: null, target_pace: '5:30-6:00', intensity: 'easy', notes: '轻松跑' },
+      after: { session_type: 'easy', distance_km: 7, duration_min: null, target_pace: '5:30-6:00', intensity: 'easy', notes: '轻松跑' },
+      reasons: ['建议参考近期完成情况'],
+    }],
+    meta: { past_planned_km: 20, past_actual_km: 12, completion_ratio: 0.6, orig_future_km: 10, new_future_km: 7, warnings: [], message: null },
+  }, overrides || {});
+}
+
+const adjustViewStub = {
+  renderAdjustPreview: (p) => '<div class="stub-adjust">' + p.changes.length + ':' + p.strategy + '</div>',
+};
+
+test('previewAdjust requests current strategy and renders changes', async () => {
+  const calls = [];
+  const { controller, nodes } = loadController({
+    previewPlanAdjust: async (planId, strategy) => {
+      calls.push({ planId, strategy });
+      return adjustPreviewFixture({ strategy });
+    },
+  }, adjustViewStub);
+  controller.state.plan = { id: 'p1', name: '测试计划' };
+  await controller.previewAdjust();
+  assert.deepEqual(calls, [{ planId: 'p1', strategy: 'conservative' }]);
+  assert.equal(controller.state.adjust.dirtyStrategy, false);
+  assert.ok(nodes['plan-adjust-preview'].innerHTML.includes('1:conservative'));
+  assert.equal(nodes['adjust-apply-btn'].hidden, false);
+  assert.equal(nodes['adjust-apply-btn'].disabled, false);
+});
+
+test('mode switch marks dirty and keeps confirm disabled until new preview returns', async () => {
+  let resolveNext = null;
+  const calls = [];
+  const { controller, nodes } = loadController({
+    previewPlanAdjust: (planId, strategy) => {
+      calls.push(strategy);
+      return new Promise((resolve) => { resolveNext = () => resolve(adjustPreviewFixture({ strategy, base_fingerprint: 'fp2' })); });
+    },
+  }, adjustViewStub);
+  controller.state.plan = { id: 'p1' };
+  controller.state.adjust.preview = adjustPreviewFixture();
+  const pending = controller.setAdjustStrategy('catch_up');
+  assert.equal(controller.state.adjust.loading, true);
+  assert.equal(controller.state.adjust.dirtyStrategy, true);
+  assert.equal(nodes['adjust-apply-btn'].disabled, true);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0], 'catch_up');
+
+  resolveNext();
+  await pending;
+  assert.equal(controller.state.adjust.loading, false);
+  assert.equal(controller.state.adjust.dirtyStrategy, false);
+  assert.equal(controller.state.adjust.preview.strategy, 'catch_up');
+  assert.equal(nodes['adjust-apply-btn'].disabled, false);
+});
+
+test('previewAdjust ignores concurrent clicks', async () => {
+  let calls = 0;
+  let resolveReq = null;
+  const { controller } = loadController({
+    previewPlanAdjust: () => {
+      calls += 1;
+      return new Promise((resolve) => { resolveReq = resolve; });
+    },
+  }, adjustViewStub);
+  controller.state.plan = { id: 'p1' };
+  const first = controller.previewAdjust();
+  const second = controller.previewAdjust();
+  resolveReq(adjustPreviewFixture());
+  await Promise.all([first, second]);
+  assert.equal(calls, 1);
+});
+
+test('applyAdjust in-place refresh keeps plan id and updates plan', async () => {
+  const { controller, nodes } = loadController({
+    applyPlanAdjust: async (planId, body) => ({
+      applied_count: 1, strategy: body.strategy, plan_id: 'p1',
+      plan: { id: 'p1', name: '原地已更新', sessions: [] },
+      changes: [{ session_id: 's1' }],
+    }),
+    getPlanCheck: async () => ({ check: null }),
+    getPlans: async () => ({ plans: [] }),
+  }, adjustViewStub);
+  controller.state.plan = { id: 'p1', name: '旧计划', sessions: [] };
+  controller.state.adjust.preview = adjustPreviewFixture();
+  await controller.applyAdjust();
+  assert.equal(controller.state.adjust.preview, null);
+  assert.equal(controller.state.plan.name, '原地已更新');
+  assert.ok(nodes['plan-status'].textContent.includes('已应用 1 处微调'));
+});
+
+test('applyAdjust copy response reloads active plan and switches to new plan id', async () => {
+  const { controller } = loadController({
+    applyPlanAdjust: async () => ({
+      applied_count: 2, strategy: 'conservative', plan_id: 'copy-new',
+      plan: { id: 'copy-new', name: '副本', sessions: [] }, changes: [],
+    }),
+    getActivePlan: async () => ({ plan: { id: 'copy-new', name: '副本', sessions: [] } }),
+    getPlanCheck: async () => ({ check: null }),
+    getPlans: async () => ({ plans: [{ id: 'copy-new', status: 'active' }, { id: 'g1', status: 'active' }] }),
+  }, adjustViewStub);
+  controller.state.plan = { id: 'g1', name: 'Garmin' };
+  controller.state.adjust.preview = adjustPreviewFixture({ plan_id: 'g1' });
+  await controller.applyAdjust();
+  assert.equal(controller.state.plan.id, 'copy-new');
+  assert.equal(controller.state.adjust.preview, null);
+});
+
+test('applyAdjust 409 auto refreshes preview without auto re-applying', async () => {
+  let applyCalls = 0;
+  let previewCalls = 0;
+  const { controller } = loadController({
+    applyPlanAdjust: async () => {
+      applyCalls += 1;
+      throw Object.assign(new Error('conflict'), { status: 409 });
+    },
+    previewPlanAdjust: async () => {
+      previewCalls += 1;
+      return adjustPreviewFixture({ base_fingerprint: 'fp-after-409' });
+    },
+  }, adjustViewStub);
+  controller.state.plan = { id: 'p1' };
+  controller.state.adjust.preview = adjustPreviewFixture({ base_fingerprint: 'fp-old' });
+  await controller.applyAdjust();
+  assert.equal(applyCalls, 1);
+  assert.equal(previewCalls, 1);
+  assert.equal(controller.state.adjust.applying, false);
+  assert.equal(controller.state.adjust.preview.base_fingerprint, 'fp-after-409');
+  assert.equal(controller.state.adjust.dirtyStrategy, false);
+});
+
+test('applyAdjust non-409 failure keeps preview and allows retry', async () => {
+  const { controller, nodes } = loadController({
+    applyPlanAdjust: async () => { throw new Error('网络波动'); },
+  }, adjustViewStub);
+  controller.state.plan = { id: 'p1' };
+  controller.state.adjust.preview = adjustPreviewFixture();
+  await controller.applyAdjust();
+  assert.ok(controller.state.adjust.preview);
+  assert.equal(controller.state.adjust.applying, false);
+  assert.equal(nodes['adjust-apply-btn'].disabled, false);
+  assert.equal(nodes['adjust-status'].textContent, '网络波动');
+});
+
+test('applyAdjust refuses to submit dirtyStrategy or empty changes', async () => {
+  let applyCalls = 0;
+  const { controller } = loadController({
+    applyPlanAdjust: async () => { applyCalls += 1; return {}; },
+  }, adjustViewStub);
+  controller.state.plan = { id: 'p1' };
+  controller.state.adjust.preview = adjustPreviewFixture();
+  controller.state.adjust.dirtyStrategy = true;
+  await controller.applyAdjust();
+  controller.state.adjust.dirtyStrategy = false;
+  controller.state.adjust.preview = adjustPreviewFixture({ changes: [] });
+  await controller.applyAdjust();
+  assert.equal(applyCalls, 0);
 });

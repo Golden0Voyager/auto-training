@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="color-scheme" content="dark">
   <title>计划 · 盒练 BoxGrid</title>
-  <link rel="stylesheet" href="/styles.css?v=20261230b">
+  <link rel="stylesheet" href="/styles.css?v=20261231a">
 </head>
 <body>
   <header class="topbar">
@@ -27,6 +27,25 @@
     <p id="plan-status" class="status" role="status">正在加载…</p>
     <div id="plan-current"></div>
     <div id="plan-check"></div>
+      <section class="panel" id="plan-adjust-panel" hidden>
+        <div class="panel__head">
+          <h2>按完成情况微调</h2>
+          <p>参考过去 7 天完成与漏跑情况，预览未来 7 天调整；确认后才会写入计划。</p>
+        </div>
+        <div class="panel__body">
+          <div class="plan-tools__row" role="radiogroup" aria-label="微调模式">
+            <label class="check"><input id="adjust-strategy-conservative" type="radio" name="adjust-strategy" value="conservative" checked> 保守恢复（不硬补课，防追量）</label>
+            <label class="check"><input id="adjust-strategy-catch_up" type="radio" name="adjust-strategy" value="catch_up"> 顺延补课（有空档时最多补 1 节强度/长距离）</label>
+          </div>
+          <div class="plan-tools__row">
+            <button id="adjust-preview-btn" class="btn btn--ghost" type="button">生成微调预览</button>
+            <button id="adjust-apply-btn" class="btn btn--small" type="button" hidden disabled>确认应用微调</button>
+            <button id="adjust-close-btn" class="btn btn--small btn--ghost" type="button" hidden>收起预览</button>
+          </div>
+          <p id="adjust-status" class="status" role="status"></p>
+          <div id="plan-adjust-preview"></div>
+        </div>
+      </section>
 
     <section class="panel">
       <div class="panel__head">
@@ -79,9 +98,9 @@
 
   <div data-bottom-nav></div>
 
-  <script src="/api.js?v=20261230b"></script>
-  <script src="/plan-view.js?v=20261230b"></script>
-  <script src="/nav.js?v=20261230b"></script>
-  <script src="/plan.js?v=20261230b"></script>
+  <script src="/api.js?v=20261231a"></script>
+  <script src="/plan-view.js?v=20261231a"></script>
+  <script src="/nav.js?v=20261231a"></script>
+  <script src="/plan.js?v=20261231a"></script>
 </body>
 </html>
