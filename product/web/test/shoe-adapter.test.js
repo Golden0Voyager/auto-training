@@ -232,3 +232,35 @@ test('csv scenes keep a worn qf3tr out of quality roles', () => {
   assert.ok(!picked.includes('RACE'), picked.join(','));
   assert.ok(picked.includes('DAILY'), picked.join(','));
 });
+
+test('authoritative model with blank traits is marked incomplete', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '飞影 PB 5.0',
+    model: {
+      spec: {
+        id: 'qiaodan.pb5', name: '飞影 PB 5.0', brand: 'Qiaodan', category: 'A', surface: 'road',
+        traits: null,
+      },
+    },
+  }), []);
+  assert.equal(shoe.traits, null);
+  assert.equal(shoe.specIncomplete, true);
+  assert.equal(shoe.matchStatus, 'matched');
+});
+
+test('legacy fallback still uses default traits', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({ nickname: '未知鞋' }), catalog);
+  assert.equal(shoe.specIncomplete, false);
+  assert.equal(shoe.traits.cushion, 3);
+});
+
+test('incomplete shoes are excluded from matrix recommendations', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '飞影 PB 5.0',
+    model: { spec: { id: 'qiaodan.pb5', name: '飞影 PB 5.0', category: 'A', surface: 'road', traits: null } },
+  }), []);
+  const matrix = Matrix.buildMatrix([shoe], profile);
+  const picked = matrix.roles.flatMap((role) => role.picks.map((pick) => pick.shoe.id));
+  assert.deepEqual(picked, []);
+});
