@@ -1,6 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
 
+const fs = require('node:fs');
+const path = require('node:path');
+
 const Adapter = require('../shoe-adapter.js');
 const Matrix = require('../matrix.js');
 
@@ -181,4 +184,51 @@ test('adapter marks legacy catalog fallback as unmatched', () => {
   const shoe = Adapter.toEngineShoe(apiShoe({ nickname: '赤兔 7' }), catalog);
   assert.equal(shoe.matchStatus, 'unmatched');
   assert.equal(shoe.category, 'C');
+});
+
+
+function loadCsvModel(modelId) {
+  const file = path.join(__dirname, '../../server/boxgrid/data/shoe_catalog/shoe_models.csv');
+  const lines = fs.readFileSync(file, 'utf8').trim().split('\n');
+  const header = lines[0].split(',');
+  const cols = lines.slice(1).map((line) => line.split(',')).find((row) => row[0] === modelId);
+  const record = {};
+  header.forEach((key, index) => { record[key] = cols[index]; });
+  return {
+    id: record.model_id,
+    name: record.display_name,
+    brand: record.brand_name,
+    category: record.category,
+    surface: record.surface,
+    lifeKm: Number(record.life_km_max),
+    paceSweet: { fast: Number(record.pace_sweet_fast_s), slow: Number(record.pace_sweet_slow_s) },
+    paceUsable: { fast: Number(record.pace_usable_fast_s), slow: Number(record.pace_usable_slow_s) },
+    maxDistanceKm: Number(record.max_distance_km),
+    traits: {
+      cushion: Number(record.cushion), stability: Number(record.stability),
+      propulsion: Number(record.propulsion), responsiveness: Number(record.responsiveness),
+      durability: Number(record.durability), weight: Number(record.weight_score),
+    },
+    preferredFor: record.preferred_for.split('|').filter(Boolean),
+    notFor: record.not_for.split('|').filter(Boolean),
+  };
+}
+
+test('csv scenes keep a worn qf3tr out of quality roles', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const spec = loadCsvModel('qiaodan.qf3tr');
+  const engineShoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '强风3 TR',
+    display_km: 640,
+    life_km: 900,
+    model: { spec: spec },
+  }), []);
+  const matrix = Matrix.buildMatrix([engineShoe], profile);
+  const picked = matrix.roles
+    .filter((role) => role.picks.some((pick) => pick.shoe.id === 'shoe_1'))
+    .map((role) => role.key);
+  assert.ok(!picked.includes('TEMPO'), picked.join(','));
+  assert.ok(!picked.includes('SPEED'), picked.join(','));
+  assert.ok(!picked.includes('RACE'), picked.join(','));
+  assert.ok(picked.includes('DAILY'), picked.join(','));
 });

@@ -294,9 +294,20 @@
   function renderCandidatePicker(candidates) {
     const options = (candidates || []).map(function (model) {
       const spec = modelSpec(model);
-      return '<label class="match__candidate">' +
+      const variantRaw = model.variant ? String(model.variant).toLowerCase() : '';
+      const variant = {
+        standard: '标准', pro: 'PRO', tr: 'TR', se: 'SE', pb: 'PB', gt: 'GT',
+      }[variantRaw] || variantRaw;
+      const meta = [
+        model.series,
+        model.generation ? model.generation + ' 代' : '',
+        variant,
+      ].filter(Boolean).join(' · ');
+      return '<label class="match__candidate" data-variant="' + esc(variantRaw) + '">' +
         '<input type="radio" name="shoe-candidate" value="' + esc(modelId(model)) + '">' +
-        '<span>' + esc(spec.name || '未命名型号') + '</span>' +
+        '<span>' + esc(spec.name || '未命名型号') +
+          (meta ? ' <span class="match__candidate-meta">' + esc(meta) + '</span>' : '') +
+        '</span>' +
       '</label>';
     }).join('');
     return '<section class="match" role="status" aria-live="polite">' +
@@ -323,6 +334,8 @@
   function renderShoes(shoes) {
     const rows = (shoes || []).map(function (shoe) {
       const retired = shoe.status === 'retired';
+      const lifeValue = shoe.lifeKm != null ? shoe.lifeKm : shoe.life_km;
+      const unmatched = shoe.matchStatus === 'unmatched';
       const edit =
         '<details class="shoe__edit">' +
           '<summary>改鞋</summary>' +
@@ -332,7 +345,7 @@
           '</label>' +
           '<label class="shoe__field">寿命 km ' +
             '<input class="js-life" type="number" min="1" step="10" value="' +
-              esc(shoe.life_km == null ? '' : shoe.life_km) + '">' +
+              esc(lifeValue == null ? '' : lifeValue) + '">' +
           '</label>' +
           '<div class="shoe__actions">' +
             '<button type="button" class="btn btn--small js-save-shoe">保存</button>' +
@@ -353,9 +366,11 @@
         : shoe.remaining_km;
 
       return (
-        '<li class="shoe" data-shoe="' + esc(shoe.id) + '" data-status="' + esc(shoe.status) + '">' +
+        '<li class="shoe" data-shoe="' + esc(shoe.id) + '" data-status="' + esc(shoe.status) +
+          '" data-nickname="' + esc(shoe.nickname) + '" data-life="' + esc(lifeValue == null ? '' : lifeValue) + '">' +
           '<div class="shoe__name">' + esc(shoe.nickname) +
             (retired ? '<span class="tag">已退役</span>' : '') +
+            (unmatched ? '<span class="tag tag--warn">未匹配型号</span>' : '') +
             usageTagsHtml(shoe.usageTags) +
           '</div>' +
           '<div class="shoe__meta">已用 ' + esc(shoe.display_km == null ? '-' : shoe.display_km) +

@@ -270,3 +270,29 @@ test('shoe list exposes an editable nickname field with escaped value', () => {
   assert.ok(!html.includes('比赛 <鞋>'));
   assert.ok(html.includes('比赛 &lt;鞋&gt;'));
 });
+
+test('ambiguous candidates expose variant so identical display names differ', () => {
+  const html = V.renderShoeMatch({
+    status: 'ambiguous',
+    candidates: [
+      { id: 'anta.c202v6', series: 'C202', generation: '6', variant: 'standard', spec: { name: 'C202 6代' } },
+      { id: 'anta.c202v6pro', series: 'C202', generation: '6', variant: 'pro', spec: { name: 'C202 6代' } },
+    ],
+  });
+  assert.ok(html.includes('data-variant="standard"'));
+  assert.ok(html.includes('data-variant="pro"'));
+});
+
+test('unmatched legacy shoe is marked in the list', () => {
+  const html = V.renderShoes([{
+    id: 'shoe_unknown',
+    nickname: '未知鞋',
+    status: 'active',
+    display_km: 10,
+    remaining_km: 640,
+    lifeKm: 650,
+    life_km: 650,
+    matchStatus: 'unmatched',
+  }]);
+  assert.ok(html.includes('未匹配型号'));
+});

@@ -149,3 +149,16 @@ test('selectedCandidateId only accepts ids that are actual candidates', () => {
   assert.equal(Shoes.selectedCandidateId(result, 'not.real'), null);
   assert.equal(Shoes.selectedCandidateId(result, ''), null);
 });
+
+test('shoeEditFields sends only changed fields', () => {
+  const current = { nickname: '旧昵称', life_km: 800 };
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '新昵称', life_km: 800 }), { nickname: '新昵称' });
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '旧昵称', life_km: 900 }), { life_km: 900 });
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '旧昵称', life_km: 800 }), {});
+});
+
+test('shoeEditFields ignores blank nickname and invalid life', () => {
+  const current = { nickname: '旧昵称', life_km: 800 };
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '  ', life_km: 800 }), {});
+  assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '旧昵称', life_km: 0 }), {});
+});

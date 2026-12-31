@@ -42,6 +42,17 @@
     return query;
   }
 
+  function shoeEditFields(current, values) {
+    const fields = {};
+    const nickname = String(values && values.nickname != null ? values.nickname : '').trim();
+    const life = Number(values && values.life_km);
+    if (nickname && nickname !== current.nickname) fields.nickname = nickname;
+    if (Number.isFinite(life) && life > 0 && life !== Number(current.life_km)) {
+      fields.life_km = life;
+    }
+    return fields;
+  }
+
   function selectedCandidateId(result, value) {
     if (!value || !result || !Array.isArray(result.candidates)) return null;
     const found = result.candidates.find(function (candidate) {
@@ -435,7 +446,15 @@
           setStatus('昵称不能为空。', 'error');
           return;
         }
-        patchShoe(item.dataset.shoe, { life_km: value, nickname: nickname });
+        const fields = shoeEditFields(
+          { nickname: item.dataset.nickname || '', life_km: Number(item.dataset.life) },
+          { nickname: nickname, life_km: value }
+        );
+        if (!Object.keys(fields).length) {
+          setStatus('没有修改。');
+          return;
+        }
+        patchShoe(item.dataset.shoe, fields);
         return;
       }
 
@@ -463,6 +482,7 @@
     captureMatrixFocus: captureMatrixFocus,
     restoreMatrixFocus: restoreMatrixFocus,
     matchQuery: matchQuery,
+    shoeEditFields: shoeEditFields,
     selectedCandidateId: selectedCandidateId,
   };
 });

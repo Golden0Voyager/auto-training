@@ -83,7 +83,9 @@
     const authoritative = apiShoe.model && apiShoe.model.spec ? apiShoe.model.spec : null;
     const spec = authoritative || findSpec(apiShoe.nickname, catalog) || {};
     const preferenceKey = normalizeName(spec.name || apiShoe.nickname);
-    const preference = findPreference(preferenceKey, normalizeName(apiShoe.nickname));
+    const preference = authoritative
+      ? {}
+      : findPreference(preferenceKey, normalizeName(apiShoe.nickname));
     const preferredFor = uniq((spec.preferredFor || []).concat(preference.preferredFor || []));
     const notFor = uniq((spec.notFor || []).concat(preference.notFor || []));
     const mileage = apiShoe.display_km != null

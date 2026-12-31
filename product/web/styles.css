@@ -1120,3 +1120,13 @@ details.draft-week { padding: 0; }
     min-height: 52px;
   }
 }
+
+.match__candidate-meta {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.tag--warn {
+  border-color: var(--warn);
+  color: var(--warn);
+}
