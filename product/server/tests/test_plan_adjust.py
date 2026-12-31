@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from boxgrid.plan_adjust import compute_fingerprint, load_snapshot
+from boxgrid.plan_adjust import build_adjustment, compute_fingerprint, load_snapshot
 from boxgrid.plans import SESSION_FIELDS
 
 TODAY = date(2026, 12, 31)
@@ -189,3 +189,113 @@ def test_compute_fingerprint_order_independent_and_sensitive(conn) -> None:
     base = compute_fingerprint(s1)
     for variant in variants:
         assert compute_fingerprint(variant) != base
+
+
+def _snap(sessions: list[dict[str, Any]], **extra: Any) -> dict[str, Any]:
+    base: dict[str, Any] = {
+        "plan": {"id": "p1", "name": "测试", "source": "manual", "status": "active",
+                 "read_only": False, "race_date": "2027-03-01", "updated_at": NOW},
+        "sessions": sessions,
+        "past_activities": [],
+        "classifications": {},
+        "paces": {"E": {"fast": 330, "slow": 360}, "T": {"fast": 285, "slow": 290}, "I": {"fast": 270, "slow": 275}},
+        "baseline_weekly_km": 30.0,
+    }
+    base.update(extra)
+    return base
+
+
+def test_conservative_low_completion_scales_to_070_and_respects_protected() -> None:
+    sessions = [
+        _session("past1", -3, "easy", 10.0),
+        _session("past2", -2, "tempo", 10.0),
+        _session("today_done", 0, "interval", 10.0, completed_activity_id=88),
+        _session("race_day", 5, "race", 42.2),
+        _session("future_e", 1, "easy", 10.0, duration_min=60),
+        _session("tiny", 2, "easy", 2.5, notes="自定义备注"),
+        _session("future_t", 3, "tempo", 10.0, target_pace="4:45-4:50", intensity="hard"),
+        _session("after_win", 7, "easy", 10.0),
+    ]
+    snap = _snap(sessions, past_activities=[
+        {"id": 1, "started_at": NOW, "distance_m": 10000.0, "local_date": "2026-12-28"},
+        {"id": 2, "started_at": NOW, "distance_m": 2000.0, "local_date": "2026-12-29"},
+    ])
+    res = build_adjustment(snap, "conservative", TODAY)
+    by_id = {c["session_id"]: c for c in res["changes"]}
+
+    assert "past1" not in by_id and "past2" not in by_id
+    assert "today_done" not in by_id and "race_day" not in by_id and "after_win" not in by_id
+    assert by_id["future_e"]["after"]["distance_km"] == 7.0
+    assert by_id["future_e"]["after"]["duration_min"] is None
+    assert by_id["future_e"]["before"]["distance_km"] == 10.0
+    # 2.5 * 0.7 = 1.75 < 2.0 → rest；自定义 notes 保留
+    assert by_id["tiny"]["after"]["session_type"] == "rest"
+    assert by_id["tiny"]["after"]["distance_km"] is None
+    assert by_id["tiny"]["after"]["target_pace"] is None
+    assert by_id["tiny"]["after"]["notes"] == "自定义备注"
+    # past1(10)+past2(10)=20 计划跑量，actual=12 → ratio=0.6 < 0.7 → 系数 0.70
+    assert res["meta"]["completion_ratio"] == 0.6
+    assert by_id["future_e"]["after"]["distance_km"] == 7.0
+    assert by_id["future_t"]["after"]["session_type"] == "tempo"
+    assert by_id["future_t"]["after"]["distance_km"] == 7.0
+
+
+def test_conservative_scales_at_low_ratio_and_surge_ratio() -> None:
+    # planned past = 20km (2 sessions of 10km)
+    past = [_session("p1", -4, "easy", 10), _session("p2", -3, "easy", 10)]
+    # ratio = 8/20 = 0.40 < 0.70 → scale 0.70
+    res_low = build_adjustment(_snap(
+        past + [_session("f1", 1, "easy", 10.0)],
+        past_activities=[{"id": 1, "started_at": NOW, "distance_m": 8000.0, "local_date": "2026-12-27"}],
+    ), "conservative", TODAY)
+    assert res_low["changes"][0]["after"]["distance_km"] == 7.0
+    assert res_low["meta"]["completion_ratio"] == 0.4
+    assert any("七折" in w for w in res_low["meta"]["warnings"])
+
+    # ratio = 30/20 = 1.5 > 1.3 → scale 0.90
+    res_high = build_adjustment(_snap(
+        past + [_session("f1", 1, "easy", 10.0)],
+        past_activities=[{"id": 1, "started_at": NOW, "distance_m": 30000.0, "local_date": "2026-12-27"}],
+    ), "conservative", TODAY)
+    assert res_high["changes"][0]["after"]["distance_km"] == 9.0
+
+
+def test_guardrails_yesterday_load_and_consecutive_hard() -> None:
+    sessions = [
+        _session("y_run", -1, "long", 20.0, completed_activity_id=50),
+        _session("t_hard", 0, "tempo", 10.0),
+        _session("t_easy", 1, "easy", 8.0),
+        _session("hard_a", 2, "interval", 10.0),
+        _session("hard_b", 3, "tempo", 8.0),
+        _session("hard_c", 4, "interval", 8.0),
+        _session("long_after", 5, "long", 20.0),
+        _session("hard_after_long", 6, "tempo", 8.0),
+    ]
+    # 昨天实际活动 id=50（20km）关联到昨天的 long 课：past_planned=20km、actual=20km → ratio=1.0 不触发缩量
+    acts = [{"id": 50, "started_at": "2026-12-30T07:00:00+08:00", "distance_m": 20000.0, "local_date": "2026-12-30"}]
+    # 分类为 manual easy 时不算昨天负荷 → t_hard 完全不变
+    snap_no_load = _snap(sessions, past_activities=acts, classifications={
+        "50": {"run_type": "easy", "intensity": "easy", "source": "manual"}
+    })
+    res_no = build_adjustment(snap_no_load, "conservative", TODAY)
+    assert "t_hard" not in {c["session_id"] for c in res_no["changes"]}
+
+    # manual run_type=long 触发昨天负荷 → 今天降级；连续 hard_a/hard_b → hard_b 降 easy，hard_c 保留；tempo 后 long 不误降
+    snap = _snap(sessions, past_activities=acts, classifications={
+        "50": {"run_type": "long", "intensity": "moderate", "source": "manual"}
+    })
+    res = build_adjustment(snap, "conservative", TODAY)
+    by_id = {c["session_id"]: c for c in res["changes"]}
+    assert by_id["t_hard"]["after"]["session_type"] == "easy"
+    assert by_id["t_hard"]["after"]["intensity"] == "easy"
+    assert by_id["t_hard"]["after"]["target_pace"] == "5:30-6:00"
+    assert by_id["t_hard"]["after"]["notes"] == "轻松跑"
+    assert "hard_b" in by_id and by_id["hard_b"]["after"]["session_type"] == "easy"
+    assert "hard_c" not in by_id  # hard_b 已降 easy，不连锁误伤第 3 天
+    assert "long_after" not in by_id
+    assert "hard_after_long" not in by_id  # long 后一天接 tempo 允许
+
+
+def test_build_adjustment_invalid_strategy_raises() -> None:
+    with pytest.raises(ValueError):
+        build_adjustment(_snap([_session("s1", 1)]), "weird", TODAY)

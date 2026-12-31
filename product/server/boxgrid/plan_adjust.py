@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
 import sqlite3
@@ -7,6 +8,7 @@ from datetime import date, datetime, timedelta, tzinfo
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+from .plan_match import RUNNING_TYPES
 from .plans import SESSION_FIELDS
 from .profile_service import load_profile
 
@@ -209,3 +211,239 @@ def compute_fingerprint(snapshot: dict[str, Any]) -> str:
         canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":")
     )
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
+
+
+def _stype(item: dict) -> str:
+    value = item.get("session_type") or item.get("type")
+    return value.strip().lower() if isinstance(value, str) else ""
+
+
+def _is_hard(item: dict) -> bool:
+    return _stype(item) in HARD_RUN_TYPES or item.get("intensity") == "hard"
+
+
+def _view(item: dict) -> dict[str, Any]:
+    return {key: item.get(key) for key in EDITABLE_KEYS}
+
+
+def _future_km(items: list[dict], start: date, end: date) -> float:
+    total = 0.0
+    for s in items:
+        d = _as_date(s.get("date"))
+        if d is None or not (start <= d <= end):
+            continue
+        t = _stype(s)
+        if t not in RUNNING_TYPES or t == "race":
+            continue
+        km = s.get("distance_km")
+        if isinstance(km, (int, float)) and not isinstance(km, bool):
+            total += float(km)
+    return total
+
+
+def _notes_for_type_change(item: dict, new_type: str) -> Any:
+    cur = item.get("notes")
+    if cur is None or (isinstance(cur, str) and (not cur.strip() or cur.strip() in DEFAULT_NOTES_VALUES)):
+        return DEFAULT_SESSION_NOTES.get(new_type, cur)
+    return cur
+
+
+def _record(item: dict, patch: dict[str, Any], reasons_by_id: dict[str, list[str]], reason: str) -> None:
+    item.update(patch)
+    bucket = reasons_by_id.setdefault(str(item["id"]), [])
+    if reason not in bucket:
+        bucket.append(reason)
+
+
+def _downgrade_easy(
+    item: dict, paces: Any, reasons_by_id: dict[str, list[str]], reason: str
+) -> None:
+    new_notes = _notes_for_type_change(item, "easy")
+    _record(item, {
+        "session_type": "easy",
+        "intensity": "easy",
+        "target_pace": _pace_band(paces, "E"),
+        "notes": new_notes,
+    }, reasons_by_id, reason)
+
+
+def _apply_conservative_scale(
+    work: list[dict], strategy: str, start: date, end: date,
+    ratio: float | None, warnings: list[str], reasons_by_id: dict[str, list[str]],
+) -> None:
+    if strategy != "conservative":
+        return
+    if ratio is None:
+        scale = 1.0
+        warnings.append("回看 7 天无计划跑量，仅按强度间隔检查未来课表")
+    elif ratio < COMPLETION_LOW_RATIO:
+        scale = CONSERVATIVE_LOW_SCALE
+        warnings.append(f"过去 7 天计划完成率约 {ratio * 100:.0f}%，未来 7 天非比赛跑步课建议按七折保守安排")
+    elif ratio > VOLUME_SURGE_RATIO:
+        scale = CONSERVATIVE_SURGE_SCALE
+        warnings.append("过去 7 天实际跑量明显高于计划，未来 7 天建议回收约 10% 跑量")
+    else:
+        scale = 1.0
+
+    if scale == 1.0:
+        return
+    for item in work:
+        d = _as_date(item.get("date"))
+        if d is None or not (start <= d <= end):
+            continue
+        if item.get("completed_activity_id") is not None:
+            continue
+        t = _stype(item)
+        if t not in RUNNING_TYPES or t == "race":
+            continue
+        km = item.get("distance_km")
+        if not isinstance(km, (int, float)) or isinstance(km, bool):
+            continue
+        new_km = round(km * scale, 1)
+        if new_km == round(float(km), 1):
+            continue
+        if new_km < MIN_RUN_DISTANCE_KM:
+            new_notes = _notes_for_type_change(item, "rest")
+            _record(item, {
+                "session_type": "rest", "distance_km": None, "duration_min": None,
+                "target_pace": None, "intensity": "easy", "notes": new_notes,
+            }, reasons_by_id, "按比例调整后距离不足 2 km，建议转为休息")
+        else:
+            patch: dict[str, Any] = {"distance_km": new_km}
+            if item.get("duration_min") is not None:
+                patch["duration_min"] = None
+            _record(item, patch, reasons_by_id, f"参考近期完成情况将距离调整为 {new_km:.1f} km")
+
+
+def _run_guardrails(
+    work: list[dict], snapshot: dict, today: date, start: date, end: date,
+    paces: Any, reasons_by_id: dict[str, list[str]],
+) -> None:
+    linked_type = {
+        s["completed_activity_id"]: _stype(s)
+        for s in snapshot["sessions"] if s.get("completed_activity_id") is not None
+    }
+    classes = snapshot.get("classifications", {}) or {}
+    y = today - timedelta(days=1)
+    y_iso = y.isoformat()
+    yesterday_loaded = False
+    for act in snapshot.get("past_activities", []):
+        if act.get("local_date") != y_iso:
+            continue
+        cls = classes.get(str(act["id"])) or classes.get(act["id"]) or {}
+        run_type = cls.get("run_type")
+        if not run_type or run_type == "unclassified":
+            run_type = linked_type.get(act["id"], "")
+        if run_type in {"tempo", "interval", "race", "hard", "long"} or cls.get("intensity") == "hard":
+            yesterday_loaded = True
+            break
+
+    def day_items(day: date) -> list[dict]:
+        return [s for s in work if _as_date(s.get("date")) == day]
+
+    if yesterday_loaded:
+        for item in day_items(today):
+            if item.get("completed_activity_id") is None and _is_hard(item):
+                _downgrade_easy(item, paces, reasons_by_id, "昨天已有强度或长距离负荷，建议今天改为轻松跑")
+
+    for offset in range(1, 7):
+        d = today + timedelta(days=offset)
+        prev = d - timedelta(days=1)
+        if not (start <= d <= end):
+            continue
+        prev_has_hard = any(_is_hard(s) for s in day_items(prev))
+        if not prev_has_hard:
+            continue
+        for item in day_items(d):
+            if item.get("completed_activity_id") is None and _is_hard(item):
+                _downgrade_easy(item, paces, reasons_by_id, "连续两天高强度，建议改为轻松跑")
+
+
+def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> dict[str, Any]:
+    if strategy not in STRATEGIES:
+        raise ValueError(f"不支持的微调模式: {strategy}")
+
+    start = today
+    end = today + timedelta(days=6)
+    past_start = today - timedelta(days=7)
+    past_end = today - timedelta(days=1)
+    paces = snapshot.get("paces") or {}
+
+    original_sessions = snapshot["sessions"]
+    work = copy.deepcopy(original_sessions)
+    before_map = {str(s["id"]): s for s in original_sessions}
+    reasons_by_id: dict[str, list[str]] = {}
+    warnings: list[str] = []
+
+    past_planned_km = 0.0
+    past_act_km = 0.0
+    past_act_by_day: dict[str, int] = {}
+    for s in original_sessions:
+        d = _as_date(s.get("date"))
+        if d is not None and past_start <= d <= past_end and _stype(s) in RUNNING_TYPES:
+            km = s.get("distance_km")
+            if isinstance(km, (int, float)) and not isinstance(km, bool):
+                past_planned_km += float(km)
+    for a in snapshot.get("past_activities", []):
+        dist_m = a.get("distance_m")
+        if isinstance(dist_m, (int, float)) and not isinstance(dist_m, bool):
+            past_act_km += float(dist_m) / 1000.0
+        local_d = a.get("local_date")
+        if isinstance(local_d, str):
+            past_act_by_day[local_d] = past_act_by_day.get(local_d, 0) + 1
+
+    ratio = (past_act_km / past_planned_km) if past_planned_km > 0 else None
+    missed = [
+        s for s in original_sessions
+        if (_as_date(s.get("date")) is not None
+            and past_start <= _as_date(s.get("date")) <= past_end
+            and _stype(s) in QUALITY_CATCH_UP_TYPES
+            and s.get("completed_activity_id") is None
+            and past_act_by_day.get(_as_date(s.get("date")).isoformat(), 0) == 0)
+    ]
+    missed.sort(key=lambda s: (_as_date(s.get("date")).isoformat(), s.get("week_index") or 0, str(s["id"])))
+
+    # 第 1 步：跑量缩放（conservative）
+    _apply_conservative_scale(work, strategy, start, end, ratio, warnings, reasons_by_id)
+    # 第 2 步：强度护栏第一遍
+    _run_guardrails(work, snapshot, today, start, end, paces, reasons_by_id)
+    # 第 3 步：顺补课插入（catch_up 模式在 Task 3 接入 _apply_catch_up，Task 2 仅执行第 4 步护栏第二遍）
+    _run_guardrails(work, snapshot, today, start, end, paces, reasons_by_id)
+
+    ordered_work = sorted(work, key=lambda s: (s.get("date") or "", str(s["id"])))
+    changes = []
+    for item in ordered_work:
+        sid = str(item["id"])
+        orig = before_map[sid]
+        if item.get("duration_min") is not None and (
+            item.get("distance_km") != orig.get("distance_km")
+            or _stype(item) != _stype(orig)
+        ):
+            item["duration_min"] = None
+        before = _view(orig)
+        after = _view(item)
+        if before == after:
+            continue
+        if item.get("completed_activity_id") is not None or _as_date(item.get("date")) is None or _as_date(item.get("date")) < today:
+            # 防御性保护：绝不输出历史或无日期或已完成课变更
+            continue
+        changes.append({
+            "session_id": sid,
+            "date": item.get("date"),
+            "before": before,
+            "after": after,
+            "reasons": reasons_by_id.get(sid, []),
+        })
+
+    meta: dict[str, Any] = {
+        "past_planned_km": round(past_planned_km, 1),
+        "past_actual_km": round(past_act_km, 1),
+        "completion_ratio": round(ratio, 2) if ratio is not None else None,
+        "orig_future_km": round(_future_km(original_sessions, start, end), 1),
+        "new_future_km": round(_future_km(work, start, end), 1),
+        "missed_quality_count": len(missed),
+        "catch_up_applied": False,
+        "warnings": warnings,
+        "message": None if changes else "未来 7 天课表已符合近期完成情况，无需调整",
+    }
+    return {"changes": changes, "meta": meta}
