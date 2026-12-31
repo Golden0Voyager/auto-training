@@ -450,3 +450,18 @@ def test_catch_up_easy_reduction_is_proportional() -> None:
     assert kms["e10"] == 5.5
     assert kms["e6"] == 3.3
     assert res["meta"]["new_future_km"] <= 16.85
+
+
+def test_catch_up_rounding_residue_does_not_refuse_feasible_slot() -> None:
+    sessions = [
+        _session("miss_t", -4, "tempo", 4.0),
+        _session("rest_slot", 3, "rest", None),
+        _session("e1", 4, "easy", 4.0),
+        _session("e2", 5, "easy", 4.0),
+        _session("e3", 6, "easy", 6.0),
+    ]
+    res = build_adjustment(_snap(sessions, baseline_weekly_km=14.0), "catch_up", TODAY)
+    assert res["meta"]["catch_up_applied"] is True
+    assert res["meta"]["new_future_km"] <= 14.7 + 1e-9
+    easy_after = sorted(c["after"]["distance_km"] for c in res["changes"] if c["after"]["session_type"] == "easy")
+    assert all(k >= 2.0 for k in easy_after)

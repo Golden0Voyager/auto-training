@@ -504,8 +504,23 @@ def _apply_catch_up(
                     trimmed.add(str(s["id"]))
             for s in work:
                 if str(s["id"]) in trimmed:
-                    rounded_km = round(float(s["distance_km"]), 1)
-                    patch: dict[str, Any] = {"distance_km": rounded_km}
+                    s["distance_km"] = round(float(s["distance_km"]), 1)
+            # 回收四舍五入产生的合计尾差，避免误拒本来可行的顺补课
+            for _ in range(50):
+                if _future_km(work, start, end) <= cap_km + 1e-9:
+                    break
+                residue_cands = [
+                    s for s in adjustable if float(s.get("distance_km") or 0.0) > MIN_RUN_DISTANCE_KM + 1e-9
+                ]
+                if not residue_cands:
+                    break
+                largest = max(residue_cands, key=lambda s: float(s["distance_km"]))
+                largest["distance_km"] = max(MIN_RUN_DISTANCE_KM, round(float(largest["distance_km"]) - 0.1, 1))
+                trimmed.add(str(largest["id"]))
+
+            for s in work:
+                if str(s["id"]) in trimmed:
+                    patch: dict[str, Any] = {"distance_km": round(float(s["distance_km"]), 1)}
                     if s.get("duration_min") is not None:
                         patch["duration_min"] = None
                     s.update(patch)

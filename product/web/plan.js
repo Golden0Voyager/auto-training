@@ -390,6 +390,7 @@
     }
     if (a.dirtyStrategy || !Array.isArray(preview.changes) || !preview.changes.length) return;
     a.applying = true;
+    state.busy = true;
     setAdjustStatus('正在应用微调…');
     renderAdjustPanel();
     try {
@@ -421,7 +422,7 @@
       } else {
         if (result && result.plan) {
           state.plan = result.plan;
-          state.currentPlanId = state.plan.id;
+          if (!state.currentPlanId) state.currentPlanId = state.plan.id;
         }
         await loadCheck();
         renderPlan();
@@ -438,6 +439,7 @@
         a.preview = null;
         a.dirtyStrategy = true;
         a.applying = false;
+        state.busy = false;
         setAdjustStatus('计划课表或完成情况已更新，正在刷新预览…');
         renderAdjustPanel();
         await previewAdjust();
@@ -449,6 +451,7 @@
       }
     } finally {
       a.applying = false;
+      state.busy = false;
       renderAdjustPanel();
     }
   }

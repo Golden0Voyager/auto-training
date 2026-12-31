@@ -8,7 +8,7 @@ const PlanView = require('../plan-view.js');
 const original = fs.readFileSync(path.join(__dirname, '..', 'plan.js'), 'utf8');
 const source = original.replace(
   "  if (document.readyState === 'loading') {",
-  '  window.__planTest = { state, generateWeek, generateRace, confirmDraft, validatePlanFile, previewAdjust, applyAdjust, setAdjustStrategy, activatePlan };\n\n' +
+  '  window.__planTest = { state, generateWeek, generateRace, confirmDraft, validatePlanFile, previewAdjust, applyAdjust, setAdjustStrategy, activatePlan, copyPlan };\n\n' +
   "  if (document.readyState === 'loading') {"
 );
 
@@ -410,4 +410,45 @@ test('applyAdjust copy keeps result.plan visible even when subsequent refresh fa
   assert.equal(controller.state.plan.id, 'copy-1');
   assert.equal(controller.state.currentPlanId, 'copy-1');
   assert.ok(nodes['plan-status'].textContent.includes('刷新失败'), nodes['plan-status'].textContent);
+});
+
+test("activatePlan and copyPlan are blocked while applyAdjust is in flight", async () => {
+  let resolveApply = null;
+  let activateCalls = 0;
+  let copyCalls = 0;
+  const { controller } = loadController({
+    applyPlanAdjust: () => new Promise((resolve) => {
+      resolveApply = () => resolve({ applied_count: 1, strategy: "conservative", plan_id: "p1", plan: { id: "p1", name: "P1", sessions: [] } });
+    }),
+    activatePlan: async () => { activateCalls += 1; return {}; },
+    copyPlan: async () => { copyCalls += 1; return { plan: { id: "copy-x" } }; },
+    getPlanCheck: async () => ({ check: null }),
+    getPlans: async () => ({ plans: [] }),
+  }, adjustViewStub);
+  controller.state.plan = { id: "p1", name: "P1", sessions: [] };
+  controller.state.currentPlanId = "p1";
+  controller.state.adjust.preview = adjustPreviewFixture({ plan_id: "p1" });
+  const applying = controller.applyAdjust();
+  assert.equal(controller.state.busy, true);
+  await controller.activatePlan("other");
+  await controller.copyPlan();
+  assert.equal(activateCalls, 0);
+  assert.equal(copyCalls, 0);
+  resolveApply();
+  await applying;
+  assert.equal(controller.state.busy, false);
+});
+
+test("in-place adjust on an unactivated copy preserves currentPlanId", async () => {
+  const { controller } = loadController({
+    applyPlanAdjust: async () => ({ applied_count: 1, strategy: "conservative", plan_id: "copy_unact", plan: { id: "copy_unact", name: "副本", sessions: [] }, changes: [] }),
+    getPlanCheck: async () => ({ check: null }),
+    getPlans: async () => ({ plans: [{ id: "orig", status: "active" }] }),
+  }, adjustViewStub);
+  controller.state.plan = { id: "copy_unact", name: "副本", sessions: [] };
+  controller.state.currentPlanId = "orig";
+  controller.state.adjust.preview = adjustPreviewFixture({ plan_id: "copy_unact" });
+  await controller.applyAdjust();
+  assert.equal(controller.state.plan.id, "copy_unact");
+  assert.equal(controller.state.currentPlanId, "orig");
 });

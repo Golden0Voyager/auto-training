@@ -134,7 +134,7 @@
    - `slot` 的邻日 `d - 1` 和 `d + 1` 在**当前工作副本**中都不为强度课且 `session_type != "long"`（`d + 1` 超出 `W_future` 即 `today + 7` 时，取该计划 `date == today + 7` 的原计划课判断；若没有该日课程则视为安全）；
    - 计算周量预算：`baseline_weekly_km = snapshot["baseline_weekly_km"]`（从快照读取，不在规则函数里查库）。当前 `orig_future_km` 用当前工作副本的 `W_future` 非 race 跑步跑量（不含 race）计算，`cap_km = max(orig_future_km, baseline_weekly_km or 0.0) * 1.05`。
    - 将 `slot` 暂设为本漏课的 `session_type`、`intensity`（按 `plan_generate` 的 `INTENSITY_BY_TYPE` 映射：`long → moderate`，`tempo/interval → hard`）、`target_pace`（按 `plan_generate.PACE_KEY_BY_TYPE`：easy/long 用 `E`，tempo 用 `T`，interval 用 `I`，从 `paces` 生成区间；无对应配速区间则为 `None`）、`distance_km = 漏课原 distance_km`（若原漏课距离为空则跳过该候选，不补无距离强度课）。
-   - 加入顺补课后的总未来跑量 `total_km` 若超过 `cap_km`（容差 0.05 km）：只压缩 `W_future` 内其他 `easy` 课（不含本顺补课）的 `distance_km`，按各 easy 课当前距离占比等比下调，且每节 easy 下限为 `2.0 km`（低于 2.0 km 会导致该 easy 消失，因此下限取 `max(2.0, round(..., 1))`）。若压缩后 `total_km` 仍高于 `cap_km + 0.05`，放弃该格子候选，恢复工作副本，继续尝试下一个 `d`；所有格子都不行则放弃该漏课并写 `warnings`。
+   - 加入顺补课后的总未来跑量 `total_km` 若超过 `cap_km`（容差 0.05 km）：只压缩 `W_future` 内其他 `easy` 课（不含本顺补课）的 `distance_km`，按各 easy 课当前距离占比等比下调，且每节 easy 下限为 `2.0 km`（低于 2.0 km 会导致该 easy 消失，因此下限取 `max(2.0, round(..., 1))`）。四舍五入到 0.1 km 后若因合计尾差超出 `cap_km`，先从仍高于 `2.0 km` 的 easy 课中按 `0.1 km` 步长（优先减当前最大者）回收尾差；回收后仍高于 `cap_km + 0.05` 才放弃该格子候选，恢复工作副本，继续尝试下一个 `d`；所有格子都不行则放弃该漏课并写 `warnings`。
    - 格子确认后：`slot` 的 `notes` 按备注规则处理（原 notes 为空或属于默认文案集 → `"{新课型默认文案}（补 {MM-DD}）"`，否则保留用户自定义备注）；在 `changes` 对应项的 `reasons` 写明「顺延补 {原漏课日期} 漏跑的{课型标签}，借用原休息日」。标记 `meta.catch_up_applied = True` 并结束本步（只补 1 节）。
 
 **第 4 步：强度间隔护栏第二遍（共用规则）**
@@ -228,7 +228,7 @@
     4. 若源 `plan.read_only` 为真：调用 `plans` 中抽出的无提交内部函数 `_copy_plan_rows(conn, user_id, plan_id) -> str` 创建副本（沿用现有 `COPY_SUFFIX = "（副本）"`、`source="manual"`、`read_only=0`、`status='active'`；副本课次的 `completed_activity_id` 仅普通副本按原逻辑置 `NULL`（微调副本保留完成关联），因未来课本来就不带完成关联，微调规则也只改未来 `completed_activity_id IS NULL` 的课，过去历史不动，不受影响）。目标 `plan_id` 改为新 `copy_id`。
     5. 在事务内用纯 SELECT 读取目标计划的最新 `sessions`，构造目标快照并重新运行 `build_adjustment(target_snapshot, strategy, today)`（这样副本新生成的 `session_id` 自然正确，不依赖预览里的旧 ID）。
     6. 对返回的每个 change 执行 `UPDATE plan_sessions SET session_type=?, distance_km=?, duration_min=?, target_pace=?, intensity=?, notes=?, updated_at=? WHERE id=? AND plan_id=? AND user_id=? AND completed_activity_id IS NULL`（最后这个 `completed_activity_id IS NULL` 是兜底防误写已跑课；若某条影响行数为 0 则抛 `FingerprintMismatchError` 触发整体回滚并由 `api.py` 映射返回 409）。
-    7. 仅当第 4 步发生了复制时：调用 `save_profile(conn, user_id, {"current_plan_id": target_id}, commit=False)` 把新副本设为当前计划（`save_profile` 按第 6 节加 `commit: bool = True` 可选参数，默认行为完全不变）。若目标是原本就可编辑的计划，即使它不是当前 `current_plan_id`，也只更新该计划本身，不偷偷切换当前计划。
+    7. 仅当第 4 步发生了复制时：调用 `save_profile(conn, user_id, {"current_plan_id": target_id}, commit=False)` 把新副本设为当前计划（`save_profile` 按第 6 节加 `commit: bool = True` 可选参数，默认行为完全不变）。若目标是原本就可编辑的计划，即使它不是当前 `current_plan_id`（例如正在预览未激活副本），前端原地更新时也只更新 `state.plan`、保留 `state.currentPlanId`，不偷偷切换当前计划；后端 apply 在请求期间同时占用 `state.busy`，阻断并发的计划激活/复制操作。
     8. 更新目标 `training_plans.updated_at = now`（仅当有课次变更或发生复制时更新，若 `applied_count == 0` 且未复制则原样提交空操作）。
     9. `conn.commit()`。以上第 2～8 步统一包在 `try/except` 中，任何异常（含第 3、6 步主动抛出的 `FingerprintMismatchError`）都先执行 `conn.rollback()` 再原样 `raise`（`api.py` 将 `FingerprintMismatchError` 映射为 HTTP 409，其余非 `HTTPException` 异常返回 500），确保不留下半成品副本或半套 UPDATE。
 - 响应 200：
