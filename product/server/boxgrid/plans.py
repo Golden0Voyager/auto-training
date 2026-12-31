@@ -429,72 +429,82 @@ def activate_plan(
     return _plan_payload(conn, user_id, row)
 
 
-def copy_plan(
-    conn: sqlite3.Connection, user_id: str, plan_id: str
-) -> dict:
+def get_plan(conn: sqlite3.Connection, user_id: str, plan_id: str) -> dict:
+    row = _plan_row(conn, user_id, plan_id)
+    return _plan_payload(conn, user_id, row)
+
+
+def _copy_plan_rows(conn: sqlite3.Connection, user_id: str, plan_id: str) -> str:
     original = _plan_row(conn, user_id, plan_id)
     copy_id = f"manual:{user_id}:{uuid4().hex}"
     now = _now()
-    with conn:
+    conn.execute(
+        """
+        INSERT INTO training_plans (
+          id, user_id, source, name, goal_type, race_date, target_time,
+          start_date, end_date, current_week, status, external_id,
+          read_only, raw_json, created_at, updated_at
+        ) VALUES (?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?, 'active', NULL, 0, NULL, ?, ?)
+        """,
+        (
+            copy_id,
+            user_id,
+            f"{original['name']}{COPY_SUFFIX}",
+            original["goal_type"],
+            original["race_date"],
+            original["target_time"],
+            original["start_date"],
+            original["end_date"],
+            original["current_week"],
+            now,
+            now,
+        ),
+    )
+    rows = conn.execute(
+        """
+        SELECT * FROM plan_sessions
+        WHERE plan_id = ? AND user_id = ?
+        ORDER BY date IS NULL, date, week_index, day_of_week, external_id
+        """,
+        (plan_id, user_id),
+    ).fetchall()
+    for position, row in enumerate(rows, start=1):
         conn.execute(
             """
-            INSERT INTO training_plans (
-              id, user_id, source, name, goal_type, race_date, target_time,
-              start_date, end_date, current_week, status, external_id,
-              read_only, raw_json, created_at, updated_at
-            ) VALUES (?, ?, 'manual', ?, ?, ?, ?, ?, ?, ?, 'active', NULL, 0, NULL, ?, ?)
+            INSERT INTO plan_sessions (
+              id, plan_id, user_id, week_index, day_of_week, date,
+              session_type, distance_km, duration_min, target_pace,
+              intensity, notes, source, external_id, confirmed,
+              completed_activity_id, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, NULL, ?, ?)
             """,
             (
+                f"{copy_id}:s{position:03d}",
                 copy_id,
                 user_id,
-                f"{original['name']}{COPY_SUFFIX}",
-                original["goal_type"],
-                original["race_date"],
-                original["target_time"],
-                original["start_date"],
-                original["end_date"],
-                original["current_week"],
+                row["week_index"],
+                row["day_of_week"],
+                row["date"],
+                row["session_type"],
+                row["distance_km"],
+                row["duration_min"],
+                row["target_pace"],
+                row["intensity"],
+                row["notes"],
+                row["external_id"],
+                row["confirmed"],
                 now,
                 now,
             ),
         )
-        rows = conn.execute(
-            """
-            SELECT * FROM plan_sessions
-            WHERE plan_id = ? AND user_id = ?
-            ORDER BY date IS NULL, date, week_index, day_of_week, external_id
-            """,
-            (plan_id, user_id),
-        ).fetchall()
-        for position, row in enumerate(rows, start=1):
-            conn.execute(
-                """
-                INSERT INTO plan_sessions (
-                  id, plan_id, user_id, week_index, day_of_week, date,
-                  session_type, distance_km, duration_min, target_pace,
-                  intensity, notes, source, external_id, confirmed,
-                  completed_activity_id, created_at, updated_at
-                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'manual', ?, ?, NULL, ?, ?)
-                """,
-                (
-                    f"{copy_id}:s{position:03d}",
-                    copy_id,
-                    user_id,
-                    row["week_index"],
-                    row["day_of_week"],
-                    row["date"],
-                    row["session_type"],
-                    row["distance_km"],
-                    row["duration_min"],
-                    row["target_pace"],
-                    row["intensity"],
-                    row["notes"],
-                    row["external_id"],
-                    row["confirmed"],
-                    now,
-                    now,
-                ),
-            )
+    return copy_id
+
+
+def copy_plan(
+    conn: sqlite3.Connection, user_id: str, plan_id: str
+) -> dict:
+    with conn:
+        copy_id = _copy_plan_rows(conn, user_id, plan_id)
     copied = _plan_row(conn, user_id, copy_id)
     return _plan_payload(conn, user_id, copied)
 

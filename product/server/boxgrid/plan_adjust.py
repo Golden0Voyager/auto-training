@@ -4,19 +4,25 @@ import copy
 import hashlib
 import json
 import sqlite3
-from datetime import date, datetime, timedelta, tzinfo
+from datetime import UTC, date, datetime, timedelta, tzinfo
 from typing import Any
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-from .plan_match import RUNNING_TYPES
-from .plans import SESSION_FIELDS
-from .profile_service import load_profile
+from . import today as today_service
+from .plan_match import RUNNING_TYPES, match_plan_activities
+from .plans import SESSION_FIELDS, _copy_plan_rows, get_plan
+from .profile_service import load_profile, save_profile
 
 STRATEGIES = ("conservative", "catch_up")
 QUALITY_CATCH_UP_TYPES = {"tempo", "interval", "long"}
 HARD_RUN_TYPES = {"tempo", "interval", "race"}
 EDITABLE_KEYS = (
-    "session_type", "distance_km", "duration_min", "target_pace", "intensity", "notes",
+    "session_type",
+    "distance_km",
+    "duration_min",
+    "target_pace",
+    "intensity",
+    "notes",
 )
 COMPLETION_LOW_RATIO = 0.70
 VOLUME_SURGE_RATIO = 1.30
@@ -26,15 +32,25 @@ MIN_RUN_DISTANCE_KM = 2.0
 MAX_CATCH_UP = 1
 CATCH_UP_VOLUME_CAP_RATIO = 1.05
 DEFAULT_SESSION_NOTES = {
-    "easy": "轻松跑", "long": "长距离", "tempo": "乳酸阈值",
-    "interval": "间歇", "rest": "休息", "strength": "力量训练",
+    "easy": "轻松跑",
+    "long": "长距离",
+    "tempo": "乳酸阈值",
+    "interval": "间歇",
+    "rest": "休息",
+    "strength": "力量训练",
 }
 DEFAULT_NOTES_VALUES = frozenset(DEFAULT_SESSION_NOTES.values()) | {
-    "节奏跑", "马拉松配速节奏", "比赛日",
+    "节奏跑",
+    "马拉松配速节奏",
+    "比赛日",
 }
 PACE_KEY_BY_TYPE = {"easy": "E", "long": "E", "tempo": "T", "interval": "I"}
 INTENSITY_BY_TYPE = {
-    "easy": "easy", "long": "moderate", "tempo": "hard", "interval": "hard", "rest": "easy",
+    "easy": "easy",
+    "long": "moderate",
+    "tempo": "hard",
+    "interval": "hard",
+    "rest": "easy",
 }
 
 
@@ -93,9 +109,7 @@ def _pace_band(paces: Any, key: str) -> str | None:
     return f"{fast}-{slow}"
 
 
-def load_snapshot(
-    conn: sqlite3.Connection, user_id: str, plan_id: str, today: date
-) -> dict[str, Any]:
+def load_snapshot(conn: sqlite3.Connection, user_id: str, plan_id: str, today: date) -> dict[str, Any]:
     """Read snapshot via pure SELECT queries. Never writes or commits."""
     plan_row = conn.execute(
         "SELECT * FROM training_plans WHERE id = ? AND user_id = ?",
@@ -134,11 +148,7 @@ def load_snapshot(
         if local_day is None:
             continue
         raw_m = row["distance_m"]
-        dist_m = (
-            float(raw_m)
-            if isinstance(raw_m, (int, float)) and not isinstance(raw_m, bool)
-            else 0.0
-        )
+        dist_m = float(raw_m) if isinstance(raw_m, (int, float)) and not isinstance(raw_m, bool) else 0.0
         if baseline_start <= local_day <= today:
             baseline_m += dist_m
         if past_start <= local_day <= past_end:
@@ -200,16 +210,12 @@ def compute_fingerprint(snapshot: dict[str, Any]) -> str:
     canonical = {
         "plan": snapshot["plan"],
         "sessions": sorted(snapshot["sessions"], key=lambda s: str(s["id"])),
-        "past_activities": sorted(
-            snapshot["past_activities"], key=lambda a: int(a["id"])
-        ),
+        "past_activities": sorted(snapshot["past_activities"], key=lambda a: int(a["id"])),
         "classifications": snapshot["classifications"],
         "paces": snapshot["paces"],
         "baseline_weekly_km": snapshot["baseline_weekly_km"],
     }
-    raw = json.dumps(
-        canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":")
-    )
+    raw = json.dumps(canonical, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
     return hashlib.sha256(raw.encode("utf-8")).hexdigest()
 
 
@@ -255,21 +261,29 @@ def _record(item: dict, patch: dict[str, Any], reasons_by_id: dict[str, list[str
         bucket.append(reason)
 
 
-def _downgrade_easy(
-    item: dict, paces: Any, reasons_by_id: dict[str, list[str]], reason: str
-) -> None:
+def _downgrade_easy(item: dict, paces: Any, reasons_by_id: dict[str, list[str]], reason: str) -> None:
     new_notes = _notes_for_type_change(item, "easy")
-    _record(item, {
-        "session_type": "easy",
-        "intensity": "easy",
-        "target_pace": _pace_band(paces, "E"),
-        "notes": new_notes,
-    }, reasons_by_id, reason)
+    _record(
+        item,
+        {
+            "session_type": "easy",
+            "intensity": "easy",
+            "target_pace": _pace_band(paces, "E"),
+            "notes": new_notes,
+        },
+        reasons_by_id,
+        reason,
+    )
 
 
 def _apply_conservative_scale(
-    work: list[dict], strategy: str, start: date, end: date,
-    ratio: float | None, warnings: list[str], reasons_by_id: dict[str, list[str]],
+    work: list[dict],
+    strategy: str,
+    start: date,
+    end: date,
+    ratio: float | None,
+    warnings: list[str],
+    reasons_by_id: dict[str, list[str]],
 ) -> None:
     if strategy != "conservative":
         return
@@ -304,10 +318,19 @@ def _apply_conservative_scale(
             continue
         if new_km < MIN_RUN_DISTANCE_KM:
             new_notes = _notes_for_type_change(item, "rest")
-            _record(item, {
-                "session_type": "rest", "distance_km": None, "duration_min": None,
-                "target_pace": None, "intensity": "easy", "notes": new_notes,
-            }, reasons_by_id, "按比例调整后距离不足 2 km，建议转为休息")
+            _record(
+                item,
+                {
+                    "session_type": "rest",
+                    "distance_km": None,
+                    "duration_min": None,
+                    "target_pace": None,
+                    "intensity": "easy",
+                    "notes": new_notes,
+                },
+                reasons_by_id,
+                "按比例调整后距离不足 2 km，建议转为休息",
+            )
         else:
             patch: dict[str, Any] = {"distance_km": new_km}
             if item.get("duration_min") is not None:
@@ -316,12 +339,18 @@ def _apply_conservative_scale(
 
 
 def _run_guardrails(
-    work: list[dict], snapshot: dict, today: date, start: date, end: date,
-    paces: Any, reasons_by_id: dict[str, list[str]],
+    work: list[dict],
+    snapshot: dict,
+    today: date,
+    start: date,
+    end: date,
+    paces: Any,
+    reasons_by_id: dict[str, list[str]],
 ) -> None:
     linked_type = {
         s["completed_activity_id"]: _stype(s)
-        for s in snapshot["sessions"] if s.get("completed_activity_id") is not None
+        for s in snapshot["sessions"]
+        if s.get("completed_activity_id") is not None
     }
     classes = snapshot.get("classifications", {}) or {}
     y = today - timedelta(days=1)
@@ -369,8 +398,14 @@ def _blocks_neighbor(sessions: list[dict], day: date) -> bool:
 
 
 def _apply_catch_up(
-    work: list[dict], snapshot: dict, missed: list[dict], today: date,
-    start: date, end: date, paces: Any, warnings: list[str],
+    work: list[dict],
+    snapshot: dict,
+    missed: list[dict],
+    today: date,
+    start: date,
+    end: date,
+    paces: Any,
+    warnings: list[str],
     reasons_by_id: dict[str, list[str]],
 ) -> dict[str, str] | None:
     placed: dict[str, str] | None = None
@@ -411,21 +446,30 @@ def _apply_catch_up(
             reasons_backup = copy.deepcopy(reasons_by_id)
             target_slot = next(s for s in work if s["id"] == slot["id"])
             cur_note = target_slot.get("notes")
-            if cur_note is None or (isinstance(cur_note, str) and (not cur_note.strip() or cur_note.strip() in DEFAULT_NOTES_VALUES)):
+            if cur_note is None or (
+                isinstance(cur_note, str) and (not cur_note.strip() or cur_note.strip() in DEFAULT_NOTES_VALUES)
+            ):
                 note_val = new_default_note
             else:
                 note_val = cur_note
-            target_slot.update({
-                "session_type": new_type, "distance_km": new_km, "duration_min": None,
-                "target_pace": new_pace, "intensity": new_intensity, "notes": note_val,
-            })
+            target_slot.update(
+                {
+                    "session_type": new_type,
+                    "distance_km": new_km,
+                    "duration_min": None,
+                    "target_pace": new_pace,
+                    "intensity": new_intensity,
+                    "notes": note_val,
+                }
+            )
             reasons_by_id.setdefault(str(target_slot["id"]), []).append(
                 f"顺延补 {m_date_iso} 漏跑的{DEFAULT_SESSION_NOTES.get(new_type, new_type)}，借用原休息日（建议参考）"
             )
 
             cap_km = max(orig_future_km, float(baseline)) * CATCH_UP_VOLUME_CAP_RATIO
             adjustable = [
-                s for s in work
+                s
+                for s in work
                 if str(s["id"]) != str(target_slot["id"])
                 and s.get("completed_activity_id") is None
                 and _as_date(s.get("date")) is not None
@@ -506,12 +550,15 @@ def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> di
 
     ratio = (past_act_km / past_planned_km) if past_planned_km > 0 else None
     missed = [
-        s for s in original_sessions
-        if (_as_date(s.get("date")) is not None
+        s
+        for s in original_sessions
+        if (
+            _as_date(s.get("date")) is not None
             and past_start <= _as_date(s.get("date")) <= past_end
             and _stype(s) in QUALITY_CATCH_UP_TYPES
             and s.get("completed_activity_id") is None
-            and past_act_by_day.get(_as_date(s.get("date")).isoformat(), 0) == 0)
+            and past_act_by_day.get(_as_date(s.get("date")).isoformat(), 0) == 0
+        )
     ]
     missed.sort(key=lambda s: (_as_date(s.get("date")).isoformat(), s.get("week_index") or 0, str(s["id"])))
 
@@ -524,9 +571,7 @@ def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> di
     pre_catchup_reasons = copy.deepcopy(reasons_by_id)
     catch_up_info: dict[str, str] | None = None
     if strategy == "catch_up":
-        catch_up_info = _apply_catch_up(
-            work, snapshot, missed, today, start, end, paces, warnings, reasons_by_id
-        )
+        catch_up_info = _apply_catch_up(work, snapshot, missed, today, start, end, paces, warnings, reasons_by_id)
     # 第 4 步：强度护栏第二遍 + 顺补兜底校验
     _run_guardrails(work, snapshot, today, start, end, paces, reasons_by_id)
     if catch_up_info is not None:
@@ -544,24 +589,29 @@ def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> di
         sid = str(item["id"])
         orig = before_map[sid]
         if item.get("duration_min") is not None and (
-            item.get("distance_km") != orig.get("distance_km")
-            or _stype(item) != _stype(orig)
+            item.get("distance_km") != orig.get("distance_km") or _stype(item) != _stype(orig)
         ):
             item["duration_min"] = None
         before = _view(orig)
         after = _view(item)
         if before == after:
             continue
-        if item.get("completed_activity_id") is not None or _as_date(item.get("date")) is None or _as_date(item.get("date")) < today:
+        if (
+            item.get("completed_activity_id") is not None
+            or _as_date(item.get("date")) is None
+            or _as_date(item.get("date")) < today
+        ):
             # 防御性保护：绝不输出历史或无日期或已完成课变更
             continue
-        changes.append({
-            "session_id": sid,
-            "date": item.get("date"),
-            "before": before,
-            "after": after,
-            "reasons": reasons_by_id.get(sid, []),
-        })
+        changes.append(
+            {
+                "session_id": sid,
+                "date": item.get("date"),
+                "before": before,
+                "after": after,
+                "reasons": reasons_by_id.get(sid, []),
+            }
+        )
 
     meta: dict[str, Any] = {
         "past_planned_km": round(past_planned_km, 1),
@@ -575,3 +625,157 @@ def build_adjustment(snapshot: dict[str, Any], strategy: str, today: date) -> di
         "message": None if changes else "未来 7 天课表已符合近期完成情况，无需调整",
     }
     return {"changes": changes, "meta": meta}
+
+
+def _fetch_plan_row(conn: sqlite3.Connection, user_id: str, plan_id: str) -> sqlite3.Row:
+    row = conn.execute(
+        "SELECT * FROM training_plans WHERE id = ? AND user_id = ?",
+        (plan_id, user_id),
+    ).fetchone()
+    if row is None:
+        raise KeyError(plan_id)
+    return row
+
+
+def _require_active_plan(conn: sqlite3.Connection, user_id: str, plan_id: str) -> sqlite3.Row:
+    row = _fetch_plan_row(conn, user_id, plan_id)
+    if row["status"] != "active":
+        raise ValueError("只能微调当前进行中的计划")
+    return row
+
+
+def _validate_no_data(snapshot: dict, today: date) -> None:
+    past_start = today - timedelta(days=7)
+    past_end = today - timedelta(days=1)
+    end = today + timedelta(days=6)
+    has_past_plan_run = False
+    has_future_plan_run = False
+    for s in snapshot["sessions"]:
+        d = _as_date(s.get("date"))
+        if d is None or _stype(s) not in RUNNING_TYPES:
+            continue
+        if past_start <= d <= past_end:
+            has_past_plan_run = True
+        if today <= d <= end:
+            has_future_plan_run = True
+    if not has_past_plan_run and not snapshot["past_activities"] and not has_future_plan_run:
+        raise ValueError("最近一周没有可用于微调的课表或跑步记录")
+
+
+def _resolve_today(conn: sqlite3.Connection, user_id: str, today: date | None) -> date:
+    if today is not None:
+        return today
+    return today_service.local_today(load_profile(conn, user_id))
+
+
+def preview_plan_adjustment(
+    conn: sqlite3.Connection,
+    user_id: str,
+    plan_id: str,
+    strategy: str,
+    today: date | None = None,
+) -> dict[str, Any]:
+    if strategy not in STRATEGIES:
+        raise ValueError(f"不支持的微调模式: {strategy}")
+    row = _require_active_plan(conn, user_id, plan_id)
+    day = _resolve_today(conn, user_id, today)
+    match_plan_activities(conn, user_id, plan_id)
+    snapshot = load_snapshot(conn, user_id, plan_id, day)
+    _validate_no_data(snapshot, day)
+    result = build_adjustment(snapshot, strategy, day)
+    return {
+        "plan_id": plan_id,
+        "strategy": strategy,
+        "window": {
+            "past_start": (day - timedelta(days=7)).isoformat(),
+            "past_end": (day - timedelta(days=1)).isoformat(),
+            "start": day.isoformat(),
+            "end": (day + timedelta(days=6)).isoformat(),
+        },
+        "requires_copy": bool(row["read_only"]),
+        "base_fingerprint": compute_fingerprint(snapshot),
+        "changes": result["changes"],
+        "meta": result["meta"],
+    }
+
+
+def apply_plan_adjustment(
+    conn: sqlite3.Connection,
+    user_id: str,
+    plan_id: str,
+    strategy: str,
+    base_fingerprint: str,
+    today: date | None = None,
+) -> dict[str, Any]:
+    mismatch_msg = "计划课表或完成情况已变化，请重新生成微调预览"
+    if strategy not in STRATEGIES:
+        raise ValueError(f"不支持的微调模式: {strategy}")
+    _require_active_plan(conn, user_id, plan_id)
+    day = _resolve_today(conn, user_id, today)
+
+    # 事务外同步匹配并预检指纹（match_plan_activities 内部会提交事务）
+    match_plan_activities(conn, user_id, plan_id)
+    pre_snapshot = load_snapshot(conn, user_id, plan_id, day)
+    if compute_fingerprint(pre_snapshot) != base_fingerprint:
+        raise FingerprintMismatchError(mismatch_msg)
+
+    if conn.in_transaction:
+        conn.rollback()
+    conn.execute("BEGIN IMMEDIATE")
+    try:
+        _require_active_plan(conn, user_id, plan_id)
+        in_snapshot = load_snapshot(conn, user_id, plan_id, day)
+        if compute_fingerprint(in_snapshot) != base_fingerprint:
+            raise FingerprintMismatchError(mismatch_msg)
+        _validate_no_data(in_snapshot, day)
+
+        read_only = bool(in_snapshot["plan"]["read_only"])
+        target_id = _copy_plan_rows(conn, user_id, plan_id) if read_only else plan_id
+        target_snapshot = load_snapshot(conn, user_id, target_id, day) if read_only else in_snapshot
+        result = build_adjustment(target_snapshot, strategy, day)
+
+        now_iso = datetime.now(UTC).isoformat()
+        applied: list[dict[str, Any]] = []
+        for change in result["changes"]:
+            after = change["after"]
+            cur = conn.execute(
+                "UPDATE plan_sessions SET session_type = ?, distance_km = ?,"
+                " duration_min = ?, target_pace = ?, intensity = ?, notes = ?,"
+                " updated_at = ? WHERE id = ? AND plan_id = ? AND user_id = ?"
+                " AND completed_activity_id IS NULL",
+                (
+                    after["session_type"],
+                    after["distance_km"],
+                    after["duration_min"],
+                    after["target_pace"],
+                    after["intensity"],
+                    after["notes"],
+                    now_iso,
+                    change["session_id"],
+                    target_id,
+                    user_id,
+                ),
+            )
+            if cur.rowcount != 1:
+                raise FingerprintMismatchError(mismatch_msg)
+            applied.append(change)
+
+        if read_only:
+            save_profile(conn, user_id, {"current_plan_id": target_id}, commit=False)
+        if applied or read_only:
+            conn.execute(
+                "UPDATE training_plans SET updated_at = ? WHERE id = ? AND user_id = ?",
+                (now_iso, target_id, user_id),
+            )
+        conn.commit()
+    except Exception:
+        conn.rollback()
+        raise
+
+    return {
+        "applied_count": len(applied),
+        "strategy": strategy,
+        "plan_id": target_id,
+        "plan": get_plan(conn, user_id, target_id),
+        "changes": applied,
+    }
