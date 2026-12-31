@@ -1,6 +1,6 @@
-import pytest
-
 from pathlib import Path
+
+import pytest
 
 from boxgrid.shoe_catalog import Catalog, load_catalog, validate_catalog
 
@@ -179,3 +179,54 @@ def test_same_name_two_variants_is_ambiguous(conn, tmp_path):
     assert result["status"] == "ambiguous"
     assert len(result["candidates"]) == 2
     assert result["model"] is None
+
+
+EXPECTED = [
+    ("qiaodan", "飞影 Plaid 2.0", "2", "standard", "qiaodan.plaid2"),
+    ("qiaodan", "飞影 PB 4.0", "4", "standard", "qiaodan.pb4"),
+    ("anta", "C202 6代", "6", "standard", "anta.c202v6"),
+    ("do-win", "跑吧 3.0", "3", "standard", "do-win.paoba3"),
+    ("qiaodan", "强风2 PRO", "2", "pro", "qiaodan.qf2pro"),
+    ("xtep", "一体成型 3代", "3", "standard", "xtep.yttc3"),
+    ("li-ning", "李宁赤兔 7", "7", "standard", "li-ning.ct7"),
+    ("qiaodan", "强风3 TR", "3", "tr", "qiaodan.qf3tr"),
+    ("anta", "柏油路霸 2", "2", "standard", "anta.bylb2"),
+    ("do-win", "多威六边形", "1", "standard", "do-win.dw6"),
+    ("xtep", "2000公里 2代", "2", "standard", "xtep.xk2000"),
+    ("anta", "探野 PRO V2", "2", "pro", "anta.typrov2"),
+    ("anta", "探野 1代", "1", "standard", "anta.ty1"),
+]
+
+
+def test_all_seed_models_import_and_match(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 13
+    for brand, name, generation, variant, model_id in EXPECTED:
+        result = match_model(
+            conn, brand=brand, name=name, generation=generation, variant=variant
+        )
+        assert result["status"] == "matched", name
+        assert result["model"]["id"] == model_id, name
+
+
+def test_cli_catalog_validate_reports_seed(capsys):
+    from boxgrid.cli import main
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR
+
+    assert main(["catalog", "validate", "--data", str(DEFAULT_CATALOG_DIR)]) == 0
+    assert "CSV 校验通过：13 款型号" in capsys.readouterr().out
+
+
+def test_cli_catalog_validate_exits_nonzero_on_errors(tmp_path, capsys):
+    from boxgrid.cli import main
+
+    write_minimal_catalog(tmp_path)
+    (tmp_path / "shoe_aliases.csv").write_text(
+        "model_id,brand_id,alias,alias_type,source_id\n"
+        "qiaodan.pb4,qiaodan,飞影PB4,abbreviation,missing-source\n",
+        encoding="utf-8",
+    )
+    assert main(["catalog", "validate", "--data", str(tmp_path)]) == 1
+    assert "来源引用不存在" in capsys.readouterr().out
