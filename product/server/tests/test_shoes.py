@@ -208,3 +208,33 @@ def test_life_edit_only_keeps_nickname_manual_off(conn, seeded_gear):
     assert updated["life_km"] == 900
     assert updated["life_km_manual"] == 1
     assert updated["nickname_manual"] == 0
+
+
+def test_low_confidence_model_is_not_auto_backfilled(conn, tmp_path):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import import_catalog
+    from tests.test_shoe_catalog import write_minimal_catalog
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace(",high,2026-12-31,1", ",low,2026-12-31,1"), encoding="utf-8"
+    )
+    import_catalog(conn, tmp_path)
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_low", "u_local", "飞影 PB 4.0", "now", "now"),
+    )
+    shoes.backfill_model_links(conn, "u_local")
+    row = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_low")
+    assert row["model_id"] is None
+
+
+def test_create_shoe_with_unknown_life_keeps_life_unknown(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    created = shoes.create_shoe(conn, "u_local", "qiaodan.fy5", nickname="未知寿命鞋")
+    assert created["life_km"] is None
+    assert created["remaining_km"] is None
