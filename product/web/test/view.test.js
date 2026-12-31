@@ -296,3 +296,17 @@ test('unmatched legacy shoe is marked in the list', () => {
   }]);
   assert.ok(html.includes('未匹配型号'));
 });
+
+test('match card marks blank traits as pending instead of defaults', () => {
+  const html = V.renderShoeMatch({
+    status: 'matched',
+    model: {
+      id: 'qiaodan.pb5',
+      spec: { name: '飞影 PB 5.0', brand: 'Qiaodan', traits: null },
+      measurements: [],
+      sources: [],
+    },
+  });
+  assert.ok(html.includes('六维评分待补'));
+  assert.ok(!html.includes('缓震 3'));
+});
