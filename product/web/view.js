@@ -326,6 +326,10 @@
       const edit =
         '<details class="shoe__edit">' +
           '<summary>改鞋</summary>' +
+          '<label class="shoe__field">昵称 ' +
+            '<input class="js-nickname" type="text" maxlength="160" value="' +
+              esc(shoe.nickname) + '">' +
+          '</label>' +
           '<label class="shoe__field">寿命 km ' +
             '<input class="js-life" type="number" min="1" step="10" value="' +
               esc(shoe.life_km == null ? '' : shoe.life_km) + '">' +

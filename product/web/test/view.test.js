@@ -255,3 +255,18 @@ test('not found never claims a match and asks to check generation', () => {
   assert.ok(!html.includes('已自动匹配'));
   assert.ok(!html.includes('js-add-model'));
 });
+
+test('shoe list exposes an editable nickname field with escaped value', () => {
+  const html = V.renderShoes([{
+    id: 'shoe_manual_1',
+    nickname: '比赛 <鞋>',
+    status: 'active',
+    display_km: 0,
+    remaining_km: 800,
+    lifeKm: 800,
+    life_km: 800,
+  }]);
+  assert.ok(html.includes('js-nickname'));
+  assert.ok(!html.includes('比赛 <鞋>'));
+  assert.ok(html.includes('比赛 &lt;鞋&gt;'));
+});
