@@ -525,3 +525,107 @@ def test_qiaodan_2025_key_specs_present(conn):
     assert (ft2["weightG"], ft2["stackF"], ft2["stackR"], ft2["drop"]) == (195, 18, 23, 5)
     assert models["qiaodan.ft2pro"]["spec"]["drop"] == 5
     assert models["qiaodan.fypro2"]["spec"]["weightG"] == 241
+
+
+def test_pb5_release_year_is_2025(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    row = conn.execute(
+        "SELECT release_year FROM shoe_models WHERE id = 'qiaodan.pb5'"
+    ).fetchone()
+    assert row["release_year"] == 2025
+
+
+def test_qf3pro_measurement_does_not_mix_stack_source(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    model = models_by_id(conn, ["qiaodan.qf3pro"])["qiaodan.qf3pro"]
+    assert model["spec"]["stackR"] == 32
+    assert model["spec"]["stackF"] == 24
+    row = next(
+        item
+        for item in model["measurements"]
+        if item["size_system"] == "EU" and item["size_value"] == "42"
+    )
+    assert row["weight_g"] == 214
+    assert row["stack_heel_mm"] is None
+    assert row["stack_forefoot_mm"] is None
+
+
+def test_unofficial_sources_are_not_labelled_official(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    rows = conn.execute(
+        "SELECT source_type FROM shoe_sources WHERE source_id = 'jdwiki'"
+    ).fetchall()
+    assert rows
+    assert all(row["source_type"] == "community" for row in rows)
+
+
+def test_recommendation_eligibility_and_missing_fields(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    models = models_by_id(conn, ["qiaodan.pb4", "qiaodan.pb5", "qiaodan.qf3pro"])
+    assert models["qiaodan.pb4"]["recommendable"] is True
+    assert models["qiaodan.pb4"]["missing_fields"] == []
+    pb5 = models["qiaodan.pb5"]
+    assert pb5["recommendable"] is False
+    assert "lifeKm" in pb5["missing_fields"]
+    assert "maxDistanceKm" in pb5["missing_fields"]
+    assert "traits.cushion" in pb5["missing_fields"]
+    assert "参考寿命未知" in pb5["exclusion_reasons"]
+    qf3pro = models["qiaodan.qf3pro"]
+    assert qf3pro["recommendable"] is False
+    assert "型号置信度低" in qf3pro["exclusion_reasons"]
+
+
+def test_match_result_exposes_recommendation_status(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    pb5 = match_model(conn, brand="Qiaodan", name="飞影 PB 5.0", generation="5")
+    assert pb5["status"] == "matched"
+    assert pb5["recommendable"] is False
+    assert pb5["missing_fields"]
+    assert pb5["exclusion_reasons"]
+    pb4 = match_model(conn, brand="Qiaodan", name="飞影 PB 4.0", generation="4")
+    assert pb4["recommendable"] is True
+    assert pb4["missing_fields"] == []
+
+
+def test_new_models_have_field_level_sources(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    expected = {
+        "qiaodan.pb5": {
+            "release_year", "weight_g", "stack_heel_mm", "drop_mm",
+            "foam_tech", "plate_type", "outsole_tech",
+        },
+        "qiaodan.fypro2": {"weight_g", "foam_tech", "plate_type", "outsole_tech"},
+        "qiaodan.fy5": {"foam_tech", "plate_type"},
+        "qiaodan.qf3pro": {
+            "weight_g", "stack_heel_mm", "drop_mm", "foam_tech",
+            "plate_type", "upper_tech", "outsole_tech",
+        },
+        "qiaodan.qf3": {"stack_heel_mm", "drop_mm", "foam_tech", "plate_type"},
+        "qiaodan.ft2pro": {
+            "weight_g", "drop_mm", "foam_tech", "plate_type", "outsole_tech",
+        },
+        "qiaodan.ft2": {
+            "weight_g", "stack_heel_mm", "drop_mm", "foam_tech",
+            "plate_type", "upper_tech", "outsole_tech",
+        },
+    }
+    for model_id, fields in expected.items():
+        names = {
+            row["field_name"]
+            for row in conn.execute(
+                "SELECT field_name FROM shoe_sources WHERE model_id = ?", (model_id,)
+            ).fetchall()
+        }
+        assert fields <= names, (model_id, fields - names)
