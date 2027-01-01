@@ -84,44 +84,41 @@ qiaodan.ft2,jdwiki,upper_tech,community,京东消费决策中心：网布鞋面,
 qiaodan.ft2pro,launch,weight_g,review,极度配速：飞腾2 PRO 41 码 178g,https://weibo.com/ttarticle/p/show?id=2309405134981847449785,2026-12-31,medium,官方发布会报道
 qiaodan.fy1,official,identity,official,中乔官网：飞影家族来袭，带你全方位解锁巭PRO回弹科技（2021-03-17）,https://www.qiaodan.com/NewsInfo.aspx?Id=10344,2027-01-01,medium,2021-03-17 飞影家族云发布会；飞影 1.0 官方首发
 qiaodan.fy1,official,release_year,official,中乔官网：飞影家族来袭，带你全方位解锁巭PRO回弹科技（2021-03-17）,https://www.qiaodan.com/NewsInfo.aspx?Id=10344,2027-01-01,medium,2021-03-17 飞影家族云发布会；飞影 1.0 官方首发
-qiaodan.fy1,official,foam_tech,official,中乔官网：飞影家族来袭，带你全方位解锁巭PRO回弹科技（2021-03-17）,https://www.qiaodan.com/NewsInfo.aspx?Id=10344,2027-01-01,medium,2021-03-17 飞影家族云发布会；飞影 1.0 官方首发
+qiaodan.fy1,media,foam_tech,review,腾讯新闻：选择跑鞋，并没那么难！（2021-03-18）,https://news.qq.com/rain/a/20210318A0ECG200,2027-01-01,medium,明确列出“飞影跑鞋：巭PRO回弹科技”
 qiaodan.pb2,official,identity,official,中乔官网品牌活动：速度进化—飞影PB2.0暨国乔速度家族发布会（2022-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2022-02-22 官方发布会
 qiaodan.pb2,official,release_year,official,中乔官网品牌活动：速度进化—飞影PB2.0暨国乔速度家族发布会（2022-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2022-02-22 官方发布会
-qiaodan.pb2,official,foam_tech,official,中乔官网品牌活动：速度进化—飞影PB2.0暨国乔速度家族发布会（2022-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2022-02-22 官方发布会
+qiaodan.pb2,oeeee,foam_tech,review,奥一网/南方都市报：科技创新赋能运动品牌，飞影PB 2.0暨国乔速度家族发布（2022-02-23）,https://m.mp.oeeee.com/a/BAAFRD000020220223654703.html,2027-01-01,medium,报道明确：物理发泡超临界巭PRO中底科技
 qiaodan.pb2,media,identity,review,中新网上海：乔丹体育发布飞影PB 2.0：科技赋能创新，上演速度进化（2022-02-25）,https://www.sh.chinanews.com.cn/fzzx/2022-02-25/96328.shtml,2027-01-01,medium,2022-02-22 官方发布会
-qiaodan.pb2,official,plate_type,official,中乔官网品牌活动：速度进化—飞影PB2.0暨国乔速度家族发布会（2022-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2022-02-22 官方发布会
+qiaodan.pb2,oeeee,plate_type,review,奥一网/南方都市报：科技创新赋能运动品牌，飞影PB 2.0暨国乔速度家族发布（2022-02-23）,https://m.mp.oeeee.com/a/BAAFRD000020220223654703.html,2027-01-01,medium,报道明确：碳板翘度和宽度优化
 qiaodan.fy2,official,identity,official,中乔官网品牌活动：速度进化—飞影PB2.0暨国乔速度家族发布会（2022-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2022-02-22 与飞影PB2.0同场发布
 qiaodan.fy2,official,release_year,official,中乔官网品牌活动：速度进化—飞影PB2.0暨国乔速度家族发布会（2022-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2022-02-22 与飞影PB2.0同场发布
-qiaodan.fy2,official,foam_tech,official,中乔官网品牌活动：速度进化—飞影PB2.0暨国乔速度家族发布会（2022-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2022-02-22 与飞影PB2.0同场发布
 qiaodan.fy2,media,identity,review,中新网上海：乔丹体育发布飞影PB 2.0：科技赋能创新，上演速度进化（2022-02-25）,https://www.sh.chinanews.com.cn/fzzx/2022-02-25/96328.shtml,2027-01-01,medium,2022-02-22 与飞影PB2.0同场发布
 qiaodan.pb3,official,identity,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
 qiaodan.pb3,official,release_year,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
-qiaodan.pb3,official,foam_tech,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
+qiaodan.pb3,media,foam_tech,review,新华网：国乔巭科技家族发布会开启跑鞋科技宇宙（2023-02-24）,http://www.news.cn/fashion/20230224/c1f59372b8a84068a3d71db995e02108/c.html,2027-01-01,medium,明确提及飞影PB 3.0采用巭PRO回弹科技
 qiaodan.pb3,media,identity,review,新华网：国乔巭科技家族发布会开启跑鞋科技宇宙（2023-02-24）,http://www.news.cn/fashion/20230224/c1f59372b8a84068a3d71db995e02108/c.html,2027-01-01,medium,2023-02-22 官方发布会
-qiaodan.pb3,official,plate_type,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
+qiaodan.pb3,qq,plate_type,review,腾讯新闻：飞影PB 3.0及巭科技家族的发布，意味着什么？（2023-02-24）,https://news.qq.com/rain/a/20230224A02KOQ00,2027-01-01,medium,明确写到“动力系统由巭PRO+全掌碳板组成”
 qiaodan.plaid1,official,identity,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 发布会展示；2023-05-25 上市
 qiaodan.plaid1,official,release_year,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 发布会展示；2023-05-25 上市
-qiaodan.plaid1,official,foam_tech,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 发布会展示；2023-05-25 上市
+qiaodan.plaid1,sohu,foam_tech,review,搜狐：中乔飞影PLAID跑鞋上市，对飞影PB3.0的速度再进化！（2023-05-25）,https://www.sohu.com/a/678649509_346071,2027-01-01,medium,明确写到采用TPEE巭PRO超临界发泡材料
 qiaodan.plaid1,media,identity,review,新华网：国乔巭科技家族发布会开启跑鞋科技宇宙（2023-02-24）,http://www.news.cn/fashion/20230224/c1f59372b8a84068a3d71db995e02108/c.html,2027-01-01,medium,2023-02-22 发布会展示；2023-05-25 上市
-qiaodan.plaid1,official,plate_type,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 发布会展示；2023-05-25 上市
+qiaodan.plaid1,iranshao,plate_type,review,爱燃烧 iRanShao：国乔 飞影 Plaid 的顶款尝试,https://iranshao.com/7257.html,2027-01-01,medium,明确写到碳板采用与飞影 PB 3.0 同款配置
 qiaodan.fy3,official,identity,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
 qiaodan.fy3,official,release_year,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
-qiaodan.fy3,official,foam_tech,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
+qiaodan.fy3,sinamatrix,foam_tech,review,新浪新闻：中乔体育跑鞋矩阵 2023（2023-03）,https://k.sina.cn/article_1823348853_6cae1875020018jr9.html?from=fashion,2027-01-01,medium,明确写到飞影3.0中底采用巭TURBO泡棉
 qiaodan.fy3,media,identity,review,新华网：国乔巭科技家族发布会开启跑鞋科技宇宙（2023-02-24）,http://www.news.cn/fashion/20230224/c1f59372b8a84068a3d71db995e02108/c.html,2027-01-01,medium,2023-02-22 官方发布会
 qiaodan.fx12,official,identity,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
 qiaodan.fx12,official,release_year,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
-qiaodan.fx12,official,foam_tech,official,中乔官网品牌活动：科技助力每一步丨国乔巭科技家族发布会（2023-02-22）,https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3,2027-01-01,medium,2023-02-22 官方发布会
+qiaodan.fx12,sina,foam_tech,review,新浪新闻：中乔体育何以铸造体育用品行业的优势地位？新款跑鞋风行12给出答案（2023-06-06）,https://news.sina.com.cn/sx/2023-06-06/detail-imywimzp1500771.shtml,2027-01-01,medium,明确写到风行12使用超临界物理发泡巭PRO-回弹科技
 qiaodan.fx12,media,identity,review,新华网：国乔巭科技家族发布会开启跑鞋科技宇宙（2023-02-24）,http://www.news.cn/fashion/20230224/c1f59372b8a84068a3d71db995e02108/c.html,2027-01-01,medium,2023-02-22 官方发布会
 qiaodan.fx10,media1,identity,review,中国跑步网：十年磨剑，蓄力风行十载，势在必行（2021-03-08）,http://www.cnrunning.cn/zhuangbei/jmxw/9661.html,2027-01-01,low,2021-02-10 上市；2021-03-10 风透网纱版
 qiaodan.fx10,media1,release_year,review,中国跑步网：十年磨剑，蓄力风行十载，势在必行（2021-03-08）,http://www.cnrunning.cn/zhuangbei/jmxw/9661.html,2027-01-01,low,2021-02-10 上市；2021-03-10 风透网纱版
 qiaodan.fx10,media2,identity,review,新浪体育：十年积累层层撞迭 乔丹科技能量爆发（2021-03-12）,http://sports.sina.com.cn/run/2021-03-12/doc-ikknscsi7178985.shtml,2027-01-01,low,2021-02-10 上市；2021-03-10 风透网纱版
 qiaodan.fx10,media2,release_year,review,新浪体育：十年积累层层撞迭 乔丹科技能量爆发（2021-03-12）,http://sports.sina.com.cn/run/2021-03-12/doc-ikknscsi7178985.shtml,2027-01-01,low,2021-02-10 上市；2021-03-10 风透网纱版
-qiaodan.fx10,media1,foam_tech,review,中国跑步网：十年磨剑，蓄力风行十载，势在必行（2021-03-08）,http://www.cnrunning.cn/zhuangbei/jmxw/9661.html,2027-01-01,low,2021-02-10 上市；2021-03-10 风透网纱版
 qiaodan.fx11,media1,identity,review,氪体：体考季，乔丹体育以装备升级助考生如虎添翼（2022-05-31）,https://www.ecosports.cn/informationDetail?id=264,2027-01-01,low,2022-03 发布风行11代
 qiaodan.fx11,media1,release_year,review,氪体：体考季，乔丹体育以装备升级助考生如虎添翼（2022-05-31）,https://www.ecosports.cn/informationDetail?id=264,2027-01-01,low,2022-03 发布风行11代
 qiaodan.fx11,media2,identity,review,新浪众测：让你御风而行，乔丹体育风行11评测,https://zhongce.sina.com.cn/article/view/135145/,2027-01-01,low,风行11代
 qiaodan.fx11,media2,release_year,review,新浪众测：让你御风而行，乔丹体育风行11评测,https://zhongce.sina.com.cn/article/view/135145/,2027-01-01,low,风行11代
-qiaodan.fx11,media1,foam_tech,review,氪体：体考季，乔丹体育以装备升级助考生如虎添翼（2022-05-31）,https://www.ecosports.cn/informationDetail?id=264,2027-01-01,low,2022-03 发布风行11代
 qiaodan.qf1,media1,identity,review,搜狐：巭宇宙漫游指南！盘点国乔巭科技家族新品跑鞋（2023-02-28）,https://www.sohu.com/a/647452582_121319841,2027-01-01,low,强风于2022年10月推出
 qiaodan.qf1,media1,release_year,review,搜狐：巭宇宙漫游指南！盘点国乔巭科技家族新品跑鞋（2023-02-28）,https://www.sohu.com/a/647452582_121319841,2027-01-01,low,强风于2022年10月推出
 qiaodan.qf1,media2,identity,review,TOM体育：巭宇宙漫游指南！盘点国乔巭科技家族新品跑鞋（2023-02-27）,https://sports.tom.com/202302/4133790260.html,2027-01-01,low,强风于2022年10月推出
@@ -130,24 +127,20 @@ qiaodan.qf1se,media1,identity,review,艾瑞网：跑马拉松需要什么装备�
 qiaodan.qf1se,media1,release_year,review,艾瑞网：跑马拉松需要什么装备？中乔体育旗下跑鞋值得选择（2023-08-18）,https://news.iresearch.cn/yx/2023/08/478307.shtml,2027-01-01,low,强风SE 竞训跑鞋；2023 夏季版
 qiaodan.qf1se,media2,identity,review,知乎：中国乔丹跑鞋矩阵及双十一选购指南,https://www.zhihu.com/tardis/bd/art/473002862,2027-01-01,low,乔丹2023年推出的速度训练鞋 强风SE
 qiaodan.qf1se,media2,release_year,review,知乎：中国乔丹跑鞋矩阵及双十一选购指南,https://www.zhihu.com/tardis/bd/art/473002862,2027-01-01,low,乔丹2023年推出的速度训练鞋 强风SE
-qiaodan.qf1se,media1,foam_tech,review,艾瑞网：跑马拉松需要什么装备？中乔体育旗下跑鞋值得选择（2023-08-18）,https://news.iresearch.cn/yx/2023/08/478307.shtml,2027-01-01,low,强风SE 竞训跑鞋；2023 夏季版
-qiaodan.qf1se,media1,plate_type,review,艾瑞网：跑马拉松需要什么装备？中乔体育旗下跑鞋值得选择（2023-08-18）,https://news.iresearch.cn/yx/2023/08/478307.shtml,2027-01-01,low,强风SE 竞训跑鞋；2023 夏季版
 qiaodan.fxpro,media1,identity,review,搜狐：顶级缓震跑鞋大盘点（2024-05-14）,https://www.sohu.com/a/778816995_346071,2027-01-01,low,风行PRO 上市时间 2023年12月
-qiaodan.fxpro,media1,release_year,review,搜狐：顶级缓震跑鞋大盘点（2024-05-14）,https://www.sohu.com/a/778816995_346071,2027-01-01,low,风行PRO 上市时间 2023年12月
-qiaodan.fxpro,media2,identity,review,知乎：中国乔丹跑鞋矩阵 2024-01-10 更新风行PRO和无境PRO,https://www.zhihu.com/tardis/bd/art/473002862,2027-01-01,low,风行PRO 2023-12 上市
-qiaodan.fxpro,media2,release_year,review,知乎：中国乔丹跑鞋矩阵 2024-01-10 更新风行PRO和无境PRO,https://www.zhihu.com/tardis/bd/art/473002862,2027-01-01,low,风行PRO 2023-12 上市
-qiaodan.fxpro,media1,foam_tech,review,搜狐：顶级缓震跑鞋大盘点（2024-05-14）,https://www.sohu.com/a/778816995_346071,2027-01-01,low,风行PRO 上市时间 2023年12月
-qiaodan.fx10,editorial,category,personal,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.fy1,editorial,category,personal,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.pb2,editorial,category,personal,编辑口径：category=A（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.fy2,editorial,category,personal,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.fx11,editorial,category,personal,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.qf1,editorial,category,personal,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.pb3,editorial,category,personal,编辑口径：category=A（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.plaid1,editorial,category,personal,编辑口径：category=A（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.fy3,editorial,category,personal,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.fx12,editorial,category,personal,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.qf1se,editorial,category,personal,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
-qiaodan.fxpro,editorial,category,personal,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.fxpro,media2,identity,review,知乎：中国乔丹跑鞋矩阵 2024-01-10 更新风行PRO和无境PRO,https://www.zhihu.com/tardis/bd/art/473002862,2027-01-01,low,2024-01-10 矩阵收录；2024-02-29 官方竞速家族亦发布风行PRO
+qiaodan.fxpro,sohu2024,identity,review,搜狐：顶级缓震跑鞋大盘点（2024-05-14）,https://www.sohu.com/a/778816995_346071,2027-01-01,low,文中写“上市时间 2023年12月”，与 2024-02 家族发布口径并存，故 release_year 留空待核
+qiaodan.fx10,editorial,category,community,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.fy1,editorial,category,community,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.pb2,editorial,category,community,编辑口径：category=A（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.fy2,editorial,category,community,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.fx11,editorial,category,community,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.qf1,editorial,category,community,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.pb3,editorial,category,community,编辑口径：category=A（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.plaid1,editorial,category,community,编辑口径：category=A（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.fy3,editorial,category,community,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.fx12,editorial,category,community,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.qf1se,editorial,category,community,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
+qiaodan.fxpro,editorial,category,community,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
 qiaodan.fy1,media,identity,review,腾讯新闻：选择跑鞋，并没那么难！（2021-03-18）,https://news.qq.com/rain/a/20210318A0ECG200,2027-01-01,medium,2021年飞影家族产品矩阵：飞影PB/飞影跑鞋/拖鞋
 qiaodan.fy1,media,release_year,review,腾讯新闻：选择跑鞋，并没那么难！（2021-03-18）,https://news.qq.com/rain/a/20210318A0ECG200,2027-01-01,medium,2021年飞影家族产品矩阵：飞影PB/飞影跑鞋/拖鞋
