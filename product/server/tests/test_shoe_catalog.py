@@ -203,7 +203,7 @@ def test_all_seed_models_import_and_match(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
 
     import_catalog(conn, DEFAULT_CATALOG_DIR)
-    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 20
+    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 32
     for brand, name, generation, variant, model_id in EXPECTED:
         result = match_model(
             conn, brand=brand, name=name, generation=generation, variant=variant
@@ -217,7 +217,7 @@ def test_cli_catalog_validate_reports_seed(capsys):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR
 
     assert main(["catalog", "validate", "--data", str(DEFAULT_CATALOG_DIR)]) == 0
-    assert "CSV 校验通过：20 款型号" in capsys.readouterr().out
+    assert "CSV 校验通过：32 款型号" in capsys.readouterr().out
 
 
 def test_cli_catalog_validate_exits_nonzero_on_errors(tmp_path, capsys):
@@ -446,6 +446,87 @@ def test_qiaodan_2025_models_match(conn):
         )
         assert result["status"] == "matched", name
         assert result["model"]["id"] == model_id, name
+
+
+QIAODAN_2021_2023 = [
+    ("qiaodan", "风行10代", "10", "standard", "qiaodan.fx10"),
+    ("qiaodan", "飞影 1.0", "1", "standard", "qiaodan.fy1"),
+    ("qiaodan", "飞影 PB 2.0", "2", "standard", "qiaodan.pb2"),
+    ("qiaodan", "飞影 2.0", "2", "standard", "qiaodan.fy2"),
+    ("qiaodan", "风行11代", "11", "standard", "qiaodan.fx11"),
+    ("qiaodan", "强风", "1", "standard", "qiaodan.qf1"),
+    ("qiaodan", "飞影 PB 3.0", "3", "standard", "qiaodan.pb3"),
+    ("qiaodan", "飞影 Plaid 1.0", "1", "standard", "qiaodan.plaid1"),
+    ("qiaodan", "飞影 3.0", "3", "standard", "qiaodan.fy3"),
+    ("qiaodan", "风行12代", "12", "standard", "qiaodan.fx12"),
+    ("qiaodan", "强风SE", "1", "se", "qiaodan.qf1se"),
+    ("qiaodan", "风行PRO", "1", "pro", "qiaodan.fxpro"),
+]
+
+
+def test_qiaodan_historical_models_match_by_identity(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    for brand, name, generation, variant, model_id in QIAODAN_2021_2023:
+        result = match_model(
+            conn, brand=brand, name=name, generation=generation, variant=variant
+        )
+        assert result["status"] == "matched", name
+        assert result["model"]["id"] == model_id, name
+
+
+def test_qiaodan_historical_model_is_not_found_before_import(conn, tmp_path):
+    from boxgrid.shoe_catalog import (
+        DEFAULT_CATALOG_DIR,
+        import_catalog,
+        match_model,
+    )
+
+    write_minimal_catalog(tmp_path)
+    import_catalog(conn, tmp_path)
+    before = match_model(
+        conn, brand="Qiaodan", name="飞影 1.0", generation="1", variant="standard"
+    )
+    assert before["status"] == "not_found"
+    assert before["model"] is None
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    after = match_model(
+        conn, brand="Qiaodan", name="飞影 1.0", generation="1", variant="standard"
+    )
+    assert after["status"] == "matched"
+    assert after["model"]["id"] == "qiaodan.fy1"
+
+
+def test_qiaodan_historical_models_are_not_recommendable(conn):
+    from boxgrid.shoe_catalog import (
+        DEFAULT_CATALOG_DIR,
+        import_catalog,
+        models_by_id,
+    )
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    ids = [model_id for *_, model_id in QIAODAN_2021_2023]
+    models = models_by_id(conn, ids)
+    for model_id in ids:
+        assert models[model_id]["recommendable"] is False, model_id
+        assert models[model_id]["missing_fields"], model_id
+
+
+def test_qiaodan_historical_low_model_does_not_auto_backfill(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_fx11", "u_local", "风行11", "now", "now"),
+    )
+    shoes.backfill_model_links(conn, "u_local")
+    row = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_fx11")
+    assert row["model_id"] is None
+    assert row["rejected_match"]["model_id"] == "qiaodan.fx11"
 
 
 def test_pb4_and_pb5_are_distinct(conn):
