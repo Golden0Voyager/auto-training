@@ -8,11 +8,20 @@ const Shoes = require('../shoes.js');
 
 const shoesSource = fs.readFileSync(path.join(__dirname, '..', 'shoes.js'), 'utf8').replace(
   '  return {\n    boot: boot,',
-  '  root.__shoesTest = { state: state, searchModel: searchModel };\n  return {\n    boot: boot,'
+  '  root.__shoesTest = { state: state, searchModel: searchModel, bindEvents: bindEvents };\n  return {\n    boot: boot,'
 );
 
 function fakeNode() {
-  return { innerHTML: '', textContent: '', className: '', value: '' };
+  return {
+    innerHTML: '',
+    textContent: '',
+    className: '',
+    value: '',
+    listeners: {},
+    addEventListener(type, handler) {
+      this.listeners[type] = handler;
+    },
+  };
 }
 
 function loadShoes(apiOverrides) {
@@ -251,4 +260,129 @@ test('shoeEditFields ignores blank nickname and invalid life', () => {
   const current = { nickname: '旧昵称', life_km: 800 };
   assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '  ', life_km: 800 }), {});
   assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '旧昵称', life_km: 0 }), {});
+});
+
+function clickShoeSave(dataset, lifeValue, nicknameValue) {
+  const patchCalls = [];
+  const loaded = loadShoes({
+    patchShoe(shoeId, fields) {
+      patchCalls.push(JSON.parse(JSON.stringify({ shoeId: shoeId, fields: fields })));
+      return new Promise(() => {});
+    },
+  });
+  loaded.controller.bindEvents();
+  const lifeInput = { value: lifeValue };
+  const nicknameInput = { value: nicknameValue };
+  const item = {
+    dataset: dataset,
+    querySelector(selector) {
+      if (selector === '.js-life') return lifeInput;
+      if (selector === '.js-nickname') return nicknameInput;
+      return null;
+    },
+  };
+  loaded.nodes.shoes.listeners.click({
+    target: {
+      closest(selector) {
+        if (selector === '[data-shoe]') return item;
+        if (selector === '.js-save-shoe') return {};
+        return null;
+      },
+    },
+  });
+  return { patchCalls: patchCalls, nodes: loaded.nodes };
+}
+
+test('saving a nickname on an unknown-life shoe does not send life_km', () => {
+  const result = clickShoeSave(
+    { shoe: 'shoe_unknown_life', nickname: '旧昵称', life: '', status: 'active' },
+    '',
+    '新昵称'
+  );
+  assert.deepStrictEqual(result.patchCalls, [
+    { shoeId: 'shoe_unknown_life', fields: { nickname: '新昵称' } },
+  ]);
+  assert.equal(result.nodes.status.className, 'status');
+});
+
+test('clearing a known life is rejected and does not patch', () => {
+  const result = clickShoeSave(
+    { shoe: 'shoe_known_life', nickname: '旧昵称', life: '800', status: 'active' },
+    '',
+    '新昵称'
+  );
+  assert.deepStrictEqual(result.patchCalls, []);
+  assert.equal(result.nodes.status.textContent, '寿命要填一个正数。');
+  assert.equal(result.nodes.status.className, 'status status--error');
+});
+
+test('invalid life inputs are rejected and do not patch', () => {
+  const cases = [
+    ['known zero', '800', '0'],
+    ['known negative', '800', '-10'],
+    ['unknown zero', '', '0'],
+    ['unknown negative', '', '-10'],
+    ['non numeric', '800', 'abc'],
+    ['NaN', '800', 'NaN'],
+    ['Infinity', '800', 'Infinity'],
+  ];
+  cases.forEach(([label, currentLife, inputValue]) => {
+    const result = clickShoeSave(
+      { shoe: 'shoe_invalid', nickname: '旧昵称', life: currentLife, status: 'active' },
+      inputValue,
+      '新昵称'
+    );
+    assert.deepStrictEqual(result.patchCalls, [], label);
+    assert.equal(result.nodes.status.textContent, '寿命要填一个正数。', label);
+    assert.equal(result.nodes.status.className, 'status status--error', label);
+  });
+});
+
+test('valid life and nickname edits keep the existing patch payloads', () => {
+  const cases = [
+    [
+      'life only',
+      { shoe: 'shoe_a', nickname: '旧昵称', life: '800', status: 'active' },
+      '900',
+      '旧昵称',
+      { life_km: 900 },
+    ],
+    [
+      'nickname only',
+      { shoe: 'shoe_b', nickname: '旧昵称', life: '800', status: 'active' },
+      '800',
+      '新昵称',
+      { nickname: '新昵称' },
+    ],
+    [
+      'unknown life plus nickname',
+      { shoe: 'shoe_c', nickname: '旧昵称', life: '', status: 'active' },
+      '700',
+      '新昵称',
+      { nickname: '新昵称', life_km: 700 },
+    ],
+    [
+      'unknown life plus positive life',
+      { shoe: 'shoe_d', nickname: '旧昵称', life: '', status: 'active' },
+      '650',
+      '旧昵称',
+      { life_km: 650 },
+    ],
+  ];
+  cases.forEach(([label, dataset, inputValue, nickname, expected]) => {
+    const result = clickShoeSave(dataset, inputValue, nickname);
+    assert.deepStrictEqual(result.patchCalls, [
+      { shoeId: dataset.shoe, fields: expected },
+    ], label);
+  });
+});
+
+test('unknown life with unchanged fields reports no changes instead of rejecting', () => {
+  const result = clickShoeSave(
+    { shoe: 'shoe_same', nickname: '旧昵称', life: '', status: 'active' },
+    '',
+    '旧昵称'
+  );
+  assert.deepStrictEqual(result.patchCalls, []);
+  assert.equal(result.nodes.status.textContent, '没有修改。');
 });
