@@ -440,6 +440,10 @@
       if (event.target.closest('.js-save-shoe')) {
         const input = item.querySelector('.js-life');
         const nicknameInput = item.querySelector('.js-nickname');
+        if (input && input.validity && input.validity.badInput) {
+          setStatus('寿命要填一个正数。', 'error');
+          return;
+        }
         const rawLife = input ? String(input.value).trim() : '';
         const currentRawLife = item.dataset.life == null ? '' : String(item.dataset.life).trim();
         const currentLife = Number(currentRawLife);
