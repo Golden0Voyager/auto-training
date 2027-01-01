@@ -211,6 +211,21 @@ def test_life_edit_only_keeps_nickname_manual_off(conn, seeded_gear):
     assert updated["nickname_manual"] == 0
 
 
+def test_update_shoe_rejects_invalid_manual_life(conn, seeded_gear):
+    import pytest
+
+    from boxgrid import shoes
+
+    shoes.import_gear(conn, "u_local")
+    before = next(item for item in shoes.list_shoes(conn, "u_local") if item["nickname"] == "飞影 PB 4.0")
+    for value in (0, -1, float("nan"), float("inf"), True):
+        with pytest.raises(ValueError):
+            shoes.update_shoe(conn, "u_local", before["id"], {"life_km": value})
+    after = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == before["id"])
+    assert after["life_km"] == before["life_km"]
+    assert after["life_km_manual"] == before["life_km_manual"]
+
+
 def test_low_confidence_model_is_not_auto_backfilled(conn, tmp_path):
     from boxgrid import shoes
     from boxgrid.shoe_catalog import import_catalog
