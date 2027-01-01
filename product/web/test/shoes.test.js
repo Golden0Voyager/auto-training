@@ -262,7 +262,7 @@ test('shoeEditFields ignores blank nickname and invalid life', () => {
   assert.deepStrictEqual(Shoes.shoeEditFields(current, { nickname: '旧昵称', life_km: 0 }), {});
 });
 
-function clickShoeSave(dataset, lifeValue, nicknameValue) {
+function clickShoeSave(dataset, lifeValue, nicknameValue, lifeValidity) {
   const patchCalls = [];
   const loaded = loadShoes({
     patchShoe(shoeId, fields) {
@@ -271,7 +271,7 @@ function clickShoeSave(dataset, lifeValue, nicknameValue) {
     },
   });
   loaded.controller.bindEvents();
-  const lifeInput = { value: lifeValue };
+  const lifeInput = { value: lifeValue, validity: lifeValidity || { badInput: false } };
   const nicknameInput = { value: nicknameValue };
   const item = {
     dataset: dataset,
@@ -336,6 +336,18 @@ test('invalid life inputs are rejected and do not patch', () => {
     assert.equal(result.nodes.status.textContent, '寿命要填一个正数。', label);
     assert.equal(result.nodes.status.className, 'status status--error', label);
   });
+});
+
+test('incomplete number entry with badInput is rejected and does not patch', () => {
+  const result = clickShoeSave(
+    { shoe: 'shoe_bad_input', nickname: '旧昵称', life: '', status: 'active' },
+    '',
+    '新昵称',
+    { badInput: true }
+  );
+  assert.deepStrictEqual(result.patchCalls, []);
+  assert.equal(result.nodes.status.textContent, '寿命要填一个正数。');
+  assert.equal(result.nodes.status.className, 'status status--error');
 });
 
 test('valid life and nickname edits keep the existing patch payloads', () => {
