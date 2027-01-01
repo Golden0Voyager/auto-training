@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -615,7 +616,7 @@ def test_match_result_exposes_recommendation_status(conn):
     assert pb4["missing_fields"] == []
 
 
-def recommendation_spec(**overrides):
+def recommendation_spec(**overrides: Any) -> dict[str, Any]:
     spec = {
         "weightG": 196,
         "stackR": 34,
