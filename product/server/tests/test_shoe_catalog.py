@@ -529,6 +529,38 @@ def test_qiaodan_historical_low_model_does_not_auto_backfill(conn):
     assert row["rejected_match"]["model_id"] == "qiaodan.fx11"
 
 
+def test_pb4_with_size_suffix_does_not_match_pb2(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    for size in ("42", "42.5"):
+        result = match_model(conn, brand="Qiaodan", name=f"飞影PB4 {size}")
+        assert result["status"] == "matched"
+        assert result["model"]["id"] == "qiaodan.pb4"
+
+
+def test_qiaodan_batch_a_source_types_do_not_overclaim(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    category_sources = conn.execute(
+        "SELECT source_type FROM shoe_sources WHERE source_id = 'editorial'"
+    ).fetchall()
+    assert category_sources
+    assert all(row[0] == "community" for row in category_sources)
+    list_url = "https://www.qiaodan.com/NewsList.aspx?TypeId=10086&current=3"
+    overclaimed = conn.execute(
+        "SELECT count(*) FROM shoe_sources WHERE source_type = 'official' "
+        "AND field_name IN ('foam_tech', 'plate_type') AND url = ?",
+        (list_url,),
+    ).fetchone()[0]
+    assert overclaimed == 0
+    fxpro = conn.execute(
+        "SELECT release_year FROM shoe_models WHERE id = 'qiaodan.fxpro'"
+    ).fetchone()[0]
+    assert fxpro is None
+
+
 def test_pb4_and_pb5_are_distinct(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
 
