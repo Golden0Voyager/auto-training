@@ -19,15 +19,15 @@ qiaodan.qf3pro,qiaodan,Qiaodan,强风3 PRO,强风,3,pro,2025,men,road,B,214,42,3
 qiaodan.qf3,qiaodan,Qiaodan,强风3.0,强风,3,standard,2025,men,road,C,,,32,24,8,nylon,尼龙玻纤一体成型板,巭TURBO,,一体成型,,,,,,,,,,,,,,,,,,,暂无可靠寿命数据,E|T,RACE,,24/32 mm、8 mm 落差；一体成型，尼龙玻纤板门槛低于碳板；重量未公布。,low,2026-12-31,1
 qiaodan.ft2pro,qiaodan,Qiaodan,飞腾2 PRO,飞腾,2,pro,2025,men,road,D,178,41,,,5,carbon,全掌碳板,巭TURBO HP,,超临界发泡,绞综面料,DSP + CPU 双大底,,,,,,,,,,,,,,,,,暂无可靠寿命数据,I|REP|STRIDES,LONG|E|R|RACE,,41 码 178g，5 mm 落差，全掌碳板；定位体测与场地 5K 竞速。,low,2026-12-31,1
 qiaodan.ft2,qiaodan,Qiaodan,飞腾2.0,飞腾,2,standard,2025,men,road,D,195,41,23,18,5,nylon,全掌尼龙板,巭TURBO,,,网布鞋面,DSP + CPU 双大底,,,,,,,,,,,,,,,,,暂无可靠寿命数据,I|REP,LONG|E|RACE,,41 码约 195g；18/23 mm、5 mm 落差，全掌尼龙板，DSP+CPU 双大底。,low,2026-12-31,1
-qiaodan.fx10,qiaodan,Qiaodan,风行10代,风行,10,standard,2021,men,road,E,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2021-02-10 上市，风透网纱版 2021-03-10；参数/六维待补，身份暂 low/draft。,low,2027-01-01,1
+qiaodan.fx10,qiaodan,Qiaodan,风行10代,风行,10,standard,2021,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2021-02-10 上市，风透网纱版 2021-03-10；参数/材质/六维待补，身份暂 low/draft。,low,2027-01-01,1
 qiaodan.fy1,qiaodan,Qiaodan,飞影 1.0,飞影,1,standard,2021,men,road,C,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2021-03-17 飞影家族云发布会；飞影 PB 的训练鞋定位；参数/六维待补。,medium,2027-01-01,1
 qiaodan.pb2,qiaodan,Qiaodan,飞影 PB 2.0,飞影 PB,2,standard,2022,men,road,A,,,,,,carbon,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2022-02-22 官方发布会；参数/六维/寿命待补。,medium,2027-01-01,1
-qiaodan.fy2,qiaodan,Qiaodan,飞影 2.0,飞影,2,standard,2022,men,road,C,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2022-02-22 与飞影 PB 2.0 同场发布；参数/六维待补。,medium,2027-01-01,1
-qiaodan.fx11,qiaodan,Qiaodan,风行11代,风行,11,standard,2022,men,road,E,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2022-03 发布（媒体复述）；参数/六维待补，身份暂 low/draft。,low,2027-01-01,1
+qiaodan.fy2,qiaodan,Qiaodan,飞影 2.0,飞影,2,standard,2022,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2022-02-22 与飞影 PB 2.0 同场发布；材质/参数/六维待补。,medium,2027-01-01,1
+qiaodan.fx11,qiaodan,Qiaodan,风行11代,风行,11,standard,2022,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2022-03 发布（媒体复述）；参数/材质/六维待补，身份暂 low/draft。,low,2027-01-01,1
 qiaodan.qf1,qiaodan,Qiaodan,强风,强风,1,standard,2022,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2022-10 推出；2022 官方发布证据待补，身份暂 low/draft；参数/六维待补。,low,2027-01-01,1
 qiaodan.pb3,qiaodan,Qiaodan,飞影 PB 3.0,飞影 PB,3,standard,2023,men,road,A,,,,,,carbon,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2023-02-22 国乔巭科技家族发布会；参数/六维/寿命待补。,medium,2027-01-01,1
 qiaodan.plaid1,qiaodan,Qiaodan,飞影 Plaid 1.0,飞影 Plaid,1,standard,2023,men,road,A,,,,,,carbon,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2023-02-22 发布展示，2023-05-25 上市；Plaid 1.5 另议，不与 1.0 合并。,medium,2027-01-01,1
-qiaodan.fy3,qiaodan,Qiaodan,飞影 3.0,飞影,3,standard,2023,men,road,C,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2023-02-22 国乔巭科技家族发布会；参数/六维待补。,medium,2027-01-01,1
+qiaodan.fy3,qiaodan,Qiaodan,飞影 3.0,飞影,3,standard,2023,men,road,C,,,,,,,,巭TURBO,,,,,,,,,,,,,,,,,,,,,,,,,2023-02-22 国乔巭科技家族发布会；中底为巭TURBO（媒体评测口径），其他参数/六维待补。,medium,2027-01-01,1
 qiaodan.fx12,qiaodan,Qiaodan,风行12代,风行,12,standard,2023,men,road,E,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2023-02-22 国乔巭科技家族发布会；参数/六维待补。,medium,2027-01-01,1
-qiaodan.qf1se,qiaodan,Qiaodan,强风SE,强风,1,se,2023,men,road,C,,,,,,nylon,,巭TURBO,,,,,,,,,,,,,,,,,,,,,,,,,2023 夏季版；2026 42k 同名条目待核实，冲突不合并；暂 low/draft。,low,2027-01-01,1
-qiaodan.fxpro,qiaodan,Qiaodan,风行PRO,风行,1,pro,2023,men,road,E,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2023-12 上市（媒体记录）；官方一级证据待补，暂 low/draft。,low,2027-01-01,1
+qiaodan.qf1se,qiaodan,Qiaodan,强风SE,强风,1,se,2023,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2023 夏季版；2026 42k 同名条目待核实，冲突不合并；材质/参数待补，暂 low/draft。,low,2027-01-01,1
+qiaodan.fxpro,qiaodan,Qiaodan,风行PRO,风行,1,pro,,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,媒体称 2023-12 上市，但 2024-02-29 官方竞速家族亦发布风行PRO；首发年份口径待确认，暂留空，材质/参数待补。,low,2027-01-01,1
