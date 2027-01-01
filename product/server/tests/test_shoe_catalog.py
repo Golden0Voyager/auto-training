@@ -527,14 +527,32 @@ def test_qiaodan_2025_key_specs_present(conn):
     assert models["qiaodan.fypro2"]["spec"]["weightG"] == 241
 
 
-def test_pb5_release_year_is_2025(conn):
+def test_pb5_release_year_is_2024(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
 
     import_catalog(conn, DEFAULT_CATALOG_DIR)
     row = conn.execute(
         "SELECT release_year FROM shoe_models WHERE id = 'qiaodan.pb5'"
     ).fetchone()
-    assert row["release_year"] == 2025
+    assert row["release_year"] == 2024
+    sources = conn.execute(
+        "SELECT source_id, source_type, citation, url, accessed_at, confidence "
+        "FROM shoe_sources WHERE model_id = 'qiaodan.pb5' AND field_name = 'release_year' "
+        "ORDER BY source_id"
+    ).fetchall()
+    assert {source["url"] for source in sources} == {
+        "https://post.smzdm.com/p/a0xkw0g8/",
+        "https://www.chinaz.com/2024/1227/1660809.shtml",
+    }
+    assert len(sources) == 2
+    for source in sources:
+        assert source["source_type"] == "review"
+        assert source["citation"]
+        assert source["accessed_at"] == "2027-01-01"
+        assert source["confidence"] == "medium"
+    citations = " ".join(source["citation"] for source in sources)
+    assert "2024-12-04" in citations
+    assert "2024-12-27" in citations
 
 
 def test_qf3pro_measurement_does_not_mix_stack_source(conn):
@@ -595,6 +613,70 @@ def test_match_result_exposes_recommendation_status(conn):
     pb4 = match_model(conn, brand="Qiaodan", name="飞影 PB 4.0", generation="4")
     assert pb4["recommendable"] is True
     assert pb4["missing_fields"] == []
+
+
+def recommendation_spec(**overrides):
+    spec = {
+        "weightG": 196,
+        "stackR": 34,
+        "stackF": 27,
+        "drop": 7,
+        "paceSweet": {"fast": 240, "slow": 330},
+        "paceUsable": {"fast": 235, "slow": 340},
+        "maxDistanceKm": 42,
+        "lifeKm": 650,
+        "traits": dict.fromkeys(
+            (
+                "cushion",
+                "stability",
+                "propulsion",
+                "responsiveness",
+                "durability",
+                "weight",
+            ),
+            3,
+        ),
+    }
+    spec.update(overrides)
+    return spec
+
+
+def test_high_model_missing_pace_usable_is_not_recommendable(conn, tmp_path):
+    from boxgrid.shoe_catalog import import_catalog, models_by_id
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace("240,330,235,340,42", "240,330,,,42"), encoding="utf-8"
+    )
+    import_catalog(conn, tmp_path)
+    result = models_by_id(conn, ["qiaodan.pb4"])["qiaodan.pb4"]
+    assert result["recommendable"] is False
+    assert "paceUsable" in result["missing_fields"]
+    assert "paceSweet" not in result["missing_fields"]
+    assert "可用配速" in "、".join(result["exclusion_reasons"])
+
+
+@pytest.mark.parametrize("life_km", [0, -1, -650, float("nan"), float("inf"), float("-inf")])
+def test_recommendation_rejects_invalid_life_km(life_km):
+    from boxgrid.shoe_catalog import recommendation_status
+
+    status = recommendation_status(recommendation_spec(lifeKm=life_km), "high")
+    assert status["recommendable"] is False
+    assert "lifeKm" in status["missing_fields"]
+    assert any("参考寿命" in reason for reason in status["exclusion_reasons"])
+
+
+def test_recommendation_keeps_blank_life_unknown_and_allows_zero_drop():
+    from boxgrid.shoe_catalog import recommendation_status
+
+    blank = recommendation_status(recommendation_spec(lifeKm=None), "high")
+    assert blank["recommendable"] is False
+    assert "lifeKm" in blank["missing_fields"]
+    assert "参考寿命未知" in blank["exclusion_reasons"]
+    zero_drop = recommendation_status(recommendation_spec(drop=0), "high")
+    assert zero_drop["recommendable"] is True
+    assert zero_drop["missing_fields"] == []
 
 
 def test_new_models_have_field_level_sources(conn):
