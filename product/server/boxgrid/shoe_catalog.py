@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -206,6 +207,7 @@ RECOMMENDATION_REQUIRED_FIELDS = (
     ("stackF", "前掌厚度"),
     ("drop", "落差"),
     ("paceSweet", "配速甜区"),
+    ("paceUsable", "可用配速"),
     ("maxDistanceKm", "单次上限"),
     ("lifeKm", "参考寿命"),
 )
@@ -621,9 +623,23 @@ def recommendation_status(
     missing: list[str] = []
     reasons: list[str] = []
     for field, label in RECOMMENDATION_REQUIRED_FIELDS:
-        if spec.get(field) is None:
+        value = spec.get(field)
+        if field == "lifeKm":
+            if value is None:
+                missing.append(field)
+                reasons.append("参考寿命未知")
+            elif (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                or value <= 0
+            ):
+                missing.append(field)
+                reasons.append("参考寿命无效")
+            continue
+        if value is None:
             missing.append(field)
-            reasons.append("参考寿命未知" if field == "lifeKm" else f"缺少{label}")
+            reasons.append(f"缺少{label}")
     traits = spec.get("traits") or {}
     missing_traits = [key for key in TRAIT_LABELS if traits.get(key) is None]
     if missing_traits:
