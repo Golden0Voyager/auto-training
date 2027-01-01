@@ -56,6 +56,12 @@
     return matches.length ? PREFERENCES[matches[0]] : {};
   }
 
+  function finitePositive(value) {
+    if (value == null || value === '' || typeof value === 'boolean') return null;
+    const number = Number(value);
+    return Number.isFinite(number) && number > 0 ? number : null;
+  }
+
   function uniq(values) {
     const out = [];
     (values || []).forEach(function (value) {
@@ -103,6 +109,14 @@
     const recommendable = authoritative
       ? (backendRecommendable === null ? !!completeTraits : backendRecommendable)
       : true;
+    const rejected = apiShoe.rejected_match && typeof apiShoe.rejected_match === 'object'
+      ? apiShoe.rejected_match
+      : null;
+    const rejectedBlocked = !authoritative && rejected && rejected.recommendable === false;
+    const rejectedReasons = rejectedBlocked
+      ? (Array.isArray(rejected.exclusion_reasons) && rejected.exclusion_reasons.length
+        ? rejected.exclusion_reasons : ['型号置信度低'])
+      : [];
     const preferredFor = uniq((spec.preferredFor || []).concat(scenePreference.preferredFor || []));
     const notFor = uniq((spec.notFor || []).concat(scenePreference.notFor || []));
     const mileage = apiShoe.display_km != null
@@ -110,12 +124,12 @@
       : (apiShoe.computed_km || 0);
 
     const lifeKm = apiShoe.life_km_manual
-      ? apiShoe.life_km
-      : (authoritative ? (spec.lifeKm == null ? null : spec.lifeKm)
-        : (spec.lifeKm || apiShoe.life_km || 650));
+      ? finitePositive(apiShoe.life_km)
+      : (authoritative ? finitePositive(spec.lifeKm)
+        : (finitePositive(spec.lifeKm) || finitePositive(apiShoe.life_km) || 650));
     const effectiveLifeKm = apiShoe.life_km_manual
       ? null
-      : (spec.effectiveLifeKm || null);
+      : finitePositive(spec.effectiveLifeKm);
 
     return {
       id: apiShoe.id,
@@ -134,10 +148,10 @@
         : (spec.maxDistanceKm || 42),
       minCadence: spec.minCadence || null,
       traits: authoritative ? authoritativeTraits : (spec.traits || DEFAULT_TRAITS),
-      specIncomplete: authoritative ? !recommendable : false,
+      specIncomplete: authoritative ? !recommendable : !!rejectedBlocked,
       recommendationReasons: authoritative && apiShoe.model
         ? (apiShoe.model.exclusion_reasons || [])
-        : [],
+        : rejectedReasons,
       notFor: notFor,
       preferredFor: preferredFor,
       topFor: uniq((spec.topFor || []).concat(preference.topFor || [])),
