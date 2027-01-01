@@ -119,7 +119,7 @@ def test_backfill_keeps_manual_model_choice_committed_after_read(conn, monkeypat
         return {
             "status": "matched",
             "confidence": "exact",
-            "model": {"id": "qiaodan.plaid2"},
+            "model": {"id": "qiaodan.plaid2", "confidence": "high"},
         }
 
     monkeypatch.setattr(shoes, "match_model", fake_match_model)
