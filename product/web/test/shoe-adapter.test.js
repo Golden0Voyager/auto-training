@@ -424,6 +424,32 @@ test('authoritative invalid life is treated as unknown and blocked', () => {
   }
 });
 
+test('manual invalid life is blocked for linked and legacy shoes', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const linkedSpec = {
+    id: 'qiaodan.pb4', name: '飞影 PB 4.0', brand: 'Qiaodan', category: 'A', surface: 'road',
+    lifeKm: 800, paceSweet: { fast: 240, slow: 330 }, paceUsable: { fast: 235, slow: 340 },
+    maxDistanceKm: 42,
+    traits: { cushion: 4, stability: 3, propulsion: 3, responsiveness: 3, durability: 4, weight: 5 },
+  };
+  for (const linked of [true, false]) {
+    const shoe = Adapter.toEngineShoe(apiShoe({
+      id: linked ? 'manual_bad_linked' : 'manual_bad_legacy',
+      nickname: linked ? '飞影 PB 4.0' : '未知鞋',
+      life_km: 0,
+      life_km_manual: 1,
+      model: linked ? { spec: linkedSpec, recommendable: true, exclusion_reasons: [] } : null,
+    }), catalog);
+    assert.equal(shoe.specIncomplete, true);
+    assert.ok(shoe.recommendationReasons.includes('个人寿命无效'));
+    const result = Matrix.recommendForSession('LONG', [shoe], profile);
+    assert.deepEqual(result.picks, []);
+    const excluded = result.excluded.find((item) => item.shoe.id === shoe.id);
+    assert.ok(excluded);
+    assert.equal(excluded.reason, '个人寿命无效');
+  }
+});
+
 test('authoritative unknown life stays unknown', () => {
   const shoe = Adapter.toEngineShoe(apiShoe({
     nickname: '未知寿命',
