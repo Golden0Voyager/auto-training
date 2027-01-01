@@ -117,16 +117,26 @@
       ? (Array.isArray(rejected.exclusion_reasons) && rejected.exclusion_reasons.length
         ? rejected.exclusion_reasons : ['型号置信度低'])
       : [];
+    const manualLifeInvalid = !!(apiShoe.life_km_manual
+      && finitePositive(apiShoe.life_km) === null);
+    const recommendationReasons = (authoritative && apiShoe.model
+      ? (apiShoe.model.exclusion_reasons || [])
+      : rejectedReasons).slice();
+    if (manualLifeInvalid && recommendationReasons.indexOf('个人寿命无效') < 0) {
+      recommendationReasons.push('个人寿命无效');
+    }
     const preferredFor = uniq((spec.preferredFor || []).concat(scenePreference.preferredFor || []));
     const notFor = uniq((spec.notFor || []).concat(scenePreference.notFor || []));
     const mileage = apiShoe.display_km != null
       ? apiShoe.display_km
       : (apiShoe.computed_km || 0);
 
-    const lifeKm = apiShoe.life_km_manual
-      ? finitePositive(apiShoe.life_km)
-      : (authoritative ? finitePositive(spec.lifeKm)
-        : (finitePositive(spec.lifeKm) || finitePositive(apiShoe.life_km) || 650));
+    const lifeKm = manualLifeInvalid
+      ? null
+      : (apiShoe.life_km_manual
+        ? finitePositive(apiShoe.life_km)
+        : (authoritative ? finitePositive(spec.lifeKm)
+          : (finitePositive(spec.lifeKm) || finitePositive(apiShoe.life_km) || 650)));
     const effectiveLifeKm = apiShoe.life_km_manual
       ? null
       : finitePositive(spec.effectiveLifeKm);
@@ -148,10 +158,10 @@
         : (spec.maxDistanceKm || 42),
       minCadence: spec.minCadence || null,
       traits: authoritative ? authoritativeTraits : (spec.traits || DEFAULT_TRAITS),
-      specIncomplete: authoritative ? !recommendable : !!rejectedBlocked,
-      recommendationReasons: authoritative && apiShoe.model
-        ? (apiShoe.model.exclusion_reasons || [])
-        : rejectedReasons,
+      specIncomplete: authoritative
+        ? (!recommendable || manualLifeInvalid)
+        : (!!rejectedBlocked || manualLifeInvalid),
+      recommendationReasons: recommendationReasons,
       notFor: notFor,
       preferredFor: preferredFor,
       topFor: uniq((spec.topFor || []).concat(preference.topFor || [])),
