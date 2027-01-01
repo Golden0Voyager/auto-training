@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import sqlite3
 from datetime import UTC, datetime
 from typing import Any
@@ -250,6 +251,15 @@ def update_shoe(
     conn: sqlite3.Connection, user_id: str, shoe_id: str, fields: dict[str, Any]
 ) -> dict[str, Any]:
     updates = {key: value for key, value in fields.items() if key in UPDATABLE_FIELDS}
+    if "life_km" in updates:
+        value = updates["life_km"]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value <= 0
+        ):
+            raise ValueError("寿命必须为大于 0 的有限数值")
     if "model_id" in updates:
         model = models_by_id(conn, [str(updates["model_id"])]).get(
             str(updates["model_id"])
