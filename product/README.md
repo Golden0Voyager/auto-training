@@ -277,7 +277,8 @@ docker compose exec app uv run boxgrid invite create --email friend@example.com
 - 数值字段只写数字，单位写在字段名里（`weight_g`、`stack_heel_mm`、`pace_sweet_fast_s` 为秒/公里）；未知值留空，不要用 `0` 代替。
 - 多值字段用 `|` 分隔；单元格内不许换行；文件保持 UTF-8 + LF。
 - 六维评分是编辑判断，不是官方实验数据；`confidence` 与 `shoe_sources.csv` 必须如实标注。
-- 型号参考寿命（`life_km_min/max`、`effective_life_km`）属于共享档案；个人 Garmin 提醒阈值与个人里程（`provider_km` / `computed_km` / `life_km_override`）只存在 `user_shoes`，不得回写 CSV。
+- 型号参考寿命（`life_km_min/max`、`effective_life_km`）属于共享档案；`gear_items.max_distance_km` 是 Garmin 原始个人提醒阈值。
+- `shoe_models.spec_json.maxDistanceKm` 是共享鞋款级建议单次上限（单次训练/比赛适合跑多远），不是寿命；`user_shoes.life_km` 是应用内个人寿命，`life_km_manual` 表示个人覆盖。`initial_km` / `provider_km` / `computed_km` 是个人里程，均不得回写共享 CSV。
 
 ### 添加或修订型号
 

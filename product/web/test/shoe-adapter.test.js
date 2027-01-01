@@ -289,3 +289,181 @@ test('csv scenes keep a worn qf3tr out of quality roles', () => {
   assert.ok(!picked.includes('RACE'), picked.join(','));
   assert.ok(picked.includes('DAILY'), picked.join(','));
 });
+
+test('authoritative model with blank traits is marked incomplete', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '飞影 PB 5.0',
+    model: {
+      spec: {
+        id: 'qiaodan.pb5', name: '飞影 PB 5.0', brand: 'Qiaodan', category: 'A', surface: 'road',
+        traits: null,
+      },
+    },
+  }), []);
+  assert.equal(shoe.traits, null);
+  assert.equal(shoe.specIncomplete, true);
+  assert.equal(shoe.matchStatus, 'matched');
+});
+
+test('legacy fallback still uses default traits', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({ nickname: '未知鞋' }), catalog);
+  assert.equal(shoe.specIncomplete, false);
+  assert.equal(shoe.traits.cushion, 3);
+});
+
+test('incomplete shoes are excluded from matrix recommendations with a reason', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '飞影 PB 5.0',
+    id: 'shoe_pb5',
+    model: { spec: { id: 'qiaodan.pb5', name: '飞影 PB 5.0', category: 'A', surface: 'road', traits: null } },
+  }), []);
+  const matrix = Matrix.buildMatrix([shoe], profile);
+  const picked = matrix.roles.flatMap((role) => role.picks.map((pick) => pick.shoe.id));
+  assert.deepEqual(picked, []);
+  const daily = matrix.roles.find((role) => role.key === 'DAILY');
+  const excluded = daily.excluded.find((item) => item.shoe.id === 'shoe_pb5');
+  assert.ok(excluded, 'incomplete shoe must appear in excluded');
+  assert.equal(excluded.reason, '参数不完整，暂不参与推荐');
+});
+
+test('partial trait scores are marked incomplete and excluded from matrix', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const partial = {
+    id: 'qiaodan.pb5', name: '飞影 PB 5.0', brand: 'Qiaodan', category: 'A', surface: 'road',
+    lifeKm: 800,
+    traits: { cushion: 4, propulsion: 5, responsiveness: 5, durability: 4, weight: 5 },
+  };
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '飞影 PB 5.0',
+    display_km: 10,
+    model: { spec: partial },
+  }), []);
+  assert.equal(shoe.specIncomplete, true);
+  assert.equal(shoe.traits.stability, undefined);
+  assert.equal(shoe.traits.cushion, 4);
+  const matrix = Matrix.buildMatrix([shoe], profile);
+  const picked = matrix.roles.flatMap((role) => role.picks.map((pick) => pick.shoe.id));
+  assert.deepEqual(picked, []);
+});
+
+test('authoritative low-confidence model is not recommendable', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const spec = {
+    id: 'qiaodan.qf3pro', name: '强风3 PRO', brand: 'Qiaodan', category: 'B', surface: 'road',
+    weightG: 214, stackR: 32, stackF: 24, drop: 8, lifeKm: 900,
+    paceSweet: { fast: 240, slow: 330 }, maxDistanceKm: 21,
+    traits: { cushion: 4, stability: 3, propulsion: 4, responsiveness: 4, durability: 4, weight: 4 },
+  };
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '强风3 PRO',
+    model: {
+      spec: spec,
+      confidence: 'low',
+      recommendable: false,
+      exclusion_reasons: ['型号置信度低'],
+    },
+  }), []);
+  assert.equal(shoe.specIncomplete, true);
+  assert.deepEqual(shoe.recommendationReasons, ['型号置信度低']);
+  const matrix = Matrix.buildMatrix([shoe], profile);
+  const picked = matrix.roles.flatMap((role) => role.picks.map((pick) => pick.shoe.id));
+  assert.deepEqual(picked, []);
+  for (const role of matrix.roles) {
+    const excluded = role.excluded.find((item) => item.shoe.id === 'shoe_1');
+    assert.ok(excluded, 'low-confidence shoe must appear in excluded for ' + role.key);
+    assert.equal(excluded.reason, '型号置信度低');
+  }
+});
+
+test('low-confidence rejected match stays unlinked but blocked with reasons', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    id: 'shoe_low',
+    nickname: '强风3 PRO',
+    model: null,
+    rejected_match: {
+      model_id: 'qiaodan.qf3pro',
+      match_confidence: 'exact',
+      model_confidence: 'low',
+      recommendable: false,
+      exclusion_reasons: ['型号置信度低', '六维评分不完整'],
+    },
+  }), []);
+  assert.equal(shoe.matchStatus, 'unmatched');
+  assert.equal(shoe.specIncomplete, true);
+  assert.deepEqual(shoe.recommendationReasons, ['型号置信度低', '六维评分不完整']);
+  const result = Matrix.recommendForSession('DAILY', [shoe], profile);
+  assert.deepEqual(result.picks, []);
+  const excluded = result.excluded.find((item) => item.shoe.id === 'shoe_low');
+  assert.ok(excluded);
+  assert.equal(excluded.reason, '型号置信度低、六维评分不完整');
+});
+
+test('authoritative invalid life is treated as unknown and blocked', () => {
+  const values = [0, -100, NaN, Infinity];
+  for (const value of values) {
+    const shoe = Adapter.toEngineShoe(apiShoe({
+      id: 'shoe_bad_life',
+      nickname: '飞影 5.0',
+      life_km: null,
+      model: {
+        spec: {
+          id: 'qiaodan.fy5', name: '飞影 5.0', brand: 'Qiaodan', category: 'C', surface: 'road',
+          lifeKm: value, effectiveLifeKm: value, traits: null,
+        },
+        confidence: 'high',
+        recommendable: false,
+        exclusion_reasons: ['参考寿命无效'],
+      },
+    }), []);
+    assert.equal(shoe.lifeKm, null);
+    assert.equal(shoe.effectiveLifeKm, null);
+    assert.equal(shoe.specIncomplete, true);
+    assert.ok(shoe.recommendationReasons.includes('参考寿命无效'));
+  }
+});
+
+test('manual invalid life is blocked for linked and legacy shoes', () => {
+  const profile = { paces: Matrix.defaultPaces(), cadence: 176, overpronation: false };
+  const linkedSpec = {
+    id: 'qiaodan.pb4', name: '飞影 PB 4.0', brand: 'Qiaodan', category: 'A', surface: 'road',
+    lifeKm: 800, paceSweet: { fast: 240, slow: 330 }, paceUsable: { fast: 235, slow: 340 },
+    maxDistanceKm: 42,
+    traits: { cushion: 4, stability: 3, propulsion: 3, responsiveness: 3, durability: 4, weight: 5 },
+  };
+  for (const linked of [true, false]) {
+    const shoe = Adapter.toEngineShoe(apiShoe({
+      id: linked ? 'manual_bad_linked' : 'manual_bad_legacy',
+      nickname: linked ? '飞影 PB 4.0' : '未知鞋',
+      life_km: 0,
+      life_km_manual: 1,
+      model: linked ? { spec: linkedSpec, recommendable: true, exclusion_reasons: [] } : null,
+    }), catalog);
+    assert.equal(shoe.specIncomplete, true);
+    assert.ok(shoe.recommendationReasons.includes('个人寿命无效'));
+    const result = Matrix.recommendForSession('LONG', [shoe], profile);
+    assert.deepEqual(result.picks, []);
+    const excluded = result.excluded.find((item) => item.shoe.id === shoe.id);
+    assert.ok(excluded);
+    assert.equal(excluded.reason, '个人寿命无效');
+  }
+});
+
+test('authoritative unknown life stays unknown', () => {
+  const shoe = Adapter.toEngineShoe(apiShoe({
+    nickname: '未知寿命',
+    life_km: null,
+    model: {
+      spec: {
+        id: 'qiaodan.fy5', name: '飞影 5.0', brand: 'Qiaodan', category: 'C', surface: 'road',
+        lifeKm: null, traits: null,
+      },
+      confidence: 'low',
+      recommendable: false,
+      exclusion_reasons: ['参考寿命未知', '六维评分不完整'],
+    },
+  }), []);
+  assert.equal(shoe.lifeKm, null);
+  assert.ok(shoe.recommendationReasons.includes('参考寿命未知'));
+});

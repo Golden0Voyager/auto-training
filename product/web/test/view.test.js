@@ -298,3 +298,100 @@ test('unmatched legacy shoe is marked in the list', () => {
   }]);
   assert.ok(html.includes('未匹配型号'));
 });
+
+test('match card marks blank traits as pending instead of defaults', () => {
+  const html = V.renderShoeMatch({
+    status: 'matched',
+    model: {
+      id: 'qiaodan.pb5',
+      spec: { name: '飞影 PB 5.0', brand: 'Qiaodan', traits: null },
+      measurements: [],
+      sources: [],
+    },
+  });
+  assert.ok(html.includes('六维评分待补'));
+  assert.ok(!html.includes('缓震 3'));
+});
+
+test('partial trait scores render known values with a pending marker', () => {
+  const html = V.renderShoeMatch({
+    status: 'matched',
+    model: {
+      id: 'qiaodan.pb5',
+      spec: { name: '飞影 PB 5.0', traits: { cushion: 4, propulsion: 5 } },
+      measurements: [],
+      sources: [],
+    },
+  });
+  assert.ok(html.includes('缓震 4'));
+  assert.ok(html.includes('部分待补'));
+});
+
+test('unrecommendable shoe shows unknown life and exclusion reasons', () => {
+  const html = V.renderShoes([{
+    id: 'shoe_unknown_life',
+    nickname: '未知寿命鞋',
+    status: 'active',
+    display_km: 10,
+    remaining_km: null,
+    lifeKm: null,
+    life_km: null,
+    specIncomplete: true,
+    recommendationReasons: ['参考寿命未知', '六维评分不完整'],
+  }]);
+  assert.ok(html.includes('寿命未知'));
+  assert.ok(html.includes('<details'));
+  assert.ok(html.includes('<summary>不参与推荐</summary>'));
+  assert.ok(html.includes('>参考寿命未知、六维评分不完整<'));
+  assert.ok(!html.includes('title='));
+});
+
+test('unrecommendable shoe blocker reasons are escaped in visible details text', () => {
+  const html = V.renderShoes([{
+    id: 'shoe_xss',
+    nickname: '风险鞋',
+    status: 'active',
+    display_km: 10,
+    remaining_km: null,
+    lifeKm: null,
+    life_km: null,
+    specIncomplete: true,
+    recommendationReasons: ['<img src=x onerror=alert(1)>'],
+  }]);
+  assert.ok(html.includes('&lt;img src=x onerror=alert(1)&gt;'));
+  assert.ok(!html.includes('<img src=x'));
+  assert.ok(!html.includes('title='));
+});
+
+test('unrecommendable shoe with no reasons shows the generic blocker text', () => {
+  const html = V.renderShoes([{
+    id: 'shoe_no_reason',
+    nickname: '参数缺鞋',
+    status: 'active',
+    display_km: 10,
+    remaining_km: null,
+    lifeKm: null,
+    life_km: null,
+    specIncomplete: true,
+    recommendationReasons: [],
+  }]);
+  assert.ok(html.includes('<summary>不参与推荐</summary>'));
+  assert.ok(html.includes('参数不完整，暂不参与推荐'));
+});
+
+test('match card shows exclusion reasons for unrecommendable model', () => {
+  const html = V.renderShoeMatch({
+    status: 'matched',
+    model: {
+      id: 'qiaodan.qf3pro',
+      spec: { name: '强风3 PRO', traits: { cushion: 4 } },
+      measurements: [],
+      sources: [],
+      recommendable: false,
+      exclusion_reasons: ['型号置信度低', '六维评分不完整'],
+    },
+    candidates: [],
+  });
+  assert.ok(html.includes('不参与推荐'));
+  assert.ok(html.includes('型号置信度低'));
+});

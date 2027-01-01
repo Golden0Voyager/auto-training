@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import csv
 import json
+import math
 import re
 import sqlite3
 from dataclasses import dataclass
@@ -192,6 +193,24 @@ REQUIRED_SOURCE_FIELDS = (
     "accessed_at",
     "confidence",
 )
+TRAIT_LABELS = {
+    "cushion": "缓震",
+    "stability": "稳定",
+    "propulsion": "推进",
+    "responsiveness": "响应",
+    "durability": "耐久",
+    "weight": "轻量",
+}
+RECOMMENDATION_REQUIRED_FIELDS = (
+    ("weightG", "重量"),
+    ("stackR", "后跟厚度"),
+    ("stackF", "前掌厚度"),
+    ("drop", "落差"),
+    ("paceSweet", "配速甜区"),
+    ("paceUsable", "可用配速"),
+    ("maxDistanceKm", "单次上限"),
+    ("lifeKm", "参考寿命"),
+)
 
 
 @dataclass(frozen=True)
@@ -376,7 +395,7 @@ def validate_catalog(catalog: Catalog) -> list[str]:
                     )
         for key in TRAIT_FIELDS:
             value = row[key]
-            if value is None or not 1 <= value <= 5:
+            if value is not None and not 1 <= value <= 5:
                 errors.append(f"六维评分越界：{row['model_id']}.{key}={value}")
         if (
             row["life_km_min"] is not None
@@ -429,8 +448,10 @@ def model_to_spec(row: dict[str, Any]) -> dict[str, Any]:
     traits = {
         key: row[key]
         for key in ("cushion", "stability", "propulsion", "responsiveness", "durability")
+        if row[key] is not None
     }
-    traits["weight"] = row["weight_score"]
+    if row["weight_score"] is not None:
+        traits["weight"] = row["weight_score"]
     sweet = None
     if row["pace_sweet_fast_s"] is not None and row["pace_sweet_slow_s"] is not None:
         sweet = {"fast": row["pace_sweet_fast_s"], "slow": row["pace_sweet_slow_s"]}
@@ -457,7 +478,7 @@ def model_to_spec(row: dict[str, Any]) -> dict[str, Any]:
         "paceUsable": usable,
         "maxDistanceKm": row["max_distance_km"],
         "minCadence": row["min_cadence"],
-        "traits": traits,
+        "traits": traits or None,
         "notFor": row["not_for"],
         "preferredFor": row["preferred_for"],
         "usageTags": row["usage_tags"],
@@ -596,6 +617,43 @@ def import_catalog(conn: sqlite3.Connection, directory: Path) -> dict[str, int]:
     }
 
 
+def recommendation_status(
+    spec: dict[str, Any], confidence: str
+) -> dict[str, Any]:
+    missing: list[str] = []
+    reasons: list[str] = []
+    for field, label in RECOMMENDATION_REQUIRED_FIELDS:
+        value = spec.get(field)
+        if field == "lifeKm":
+            if value is None:
+                missing.append(field)
+                reasons.append("参考寿命未知")
+            elif (
+                isinstance(value, bool)
+                or not isinstance(value, (int, float))
+                or not math.isfinite(value)
+                or value <= 0
+            ):
+                missing.append(field)
+                reasons.append("参考寿命无效")
+            continue
+        if value is None:
+            missing.append(field)
+            reasons.append(f"缺少{label}")
+    traits = spec.get("traits") or {}
+    missing_traits = [key for key in TRAIT_LABELS if traits.get(key) is None]
+    if missing_traits:
+        missing.extend(f"traits.{key}" for key in missing_traits)
+        reasons.append("六维评分不完整")
+    if confidence == "low":
+        reasons.append("型号置信度低")
+    return {
+        "recommendable": not missing and confidence != "low",
+        "missing_fields": missing,
+        "exclusion_reasons": reasons,
+    }
+
+
 def models_by_id(
     conn: sqlite3.Connection, model_ids: list[str] | set[str]
 ) -> dict[str, dict[str, Any]]:
@@ -628,16 +686,19 @@ def models_by_id(
         row = models.get(model_id)
         if row is None:
             continue
+        spec = json.loads(row["spec_json"])
+        status = recommendation_status(spec, row["confidence"])
         result[model_id] = {
             "id": row["id"],
             "series": row["series"],
             "generation": row["generation"],
             "variant": row["variant"],
-            "spec": json.loads(row["spec_json"]),
+            "spec": spec,
             "measurements": measurements[model_id],
             "sources": sources[model_id],
             "confidence": row["confidence"],
             "retired": bool(row["retired"]),
+            **status,
         }
     return result
 
@@ -792,12 +853,15 @@ def _row_variant_matches(row: sqlite3.Row, variant: str | None) -> bool:
 def _matched_result(
     conn: sqlite3.Connection, model_id: str, confidence: str
 ) -> dict[str, Any]:
+    model = models_by_id(conn, [model_id]).get(model_id)
     return {
         "status": "matched",
-        "model": models_by_id(conn, [model_id]).get(model_id),
+        "model": model,
         "candidates": [],
         "confidence": confidence,
-        "missing_fields": [],
+        "missing_fields": model["missing_fields"] if model else [],
+        "recommendable": model["recommendable"] if model else False,
+        "exclusion_reasons": model["exclusion_reasons"] if model else [],
     }
 
 
@@ -823,6 +887,8 @@ def match_model(
             "candidates": [],
             "confidence": None,
             "missing_fields": ["name"],
+            "recommendable": False,
+            "exclusion_reasons": ["缺少鞋款名称"],
         }
 
     brand_id = normalize_brand(brand) if str(brand or "").strip() else ""
@@ -856,6 +922,8 @@ def match_model(
             "candidates": _candidate_payload(conn, ids),
             "confidence": None,
             "missing_fields": [] if variant_norm else ["variant"],
+            "recommendable": None,
+            "exclusion_reasons": [],
         }
 
     alias_sql = "SELECT model_id, brand_id, normalized_alias FROM shoe_aliases"
@@ -886,6 +954,8 @@ def match_model(
             "candidates": _candidate_payload(conn, alias_models[:5]),
             "confidence": None,
             "missing_fields": [] if variant_norm else ["variant"],
+            "recommendable": None,
+            "exclusion_reasons": [],
         }
 
     alias_texts: dict[str, list[str]] = {}
@@ -917,4 +987,6 @@ def match_model(
         "candidates": _candidate_payload(conn, suggestion_ids),
         "confidence": None,
         "missing_fields": [],
+        "recommendable": None,
+        "exclusion_reasons": [],
     }

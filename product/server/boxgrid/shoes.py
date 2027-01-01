@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import sqlite3
 from datetime import UTC, datetime
 from typing import Any
@@ -7,7 +8,6 @@ from uuid import uuid4
 
 from .shoe_catalog import match_model, models_by_id
 
-DEFAULT_LIFE_KM = 650.0
 NON_RUNNING_KEYWORDS = ("羽毛球", "登山", "徒步", "训练鞋", "篮球", "足球", "网球", "靴")
 UPDATABLE_FIELDS = {
     "nickname",
@@ -41,7 +41,7 @@ def import_gear(conn: sqlite3.Connection, user_id: str) -> int:
             if any(keyword in name for keyword in NON_RUNNING_KEYWORDS):
                 continue
             shoe_id = f"shoe_{external_id}"
-            life_km = row["max_distance_km"] or DEFAULT_LIFE_KM
+            life_km = row["max_distance_km"]
             status = "retired" if row["retired"] else "active"
             existing = conn.execute(
                 "SELECT id FROM user_shoes WHERE id = ?", (shoe_id,)
@@ -110,7 +110,11 @@ def backfill_model_links(
             if not nickname.strip():
                 continue
             result = match_model(conn, brand="", name=nickname)
-            if result["status"] == "matched" and result["confidence"] in {"exact", "alias"}:
+            if (
+                result["status"] == "matched"
+                and result["confidence"] in {"exact", "alias"}
+                and result["model"].get("confidence") in {"high", "medium"}
+            ):
                 cursor = conn.execute(
                     "UPDATE user_shoes SET model_id = ?, updated_at = ? "
                     "WHERE id = ? AND model_id IS NULL AND model_id_manual = 0",
@@ -145,14 +149,40 @@ def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
     shoe = dict(row)
     provider_km = shoe.get("provider_km")
     computed_km = round(shoe.get("computed_km") or 0.0, 1)
-    life_km = shoe.get("life_km") or DEFAULT_LIFE_KM
+    life_km = shoe.get("life_km")
     display_km = provider_km if provider_km is not None else computed_km
     delta = (computed_km - provider_km) if provider_km is not None else None
     shoe["display_km"] = round(display_km, 1)
-    shoe["remaining_km"] = round(max(0.0, life_km - display_km), 1)
+    shoe["remaining_km"] = (
+        round(max(0.0, life_km - display_km), 1) if life_km is not None else None
+    )
     shoe["mileage_delta_km"] = round(delta, 1) if delta is not None else None
     shoe["mileage_conflict"] = False
     return shoe
+
+
+def _rejected_match(
+    conn: sqlite3.Connection, shoe: dict[str, Any]
+) -> dict[str, Any] | None:
+    if shoe.get("model_id") or shoe.get("model_id_manual"):
+        return None
+    nickname = (shoe.get("nickname") or "").strip()
+    if not nickname:
+        return None
+    result = match_model(conn, brand="", name=nickname)
+    if result["status"] != "matched" or result["confidence"] not in {"exact", "alias"}:
+        return None
+    model = result.get("model")
+    if not model or model.get("confidence") in {"high", "medium"}:
+        return None
+    reasons = [str(reason) for reason in (model.get("exclusion_reasons") or []) if reason]
+    return {
+        "model_id": model["id"],
+        "match_confidence": result["confidence"],
+        "model_confidence": model.get("confidence"),
+        "recommendable": False,
+        "exclusion_reasons": reasons or ["型号置信度低"],
+    }
 
 
 def _with_models(
@@ -161,6 +191,7 @@ def _with_models(
     models = models_by_id(conn, [shoe["model_id"] for shoe in shoes])
     for shoe in shoes:
         shoe["model"] = models.get(shoe["model_id"]) if shoe["model_id"] else None
+        shoe["rejected_match"] = _rejected_match(conn, shoe)
     return shoes
 
 
@@ -188,7 +219,7 @@ def create_shoe(
     spec = model["spec"]
     shoe_id = f"shoe_manual_{uuid4().hex}"
     now = _now()
-    life_km = spec.get("effectiveLifeKm") or spec.get("lifeKm") or DEFAULT_LIFE_KM
+    life_km = spec.get("effectiveLifeKm") or spec.get("lifeKm")
     with conn:
         conn.execute(
             "INSERT INTO user_shoes ("
@@ -220,6 +251,15 @@ def update_shoe(
     conn: sqlite3.Connection, user_id: str, shoe_id: str, fields: dict[str, Any]
 ) -> dict[str, Any]:
     updates = {key: value for key, value in fields.items() if key in UPDATABLE_FIELDS}
+    if "life_km" in updates:
+        value = updates["life_km"]
+        if (
+            isinstance(value, bool)
+            or not isinstance(value, (int, float))
+            or not math.isfinite(value)
+            or value <= 0
+        ):
+            raise ValueError("寿命必须为大于 0 的有限数值")
     if "model_id" in updates:
         model = models_by_id(conn, [str(updates["model_id"])]).get(
             str(updates["model_id"])
@@ -253,4 +293,5 @@ def update_shoe(
     shoe = _to_dict(row)
     models = models_by_id(conn, [shoe["model_id"]]) if shoe["model_id"] else {}
     shoe["model"] = models.get(shoe["model_id"])
+    shoe["rejected_match"] = _rejected_match(conn, shoe)
     return shoe

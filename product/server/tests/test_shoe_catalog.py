@@ -1,4 +1,5 @@
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -202,7 +203,7 @@ def test_all_seed_models_import_and_match(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
 
     import_catalog(conn, DEFAULT_CATALOG_DIR)
-    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 13
+    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 20
     for brand, name, generation, variant, model_id in EXPECTED:
         result = match_model(
             conn, brand=brand, name=name, generation=generation, variant=variant
@@ -216,7 +217,7 @@ def test_cli_catalog_validate_reports_seed(capsys):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR
 
     assert main(["catalog", "validate", "--data", str(DEFAULT_CATALOG_DIR)]) == 0
-    assert "CSV 校验通过：13 款型号" in capsys.readouterr().out
+    assert "CSV 校验通过：20 款型号" in capsys.readouterr().out
 
 
 def test_cli_catalog_validate_exits_nonzero_on_errors(tmp_path, capsys):
@@ -407,3 +408,307 @@ def test_chinese_generation_suffix_never_binds_wrong_generation(conn):
         assert result["status"] == "not_found", name
         assert result["model"] is None, name
         assert result["candidates"], name
+
+
+
+def test_blank_traits_are_allowed(tmp_path):
+    from boxgrid.shoe_catalog import model_to_spec
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace(",42,,4,3,3,3,4,5,400,800,", ",42,,,,,,,,400,800,"),
+        encoding="utf-8",
+    )
+    catalog = load_catalog(tmp_path)
+    assert validate_catalog(catalog) == []
+    assert model_to_spec(catalog.models[0])["traits"] is None
+
+
+QIAODAN_2025 = [
+    ("qiaodan", "飞影 PB 5.0", "5", "standard", "qiaodan.pb5"),
+    ("qiaodan", "飞影 PRO 2.0", "2", "pro", "qiaodan.fypro2"),
+    ("qiaodan", "飞影 5.0", "5", "standard", "qiaodan.fy5"),
+    ("qiaodan", "强风 3 PRO", "3", "pro", "qiaodan.qf3pro"),
+    ("qiaodan", "强风 3.0", "3", "standard", "qiaodan.qf3"),
+    ("qiaodan", "飞腾 2 PRO", "2", "pro", "qiaodan.ft2pro"),
+    ("qiaodan", "飞腾 2.0", "2", "standard", "qiaodan.ft2"),
+]
+
+
+def test_qiaodan_2025_models_match(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    for brand, name, generation, variant, model_id in QIAODAN_2025:
+        result = match_model(
+            conn, brand=brand, name=name, generation=generation, variant=variant
+        )
+        assert result["status"] == "matched", name
+        assert result["model"]["id"] == model_id, name
+
+
+def test_pb4_and_pb5_are_distinct(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    pb4 = match_model(conn, brand="Qiaodan", name="飞影 PB 4.0", generation="4")
+    pb5 = match_model(conn, brand="Qiaodan", name="飞影 PB 5.0", generation="5")
+    assert pb4["model"]["id"] == "qiaodan.pb4"
+    assert pb5["model"]["id"] == "qiaodan.pb5"
+
+
+def test_qiangfeng3_is_ambiguous_without_variant(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    result = match_model(conn, brand="Qiaodan", name="强风 3", generation="3")
+    assert result["status"] == "ambiguous"
+    variants = {candidate["variant"] for candidate in result["candidates"]}
+    assert variants == {"standard", "pro", "tr"}
+
+
+def test_plaid_15_does_not_match_plaid_20(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    old = match_model(conn, brand="Qiaodan", name="飞影 Plaid 1.5")
+    new = match_model(conn, brand="Qiaodan", name="飞影 Plaid 2.0")
+    assert old["status"] == "not_found"
+    assert new["model"]["id"] == "qiaodan.plaid2"
+
+
+def test_colorway_and_size_suffix_do_not_create_new_models(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    before = conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0]
+    result = match_model(
+        conn, brand="Qiandan", name="强风 3.0 PRO 落日橙 43", generation="3"
+    )
+    after = conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0]
+    assert result["status"] == "matched"
+    assert result["model"]["id"] == "qiaodan.qf3pro"
+    assert after == before
+
+
+def test_unknown_qiaodan_generation_is_not_found(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    result = match_model(conn, brand="Qiaodan", name="飞影 PB 9")
+    assert result["status"] == "not_found"
+    assert result["model"] is None
+
+
+def test_new_models_keep_blank_traits(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    models = models_by_id(conn, ["qiaodan.pb5", "qiaodan.pb4"])
+    assert models["qiaodan.pb5"]["spec"]["traits"] is None
+    assert models["qiaodan.pb4"]["spec"]["traits"] is not None
+
+
+def test_qiaodan_2025_key_specs_present(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    models = models_by_id(
+        conn,
+        ["qiaodan.pb5", "qiaodan.qf3pro", "qiaodan.ft2", "qiaodan.ft2pro", "qiaodan.fypro2"],
+    )
+    pb5 = models["qiaodan.pb5"]["spec"]
+    assert (pb5["weightG"], pb5["stackF"], pb5["stackR"], pb5["drop"]) == (198, 27, 34, 7)
+    qf3pro = models["qiaodan.qf3pro"]["spec"]
+    assert (qf3pro["weightG"], qf3pro["stackF"], qf3pro["stackR"], qf3pro["drop"]) == (214, 24, 32, 8)
+    ft2 = models["qiaodan.ft2"]["spec"]
+    assert (ft2["weightG"], ft2["stackF"], ft2["stackR"], ft2["drop"]) == (195, 18, 23, 5)
+    assert models["qiaodan.ft2pro"]["spec"]["drop"] == 5
+    assert models["qiaodan.fypro2"]["spec"]["weightG"] == 241
+
+
+def test_pb5_release_year_is_2024(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    row = conn.execute(
+        "SELECT release_year FROM shoe_models WHERE id = 'qiaodan.pb5'"
+    ).fetchone()
+    assert row["release_year"] == 2024
+    sources = conn.execute(
+        "SELECT source_id, source_type, citation, url, accessed_at, confidence "
+        "FROM shoe_sources WHERE model_id = 'qiaodan.pb5' AND field_name = 'release_year' "
+        "ORDER BY source_id"
+    ).fetchall()
+    assert {source["url"] for source in sources} == {
+        "https://post.smzdm.com/p/a0xkw0g8/",
+        "https://www.chinaz.com/2024/1227/1660809.shtml",
+    }
+    assert len(sources) == 2
+    for source in sources:
+        assert source["source_type"] == "review"
+        assert source["citation"]
+        assert source["accessed_at"] == "2027-01-01"
+        assert source["confidence"] == "medium"
+    citations = " ".join(source["citation"] for source in sources)
+    assert "2024-12-04" in citations
+    assert "2024-12-27" in citations
+
+
+def test_qf3pro_measurement_does_not_mix_stack_source(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    model = models_by_id(conn, ["qiaodan.qf3pro"])["qiaodan.qf3pro"]
+    assert model["spec"]["stackR"] == 32
+    assert model["spec"]["stackF"] == 24
+    row = next(
+        item
+        for item in model["measurements"]
+        if item["size_system"] == "EU" and item["size_value"] == "42"
+    )
+    assert row["weight_g"] == 214
+    assert row["stack_heel_mm"] is None
+    assert row["stack_forefoot_mm"] is None
+
+
+def test_unofficial_sources_are_not_labelled_official(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    rows = conn.execute(
+        "SELECT source_type FROM shoe_sources WHERE source_id = 'jdwiki'"
+    ).fetchall()
+    assert rows
+    assert all(row["source_type"] == "community" for row in rows)
+
+
+def test_recommendation_eligibility_and_missing_fields(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    models = models_by_id(conn, ["qiaodan.pb4", "qiaodan.pb5", "qiaodan.qf3pro"])
+    assert models["qiaodan.pb4"]["recommendable"] is True
+    assert models["qiaodan.pb4"]["missing_fields"] == []
+    pb5 = models["qiaodan.pb5"]
+    assert pb5["recommendable"] is False
+    assert "lifeKm" in pb5["missing_fields"]
+    assert "maxDistanceKm" in pb5["missing_fields"]
+    assert "traits.cushion" in pb5["missing_fields"]
+    assert "参考寿命未知" in pb5["exclusion_reasons"]
+    qf3pro = models["qiaodan.qf3pro"]
+    assert qf3pro["recommendable"] is False
+    assert "型号置信度低" in qf3pro["exclusion_reasons"]
+
+
+def test_match_result_exposes_recommendation_status(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    pb5 = match_model(conn, brand="Qiaodan", name="飞影 PB 5.0", generation="5")
+    assert pb5["status"] == "matched"
+    assert pb5["recommendable"] is False
+    assert pb5["missing_fields"]
+    assert pb5["exclusion_reasons"]
+    pb4 = match_model(conn, brand="Qiaodan", name="飞影 PB 4.0", generation="4")
+    assert pb4["recommendable"] is True
+    assert pb4["missing_fields"] == []
+
+
+def recommendation_spec(**overrides: Any) -> dict[str, Any]:
+    spec = {
+        "weightG": 196,
+        "stackR": 34,
+        "stackF": 27,
+        "drop": 7,
+        "paceSweet": {"fast": 240, "slow": 330},
+        "paceUsable": {"fast": 235, "slow": 340},
+        "maxDistanceKm": 42,
+        "lifeKm": 650,
+        "traits": dict.fromkeys(
+            (
+                "cushion",
+                "stability",
+                "propulsion",
+                "responsiveness",
+                "durability",
+                "weight",
+            ),
+            3,
+        ),
+    }
+    spec.update(overrides)
+    return spec
+
+
+def test_high_model_missing_pace_usable_is_not_recommendable(conn, tmp_path):
+    from boxgrid.shoe_catalog import import_catalog, models_by_id
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace("240,330,235,340,42", "240,330,,,42"), encoding="utf-8"
+    )
+    import_catalog(conn, tmp_path)
+    result = models_by_id(conn, ["qiaodan.pb4"])["qiaodan.pb4"]
+    assert result["recommendable"] is False
+    assert "paceUsable" in result["missing_fields"]
+    assert "paceSweet" not in result["missing_fields"]
+    assert "可用配速" in "、".join(result["exclusion_reasons"])
+
+
+@pytest.mark.parametrize("life_km", [0, -1, -650, float("nan"), float("inf"), float("-inf")])
+def test_recommendation_rejects_invalid_life_km(life_km):
+    from boxgrid.shoe_catalog import recommendation_status
+
+    status = recommendation_status(recommendation_spec(lifeKm=life_km), "high")
+    assert status["recommendable"] is False
+    assert "lifeKm" in status["missing_fields"]
+    assert any("参考寿命" in reason for reason in status["exclusion_reasons"])
+
+
+def test_recommendation_keeps_blank_life_unknown_and_allows_zero_drop():
+    from boxgrid.shoe_catalog import recommendation_status
+
+    blank = recommendation_status(recommendation_spec(lifeKm=None), "high")
+    assert blank["recommendable"] is False
+    assert "lifeKm" in blank["missing_fields"]
+    assert "参考寿命未知" in blank["exclusion_reasons"]
+    zero_drop = recommendation_status(recommendation_spec(drop=0), "high")
+    assert zero_drop["recommendable"] is True
+    assert zero_drop["missing_fields"] == []
+
+
+def test_new_models_have_field_level_sources(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    expected = {
+        "qiaodan.pb5": {
+            "release_year", "weight_g", "stack_heel_mm", "drop_mm",
+            "foam_tech", "plate_type", "outsole_tech",
+        },
+        "qiaodan.fypro2": {"weight_g", "foam_tech", "plate_type", "outsole_tech"},
+        "qiaodan.fy5": {"foam_tech", "plate_type"},
+        "qiaodan.qf3pro": {
+            "weight_g", "stack_heel_mm", "drop_mm", "foam_tech",
+            "plate_type", "upper_tech", "outsole_tech",
+        },
+        "qiaodan.qf3": {"stack_heel_mm", "drop_mm", "foam_tech", "plate_type"},
+        "qiaodan.ft2pro": {
+            "weight_g", "drop_mm", "foam_tech", "plate_type", "outsole_tech",
+        },
+        "qiaodan.ft2": {
+            "weight_g", "stack_heel_mm", "drop_mm", "foam_tech",
+            "plate_type", "upper_tech", "outsole_tech",
+        },
+    }
+    for model_id, fields in expected.items():
+        names = {
+            row["field_name"]
+            for row in conn.execute(
+                "SELECT field_name FROM shoe_sources WHERE model_id = ?", (model_id,)
+            ).fetchall()
+        }
+        assert fields <= names, (model_id, fields - names)

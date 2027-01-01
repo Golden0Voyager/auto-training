@@ -440,18 +440,34 @@
       if (event.target.closest('.js-save-shoe')) {
         const input = item.querySelector('.js-life');
         const nicknameInput = item.querySelector('.js-nickname');
-        const value = Number(input && input.value);
-        const nickname = nicknameInput ? nicknameInput.value.trim() : '';
-        if (!Number.isFinite(value) || value <= 0) {
+        if (input && input.validity && input.validity.badInput) {
           setStatus('寿命要填一个正数。', 'error');
           return;
         }
+        const rawLife = input ? String(input.value).trim() : '';
+        const currentRawLife = item.dataset.life == null ? '' : String(item.dataset.life).trim();
+        const currentLife = Number(currentRawLife);
+        const currentLifeKnown = currentRawLife !== '' && Number.isFinite(currentLife) && currentLife > 0;
+        let value = null;
+        if (!rawLife) {
+          if (currentLifeKnown) {
+            setStatus('寿命要填一个正数。', 'error');
+            return;
+          }
+        } else {
+          value = Number(rawLife);
+          if (!Number.isFinite(value) || value <= 0) {
+            setStatus('寿命要填一个正数。', 'error');
+            return;
+          }
+        }
+        const nickname = nicknameInput ? nicknameInput.value.trim() : '';
         if (!nickname) {
           setStatus('昵称不能为空。', 'error');
           return;
         }
         const fields = shoeEditFields(
-          { nickname: item.dataset.nickname || '', life_km: Number(item.dataset.life) },
+          { nickname: item.dataset.nickname || '', life_km: currentLifeKnown ? currentLife : null },
           { nickname: nickname, life_km: value }
         );
         if (!Object.keys(fields).length) {

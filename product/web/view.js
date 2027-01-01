@@ -199,7 +199,7 @@
   function renderShoeMatch(result) {
     result = result || {};
     if (result.status === 'matched' && result.model) {
-      return renderMatchedModel(result.model);
+      return renderMatchedModel(result.model, result);
     }
     if (result.status === 'ambiguous' && (result.candidates || []).length) {
       return renderCandidatePicker(result.candidates);
@@ -207,7 +207,7 @@
     return renderNotFound(result.candidates);
   }
 
-  function renderMatchedModel(model) {
+  function renderMatchedModel(model, result) {
     const spec = modelSpec(model);
     const id = modelId(model);
     const facts = [];
@@ -237,6 +237,22 @@
     const foamText = [foam.tech, foam.material, foam.process].filter(Boolean).join(' · ');
     const plate = spec.plate || {};
     const plateText = [plate.type, plate.name].filter(Boolean).join(' · ');
+    const traitKeys = ['cushion', 'stability', 'propulsion', 'responsiveness', 'durability', 'weight'];
+    const traitLabels = {
+      cushion: '缓震', stability: '稳定', propulsion: '推进',
+      responsiveness: '响应', durability: '耐久', weight: '轻量',
+    };
+    const presentTraits = spec.traits && typeof spec.traits === 'object'
+      ? traitKeys.filter(function (key) { return spec.traits[key] != null; })
+      : [];
+    const hasTraits = presentTraits.length > 0;
+    const traitText = hasTraits
+      ? presentTraits.map(function (key) {
+          return traitLabels[key] + ' ' + spec.traits[key];
+        }).join(' · ') + (presentTraits.length === traitKeys.length ? '' : '（部分待补）')
+      : '';
+    const reasons = (result && result.exclusion_reasons)
+      || model.exclusion_reasons || [];
     const scenes = [];
     if (listText(spec.preferredFor)) scenes.push('适合：' + listText(spec.preferredFor));
     if (listText(spec.notFor)) scenes.push('不宜：' + listText(spec.notFor));
@@ -272,6 +288,9 @@
           spec.surface === 'trail' ? '越野' : '路跑',
           spec.category ? spec.category + ' 类' : '',
         ].filter(Boolean).join(' · ')) + '</p>' +
+        (reasons.length
+          ? '<p class="match__warn">不参与推荐：' + esc(reasons.join('、')) + '</p>'
+          : '') +
         (facts.length
           ? '<ul class="match__params">' + facts.map(function (fact) {
               return '<li>' + esc(fact) + '</li>';
@@ -279,6 +298,9 @@
           : '') +
         (foamText ? '<p class="match__section-title">泡棉</p><p class="match__text">' + esc(foamText) + '</p>' : '') +
         (plateText ? '<p class="match__section-title">板材</p><p class="match__text">' + esc(plateText) + '</p>' : '') +
+        (traitText
+          ? '<p class="match__section-title">六维评分</p><p class="match__text">' + esc(traitText) + '</p>'
+          : '<p class="match__section-title">六维评分</p><p class="match__text">六维评分待补（暂不参与推荐）。</p>') +
         (scenes.length ? '<p class="match__section-title">场景</p><ul class="match__list">' +
           scenes.map(function (line) { return '<li>' + esc(line) + '</li>'; }).join('') + '</ul>' : '') +
         (measurements ? '<p class="match__section-title">测量口径</p><ul class="match__list">' + measurements + '</ul>' : '') +
@@ -358,9 +380,8 @@
       const usedKm = Number(shoe.display_km);
       const rawLifeKm = shoe.effectiveLifeKm || shoe.lifeKm || shoe.life_km;
       const lifeKm = Number(rawLifeKm);
-      const lifePct = Number.isFinite(usedKm) && Number.isFinite(lifeKm) && lifeKm > 0
-        ? (usedKm / lifeKm) * 100
-        : null;
+      const lifeKnown = rawLifeKm != null && Number.isFinite(lifeKm) && lifeKm > 0;
+      const lifePct = lifeKnown ? (usedKm / lifeKm) * 100 : null;
       const remainingKm = lifePct != null
         ? Math.round(Math.max(0, lifeKm - usedKm) * 10) / 10
         : shoe.remaining_km;
@@ -371,10 +392,20 @@
           '<div class="shoe__name">' + esc(shoe.nickname) +
             (retired ? '<span class="tag">已退役</span>' : '') +
             (unmatched ? '<span class="tag tag--warn">未匹配型号</span>' : '') +
+            (shoe.specIncomplete
+              ? '<details class="tag tag--warn shoe__blockers"><summary>不参与推荐</summary>' +
+                '<span class="shoe__blockers-text">' +
+                esc((Array.isArray(shoe.recommendationReasons)
+                  ? shoe.recommendationReasons.filter(Boolean) : []).join('、')
+                  || '参数不完整，暂不参与推荐') +
+                '</span></details>'
+              : '') +
             usageTagsHtml(shoe.usageTags) +
           '</div>' +
           '<div class="shoe__meta">已用 ' + esc(shoe.display_km == null ? '-' : shoe.display_km) +
-            ' km · 剩余 ' + esc(remainingKm == null ? '-' : remainingKm) + ' km</div>' +
+            ' km · ' + (lifeKnown
+              ? '剩余 ' + esc(remainingKm == null ? '-' : remainingKm) + ' km'
+              : '寿命未知') + '</div>' +
           lifeBar(lifePct) +
           edit +
         '</li>'

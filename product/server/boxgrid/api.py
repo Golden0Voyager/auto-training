@@ -11,7 +11,7 @@ from uuid import uuid4
 from cryptography.fernet import InvalidToken
 from fastapi import APIRouter, Depends, File, HTTPException, Request, UploadFile
 from fastapi.responses import JSONResponse, RedirectResponse
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from . import assignments, auth, documents, plan_adjust
 from . import shoes as shoes_service
@@ -74,10 +74,19 @@ class AuthRequest(BaseModel):
 class ShoePatch(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    life_km: float | None = None
+    life_km: float | None = Field(default=None, gt=0, allow_inf_nan=False)
     status: str | None = None
     nickname: str | None = None
     model_id: str | None = None
+
+    @field_validator("life_km", mode="before")
+    @classmethod
+    def validate_life_km(cls, value: object) -> object:
+        if value is None:
+            return None
+        if isinstance(value, bool) or not isinstance(value, (int, float)):
+            raise ValueError("寿命必须为大于 0 的有限数值")
+        return value
 
 
 class ShoeCreate(BaseModel):
@@ -1041,6 +1050,8 @@ def patch_shoe(
         )
     except KeyError as exc:
         raise HTTPException(status_code=404, detail="shoe not found") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
     return {"shoe": shoe}
 
 

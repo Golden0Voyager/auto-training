@@ -90,15 +90,16 @@ def test_unmatched_shoe_has_no_model(conn):
     import_catalog(conn, DEFAULT_CATALOG_DIR)
     conn.execute(
         "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
-        ("shoe_unknown", "u_local", "飞影 PB 5", "now", "now"),
+        ("shoe_unknown", "u_local", "飞影 PB 9", "now", "now"),
     )
-    candidate = match_model(conn, brand="", name="飞影 PB 5")
+    candidate = match_model(conn, brand="", name="飞影 PB 9")
     assert candidate["status"] == "not_found"
     assert candidate["candidates"]
     shoes.backfill_model_links(conn, "u_local")
     row = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_unknown")
     assert row["model_id"] is None
     assert row["model"] is None
+    assert row.get("rejected_match") is None
 
 
 def test_backfill_keeps_manual_model_choice_committed_after_read(conn, monkeypatch):
@@ -118,7 +119,7 @@ def test_backfill_keeps_manual_model_choice_committed_after_read(conn, monkeypat
         return {
             "status": "matched",
             "confidence": "exact",
-            "model": {"id": "qiaodan.plaid2"},
+            "model": {"id": "qiaodan.plaid2", "confidence": "high"},
         }
 
     monkeypatch.setattr(shoes, "match_model", fake_match_model)
@@ -208,3 +209,119 @@ def test_life_edit_only_keeps_nickname_manual_off(conn, seeded_gear):
     assert updated["life_km"] == 900
     assert updated["life_km_manual"] == 1
     assert updated["nickname_manual"] == 0
+
+
+def test_update_shoe_rejects_invalid_manual_life(conn, seeded_gear):
+    import pytest
+
+    from boxgrid import shoes
+
+    shoes.import_gear(conn, "u_local")
+    before = next(item for item in shoes.list_shoes(conn, "u_local") if item["nickname"] == "飞影 PB 4.0")
+    for value in (0, -1, float("nan"), float("inf"), True):
+        with pytest.raises(ValueError):
+            shoes.update_shoe(conn, "u_local", before["id"], {"life_km": value})
+    after = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == before["id"])
+    assert after["life_km"] == before["life_km"]
+    assert after["life_km_manual"] == before["life_km_manual"]
+
+
+def test_low_confidence_model_is_not_auto_backfilled(conn, tmp_path):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import import_catalog
+    from tests.test_shoe_catalog import write_minimal_catalog
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace(",high,2026-12-31,1", ",low,2026-12-31,1"), encoding="utf-8"
+    )
+    import_catalog(conn, tmp_path)
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_low", "u_local", "飞影 PB 4.0", "now", "now"),
+    )
+    shoes.backfill_model_links(conn, "u_local")
+    row = next(item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_low")
+    assert row["model_id"] is None
+    assert row["rejected_match"]["model_id"] == "qiaodan.pb4"
+    assert row["rejected_match"]["recommendable"] is False
+    assert row["rejected_match"]["exclusion_reasons"] == ["型号置信度低"]
+
+
+def test_real_low_confidence_model_is_rejected_without_auto_linking(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_qf3pro", "u_local", "强风3 PRO", "now", "now"),
+    )
+    shoes.backfill_model_links(conn, "u_local")
+    row = next(
+        item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_qf3pro"
+    )
+    assert row["model_id"] is None
+    assert row["model"] is None
+    assert row["rejected_match"]["model_id"] == "qiaodan.qf3pro"
+    assert row["rejected_match"]["recommendable"] is False
+    assert "型号置信度低" in row["rejected_match"]["exclusion_reasons"]
+
+
+def test_ambiguous_legacy_name_has_no_rejected_match(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_ambiguous", "u_local", "强风3", "now", "now"),
+    )
+    assert match_model(conn, brand="", name="强风3")["status"] == "ambiguous"
+    shoes.backfill_model_links(conn, "u_local")
+    row = next(
+        item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_ambiguous"
+    )
+    assert row["model_id"] is None
+    assert row["model"] is None
+    assert row["rejected_match"] is None
+
+
+def test_low_confidence_model_can_still_be_linked_manually(conn, tmp_path):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import import_catalog
+    from tests.test_shoe_catalog import write_minimal_catalog
+
+    write_minimal_catalog(tmp_path)
+    models = (tmp_path / "shoe_models.csv").read_text(encoding="utf-8")
+    (tmp_path / "shoe_models.csv").write_text(
+        models.replace(",high,2026-12-31,1", ",low,2026-12-31,1"), encoding="utf-8"
+    )
+    import_catalog(conn, tmp_path)
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_low_manual", "u_local", "飞影 PB 4.0", "now", "now"),
+    )
+    shoes.backfill_model_links(conn, "u_local")
+    updated = shoes.update_shoe(
+        conn, "u_local", "shoe_low_manual", {"model_id": "qiaodan.pb4"}
+    )
+    assert updated["model_id"] == "qiaodan.pb4"
+    assert updated["model_id_manual"] == 1
+    assert updated["model"]["confidence"] == "low"
+    assert updated["model"]["recommendable"] is False
+    listed = next(
+        item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_low_manual"
+    )
+    assert listed["rejected_match"] is None
+
+
+def test_create_shoe_with_unknown_life_keeps_life_unknown(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    created = shoes.create_shoe(conn, "u_local", "qiaodan.fy5", nickname="未知寿命鞋")
+    assert created["life_km"] is None
+    assert created["remaining_km"] is None
