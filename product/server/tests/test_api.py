@@ -49,6 +49,18 @@ def test_patch_shoe_persists_life(client):
     assert r.json()["shoe"]["life_km"] == 500
 
 
+def test_patch_shoe_rejects_invalid_life(client):
+    client.app.dependency_overrides[get_source] = lambda: FakeGarminSource()
+    client.post("/api/sync/garmin")
+    target = client.get("/api/bootstrap").json()["shoes"][0]
+
+    for value in (0, -1, True, "500", "abc"):
+        r = client.patch("/api/shoes/" + target["id"], json={"life_km": value})
+        assert r.status_code == 422
+    after = client.get("/api/bootstrap").json()["shoes"][0]
+    assert after["life_km"] == target["life_km"]
+
+
 def test_get_conn_returns_distinct_connections(client):
     request = SimpleNamespace(app=client.app)
     gen1 = get_conn(request)
