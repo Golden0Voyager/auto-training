@@ -160,12 +160,37 @@ def _to_dict(row: sqlite3.Row) -> dict[str, Any]:
     return shoe
 
 
+def _rejected_match(
+    conn: sqlite3.Connection, shoe: dict[str, Any]
+) -> dict[str, Any] | None:
+    if shoe.get("model_id") or shoe.get("model_id_manual"):
+        return None
+    nickname = (shoe.get("nickname") or "").strip()
+    if not nickname:
+        return None
+    result = match_model(conn, brand="", name=nickname)
+    if result["status"] != "matched" or result["confidence"] not in {"exact", "alias"}:
+        return None
+    model = result.get("model")
+    if not model or model.get("confidence") in {"high", "medium"}:
+        return None
+    reasons = [str(reason) for reason in (model.get("exclusion_reasons") or []) if reason]
+    return {
+        "model_id": model["id"],
+        "match_confidence": result["confidence"],
+        "model_confidence": model.get("confidence"),
+        "recommendable": False,
+        "exclusion_reasons": reasons or ["型号置信度低"],
+    }
+
+
 def _with_models(
     conn: sqlite3.Connection, shoes: list[dict[str, Any]]
 ) -> list[dict[str, Any]]:
     models = models_by_id(conn, [shoe["model_id"] for shoe in shoes])
     for shoe in shoes:
         shoe["model"] = models.get(shoe["model_id"]) if shoe["model_id"] else None
+        shoe["rejected_match"] = _rejected_match(conn, shoe)
     return shoes
 
 
@@ -258,4 +283,5 @@ def update_shoe(
     shoe = _to_dict(row)
     models = models_by_id(conn, [shoe["model_id"]]) if shoe["model_id"] else {}
     shoe["model"] = models.get(shoe["model_id"])
+    shoe["rejected_match"] = _rejected_match(conn, shoe)
     return shoe
