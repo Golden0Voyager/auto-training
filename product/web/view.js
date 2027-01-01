@@ -393,8 +393,12 @@
             (retired ? '<span class="tag">已退役</span>' : '') +
             (unmatched ? '<span class="tag tag--warn">未匹配型号</span>' : '') +
             (shoe.specIncomplete
-              ? '<span class="tag tag--warn" title="' +
-                esc((shoe.recommendationReasons || []).join('、')) + '">不参与推荐</span>'
+              ? '<details class="tag tag--warn shoe__blockers"><summary>不参与推荐</summary>' +
+                '<span class="shoe__blockers-text">' +
+                esc((Array.isArray(shoe.recommendationReasons)
+                  ? shoe.recommendationReasons.filter(Boolean) : []).join('、')
+                  || '参数不完整，暂不参与推荐') +
+                '</span></details>'
               : '') +
             usageTagsHtml(shoe.usageTags) +
           '</div>' +
