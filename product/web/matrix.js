@@ -97,8 +97,32 @@
     });
   }
 
+  function blockerReason(shoe) {
+    const reasons = Array.isArray(shoe.recommendationReasons)
+      ? shoe.recommendationReasons.filter(function (reason) {
+        return typeof reason === 'string' && reason.trim();
+      })
+      : [];
+    return reasons.length ? reasons.join('、') : '参数不完整，暂不参与推荐';
+  }
+
   function matchShoes(session, shoes, opts) {
-    const result = Engine.matchShoes(session, usableShoes(shoes), opts);
+    const allShoes = shoes || [];
+    const incomplete = allShoes.filter(function (shoe) {
+      return shoe && shoe.specIncomplete;
+    });
+    const result = Engine.matchShoes(session, usableShoes(allShoes), opts);
+    const excluded = (result.excluded || []).slice();
+    const excludedIds = new Set();
+    excluded.forEach(function (item) {
+      if (item && item.shoe && item.shoe.id != null) excludedIds.add(String(item.shoe.id));
+    });
+    incomplete.forEach(function (shoe) {
+      const id = shoe.id != null ? String(shoe.id) : null;
+      if (id != null && excludedIds.has(id)) return;
+      excluded.push({ shoe: shoe, reason: blockerReason(shoe) });
+      if (id != null) excludedIds.add(id);
+    });
     const order = new Map();
     const picks = (result.picks || []).map(function (pick, index) {
       const copy = Object.assign({}, pick);
@@ -116,7 +140,7 @@
     });
     return {
       picks: picks,
-      excluded: result.excluded || [],
+      excluded: excluded,
       note: result.note || '',
     };
   }
