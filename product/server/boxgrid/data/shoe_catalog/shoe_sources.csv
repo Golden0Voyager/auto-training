@@ -129,7 +129,7 @@ qiaodan.qf1se,media2,identity,review,知乎：中国乔丹跑鞋矩阵及双十�
 qiaodan.qf1se,media2,release_year,review,知乎：中国乔丹跑鞋矩阵及双十一选购指南,https://www.zhihu.com/tardis/bd/art/473002862,2027-01-01,low,乔丹2023年推出的速度训练鞋 强风SE
 qiaodan.fxpro,media1,identity,review,搜狐：顶级缓震跑鞋大盘点（2024-05-14）,https://www.sohu.com/a/778816995_346071,2027-01-01,low,风行PRO 上市时间 2023年12月
 qiaodan.fxpro,media2,identity,review,知乎：中国乔丹跑鞋矩阵 2024-01-10 更新风行PRO和无境PRO,https://www.zhihu.com/tardis/bd/art/473002862,2027-01-01,low,2024-01-10 矩阵收录；2024-02-29 官方竞速家族亦发布风行PRO
-qiaodan.fxpro,sohu2024,identity,review,搜狐：顶级缓震跑鞋大盘点（2024-05-14）,https://www.sohu.com/a/778816995_346071,2027-01-01,low,文中写“上市时间 2023年12月”，与 2024-02 家族发布口径并存，故 release_year 留空待核
+qiaodan.fxpro,sohu2024,identity,review,搜狐：顶级缓震跑鞋大盘点（2024-05-14）,https://www.sohu.com/a/778816995_346071,2027-01-01,low,文中写“上市时间 2023年12月”；2024-02-29 官方竞速家族再发布，Batch C3 按首次上市年记 2023 low
 qiaodan.fx10,editorial,category,community,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
 qiaodan.fy1,editorial,category,community,编辑口径：category=C（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
 qiaodan.pb2,editorial,category,community,编辑口径：category=A（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
@@ -309,3 +309,60 @@ qiaodan.hy3,c2_zhongli_hy3,identity,review,众力资讯：中乔幻影3.0实测�
 qiaodan.hy3,c2_shihuo_hy3,release_year,review,识货社区：全方位升级？中乔幻影3.0体验分享（2026-04-29）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=5830143,2027-01-02,low,2026-04-29 笔记
 qiaodan.hy3,c2_zhongli_hy3,release_year,review,众力资讯：中乔幻影3.0实测（2026-04-21）,https://zhongli-tech.com/new/748099822002637824,2027-01-02,low,2026-04-21 实测
 qiaodan.hy3,editorial,category,community,编辑口径：category=E（Batch C2 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.fx13pro,c3_shihuo_fx13pro,identity,review,识货社区：测评中乔风行13（Pro），这和态极3.0Pro一样软？（2024-10-13）,https://m.shihuo.cn/page/findCommunityDetail?id=4706828,2027-01-02,low,2024-10-13 笔记；关联商品 风行13 Pro
+qiaodan.fx13pro,c3_bili_fx13pro,identity,review,B站：上脚实测李宁赤兔全家桶，十一双每双都很不一样？（2024-11-03）,https://www.bilibili.com/video/BV1PqSyYcE6B/,2027-01-02,low,2024-11-03 视频含 风行13 Pro 实测片段
+qiaodan.fx13pro,c3_shihuo_fx13pro,release_year,review,识货社区：测评中乔风行13（Pro），这和态极3.0Pro一样软？（2024-10-13）,https://m.shihuo.cn/page/findCommunityDetail?id=4706828,2027-01-02,low,2024-10-13 笔记；关联商品 风行13 Pro
+qiaodan.fx13pro,c3_bili_fx13pro,release_year,review,B站：上脚实测李宁赤兔全家桶，十一双每双都很不一样？（2024-11-03）,https://www.bilibili.com/video/BV1PqSyYcE6B/,2027-01-02,low,2024-11-03 视频含 风行13 Pro 实测片段
+qiaodan.fx13pro,editorial,category,community,编辑口径：category=E（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.yy2,c3_34l_yy2,identity,review,34楼：乔丹XM45220202-200496 雨燕2.0运动鞋（2022-10-26）,https://www.34l.com/post/24154.html,2027-01-02,low,2022-10-26 预售
+qiaodan.yy2,c3_zdzdm_yy2,identity,review,值得买官网：乔丹XM45220202-200496 跑鞋 雨燕2.0运动鞋（2023-04-02）,https://www.zdzdm.com/p/130109,2027-01-02,low,2023-04-02 在售
+qiaodan.yy2,c3_34l_yy2,release_year,review,34楼：乔丹XM45220202-200496 雨燕2.0运动鞋（2022-10-26）,https://www.34l.com/post/24154.html,2027-01-02,low,2022-10-26 预售
+qiaodan.yy2,c3_zdzdm_yy2,release_year,review,值得买官网：乔丹XM45220202-200496 跑鞋 雨燕2.0运动鞋（2023-04-02）,https://www.zdzdm.com/p/130109,2027-01-02,low,2023-04-02 在售
+qiaodan.yy2,editorial,category,community,编辑口径：category=E（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.yy3,c3_toutiao_yy3,identity,review,今日头条/什么值得买：纯黑色跑鞋—4000字50双（2023-10-25）,https://www.toutiao.com/article/7293797196615975450/,2027-01-02,low,2023-10-25 文章收录
+qiaodan.yy3,c3_matrix2024_yy3,identity,review,西瓜视频：24年中乔体育跑鞋矩阵，你会选择哪款呢？（2024-03-01）,https://m.ixigua.com/video/7341277246147494452,2027-01-02,low,2024-03-01 矩阵：通勤跑鞋含 雨燕3.0
+qiaodan.yy3,c3_toutiao_yy3,release_year,review,今日头条/什么值得买：纯黑色跑鞋—4000字50双（2023-10-25）,https://www.toutiao.com/article/7293797196615975450/,2027-01-02,low,2023-10-25 文章收录
+qiaodan.yy3,c3_matrix2024_yy3,release_year,review,西瓜视频：24年中乔体育跑鞋矩阵，你会选择哪款呢？（2024-03-01）,https://m.ixigua.com/video/7341277246147494452,2027-01-02,low,2024-03-01 矩阵：通勤跑鞋含 雨燕3.0
+qiaodan.yy3,editorial,category,community,编辑口径：category=E（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.qs2,c3_toutiao_qs,identity,review,今日头条：让你清凉一夏的国产轻量化跑鞋推荐（2022-05-07）,https://www.toutiao.com/article/7094902068137165344/,2027-01-02,low,2022-05-07 轻量化跑鞋推荐：氢速2.0
+qiaodan.qs2,c3_chaonan_qs,identity,review,潮男网：乔丹氢速2.0跑鞋怎么样？（2022-05-07）,http://www.chaonanclub.com/haowutuijian/qiuxieyushou/8014.html,2027-01-02,low,2022-05-07 介绍
+qiaodan.qs2,c3_toutiao_qs,release_year,review,今日头条：让你清凉一夏的国产轻量化跑鞋推荐（2022-05-07）,https://www.toutiao.com/article/7094902068137165344/,2027-01-02,low,2022-05-07 轻量化跑鞋推荐：氢速2.0
+qiaodan.qs2,c3_chaonan_qs,release_year,review,潮男网：乔丹氢速2.0跑鞋怎么样？（2022-05-07）,http://www.chaonanclub.com/haowutuijian/qiuxieyushou/8014.html,2027-01-02,low,2022-05-07 介绍
+qiaodan.qs2,editorial,category,community,编辑口径：category=C（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.qs2plus,c3_chaonan_qsplus,identity,review,潮男网：乔丹氢速2.0plus跑鞋怎么样？（2022-05-07）,http://www.chaonanclub.com/haowutuijian/qiuxieyushou/7951.html,2027-01-02,low,2022-05-07 介绍
+qiaodan.qs2plus,c3_pconline_qsplus,identity,review,聚超值：QIAODAN 乔丹 氢速2.0plus 男子跑鞋 XM25220210B,https://best.pconline.com.cn/youhui/15695234.html,2027-01-02,low,商品页列氢速2.0PLUS
+qiaodan.qs2plus,c3_chaonan_qsplus,release_year,review,潮男网：乔丹氢速2.0plus跑鞋怎么样？（2022-05-07）,http://www.chaonanclub.com/haowutuijian/qiuxieyushou/7951.html,2027-01-02,low,2022-05-07 介绍
+qiaodan.qs2plus,c3_chaonan_qsplus2,release_year,review,潮男网：跑者必知2022年乔丹主推的三款跑鞋（2022-05-28）,http://www.chaonanclub.com/haowutuijian/qiuxieyushou/8246.html,2027-01-02,low,2022-05-28 主推氢速2.0plus
+qiaodan.qs2plus,editorial,category,community,编辑口径：category=C（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.ll1,c3_bili_ll,identity,review,B站：中乔体育雷雳 & 雷雳PLAID实战评测（2025-09-17）,https://www.bilibili.com/video/BV1iWpxzGEkf/,2027-01-02,low,2025-09-17 实战评测
+qiaodan.ll1,c3_smzdm_ll,identity,review,什么值得买：乔丹雷雳：超厚底训练鞋的性价比之选（2025-11-11）,https://post.smzdm.com/p/amo85q6v/,2027-01-02,low,2025-11-11 评测
+qiaodan.ll1,c3_bili_ll,release_year,review,B站：中乔体育雷雳 & 雷雳PLAID实战评测（2025-09-17）,https://www.bilibili.com/video/BV1iWpxzGEkf/,2027-01-02,low,2025-09-17 实战评测
+qiaodan.ll1,c3_smzdm_ll,release_year,review,什么值得买：乔丹雷雳：超厚底训练鞋的性价比之选（2025-11-11）,https://post.smzdm.com/p/amo85q6v/,2027-01-02,low,2025-11-11 评测
+qiaodan.ll1,editorial,category,community,编辑口径：category=E（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.llplaid,c3_42k_llplaid,identity,review,42k.tools：中乔 雷雳 Plaid 跑鞋详情（2025）,https://42k.tools/shoe_detail.php?id=127,2027-01-02,low,2025 年款
+qiaodan.llplaid,c3_shihuo_llplaid,identity,review,识货社区：得物跑鞋实测团 | 中乔雷雳plaid开箱初体验（2025-09-01）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=5456310,2027-01-02,low,2025-09-01 开箱
+qiaodan.llplaid,c3_42k_llplaid,release_year,review,42k.tools：中乔 雷雳 Plaid 跑鞋详情（2025）,https://42k.tools/shoe_detail.php?id=127,2027-01-02,low,2025 年款
+qiaodan.llplaid,c3_shihuo_llplaid,release_year,review,识货社区：得物跑鞋实测团 | 中乔雷雳plaid开箱初体验（2025-09-01）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=5456310,2027-01-02,low,2025-09-01 开箱
+qiaodan.llplaid,editorial,category,community,编辑口径：category=B（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.ll2max,c3_42k_ll2max,identity,review,42k.tools：中乔 雷雳 2 MAX 跑鞋详情（2026）,https://www.42k.tools/shoe_detail.php?id=653,2027-01-02,low,2026 年款
+qiaodan.ll2max,c3_rv_ll2max,identity,review,Runners Verdict：Qiaodan Leili 2 Max Review（Released August 2026）,https://runnersverdict.run/shoes/qiaodan-leili-2-max,2027-01-02,low,Released August 2026
+qiaodan.ll2max,c3_42k_ll2max,release_year,review,42k.tools：中乔 雷雳 2 MAX 跑鞋详情（2026）,https://www.42k.tools/shoe_detail.php?id=653,2027-01-02,low,2026 年款
+qiaodan.ll2max,c3_rv_ll2max,release_year,review,Runners Verdict：Qiaodan Leili 2 Max Review（Released August 2026）,https://runnersverdict.run/shoes/qiaodan-leili-2-max,2027-01-02,low,Released August 2026
+qiaodan.ll2max,editorial,category,community,编辑口径：category=E（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.lh600,c3_shihuo_lh600,identity,review,识货社区：宽楦＋巨厚缓震|中乔慢跑系列如何选择？（2025-06-09）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=5283623,2027-01-02,low,2025-06-09 笔记
+qiaodan.lh600,c3_smzdm_lh600,identity,review,什么值得买：跑鞋矩阵 QIAODAN乔丹跑鞋，怎么选（2025）（2025-12-03）,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,low,2025 矩阵列领航600
+qiaodan.lh600,c3_shihuo_lh600,release_year,review,识货社区：宽楦＋巨厚缓震|中乔慢跑系列如何选择？（2025-06-09）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=5283623,2027-01-02,low,2025-06-09 笔记
+qiaodan.lh600,c3_smzdm_lh600,release_year,review,什么值得买：跑鞋矩阵 QIAODAN乔丹跑鞋，怎么选（2025）（2025-12-03）,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,low,2025 矩阵列领航600
+qiaodan.lh600,editorial,category,community,编辑口径：category=E（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.lh600_2,c3_shihuo_lh6002,identity,review,识货社区：弥补缺点 增强体验｜领航600 二代（2026-04-16）,https://m.shihuo.cn/page/findCommunityDetail?id=5811445,2027-01-02,low,2026-04-16 笔记
+qiaodan.lh600_2,c3_42k_lh6002,identity,review,42k.tools：中乔 领航 600 2.0 跑鞋详情（2026）,https://www.42k.tools/shoe_detail.php?id=660,2027-01-02,low,2026 年款
+qiaodan.lh600_2,c3_shihuo_lh6002,release_year,review,识货社区：弥补缺点 增强体验｜领航600 二代（2026-04-16）,https://m.shihuo.cn/page/findCommunityDetail?id=5811445,2027-01-02,low,2026-04-16 笔记
+qiaodan.lh600_2,c3_42k_lh6002,release_year,review,42k.tools：中乔 领航 600 2.0 跑鞋详情（2026）,https://www.42k.tools/shoe_detail.php?id=660,2027-01-02,low,2026 年款
+qiaodan.lh600_2,editorial,category,community,编辑口径：category=E（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.lhmax,c3_shihuo_lhmax,identity,review,识货社区：中乔这是要和缓震跑鞋杠上了？（2025-09-22）,https://m.shihuo.cn/page/findCommunityDetail?id=5500021,2027-01-02,low,2025-09-22 笔记
+qiaodan.lhmax,c3_taobao_lhmax,identity,review,淘宝：乔丹领航max 男女厚底缓震跑鞋（2025 夏季）,https://pcdetail.taobao.com/dEVGc0huWWk0VStZK2JOaDJ6R1EvZz09.html,2027-01-02,low,上市时间 2025 年夏季
+qiaodan.lhmax,c3_shihuo_lhmax,release_year,review,识货社区：中乔这是要和缓震跑鞋杠上了？（2025-09-22）,https://m.shihuo.cn/page/findCommunityDetail?id=5500021,2027-01-02,low,2025-09-22 笔记
+qiaodan.lhmax,c3_taobao_lhmax,release_year,review,淘宝：乔丹领航max 男女厚底缓震跑鞋（2025 夏季）,https://pcdetail.taobao.com/dEVGc0huWWk0VStZK2JOaDJ6R1EvZz09.html,2027-01-02,low,上市时间 2025 年夏季
+qiaodan.lhmax,editorial,category,community,编辑口径：category=E（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.fxpro,media1,release_year,review,搜狐：顶级缓震跑鞋大盘点（2024-05-14）,https://www.sohu.com/a/778816995_346071,2027-01-02,low,文中写风行PRO上市时间 2023年12月
+qiaodan.fxpro,media2,release_year,review,知乎：中国乔丹跑鞋矩阵 2024-01-10 更新风行PRO和无境PRO,https://www.zhihu.com/tardis/bd/art/473002862,2027-01-02,low,2024-01-10 矩阵已收录
