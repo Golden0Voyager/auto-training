@@ -74,3 +74,7 @@ qiaodan.ll2max,qiaodan,Qiaodan,雷雳2 MAX,雷雳,2,max,2026,men,road,E,,,,,,,,,
 qiaodan.lh600,qiaodan,Qiaodan,领航600,领航600,1,standard,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 厚底缓震慢跑/通勤；2025 年款；series=领航600，代际 1；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.lh600_2,qiaodan,Qiaodan,领航600 2.0,领航600,2,standard,2026,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 领航600 二代；2026 年款；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.lhmax,qiaodan,Qiaodan,领航MAX,领航,1,max,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 大体重厚底缓震；2025 年款；variant=max；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.ss1,qiaodan,Qiaodan,山神 1.0,山神,1,standard,2022,men,trail,T,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch Trail T1 首款碳板越野跑鞋；2022-10 GearKr；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.ss2,qiaodan,Qiaodan,山神2.0,山神,2,standard,2024,men,trail,T,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch Trail T1 竞速越野/厚底碳板；2024 款；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.ss2lite,qiaodan,Qiaodan,山神2.0 Lite,山神,2,lite,2024,men,trail,T,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch Trail T1 户外全地形/轻量越野；2024-08 上市；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.ss3,qiaodan,Qiaodan,山神3.0,山神,3,standard,2026,men,trail,T,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch Trail T1 全地形越野；2026 夏季上市；参数/材质/六维待补。,low,2027-01-02,1
