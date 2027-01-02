@@ -1450,7 +1450,7 @@ def test_new_models_have_field_level_sources(conn):
             "weight_g", "drop_mm", "foam_tech", "plate_type", "outsole_tech",
         },
         "qiaodan.ft2": {
-            "weight_g", "stack_heel_mm", "drop_mm", "foam_tech",
+            "weight_g", "stack_heel_mm", "stack_forefoot_mm", "drop_mm", "foam_tech",
             "plate_type", "upper_tech", "outsole_tech",
         },
     }
@@ -1462,3 +1462,134 @@ def test_new_models_have_field_level_sources(conn):
             ).fetchall()
         }
         assert fields <= names, (model_id, fields - names)
+def test_phase4_ft2_recommendable_from_official_tmall_and_others_unchanged(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+
+    # 1) Only qiaodan.ft2 is promoted in Phase 4; it now satisfies every gate.
+    ft2 = models_by_id(conn, ["qiaodan.ft2"])["qiaodan.ft2"]
+    assert ft2["confidence"] == "medium", ft2["confidence"]
+    assert ft2["recommendable"] is True, ft2["missing_fields"]
+    assert ft2["missing_fields"] == []
+    assert ft2["exclusion_reasons"] == []
+    spec = ft2["spec"]
+    assert (spec["weightG"], spec["weightSize"]) == (195, "41")
+    assert (spec["stackF"], spec["stackR"], spec["drop"]) == (18, 23, 5)
+    assert abs(spec["stackR"] - spec["stackF"] - spec["drop"]) < 1e-9
+    assert spec["category"] == "D" and spec["surface"] == "road"
+    assert spec["plate"]["type"] == "nylon" and spec["plate"]["name"] == "全掌尼龙板"
+    assert spec["foam"]["tech"] == "巭TURBO"
+    assert spec["upperTech"] == "提花鞋面"
+    assert spec["outsoleTech"] == "DSP/CPU 双大底"
+    assert spec["paceSweet"] == {"fast": 200, "slow": 270}
+    assert spec["paceUsable"] == {"fast": 180, "slow": 300}
+    assert spec["maxDistanceKm"] == 10
+    assert spec["lifeKm"] == 500 and spec["lifeRangeKm"] == {"min": 400, "max": 500}
+    assert spec["preferredFor"] == ["I", "REP"]
+    assert spec["notFor"] == ["LONG", "E", "RACE"]
+    for key in (
+        "cushion", "stability", "propulsion", "responsiveness", "durability", "weight",
+    ):
+        val = spec["traits"][key]
+        assert isinstance(val, int) and 1 <= val <= 5, (key, val)
+
+    # Official identity source from 乔丹官方旗舰店 (shop_id=62259952) Tmall item page.
+    official_ids = conn.execute(
+        "SELECT url, confidence, citation FROM shoe_sources "
+        "WHERE model_id = 'qiaodan.ft2' AND field_name = 'identity' "
+        "AND source_type = 'official'"
+    ).fetchall()
+    assert len(official_ids) >= 1
+    assert any(
+        "detail.tmall.com/item.htm?id=866690978547" in row["url"] for row in official_ids
+    )
+    # Also cross-verified by JD self-operated store identity.
+    assert any("item.jd.com" in row["url"] for row in official_ids)
+
+    # Official Tmall physical measurement is referenced by one is_reference=1 row,
+    # fully closed (stack_heel - stack_forefoot == drop) and field-sourced.
+    refs = [m for m in ft2["measurements"] if m["is_reference"] == 1]
+    assert len(refs) == 1, refs
+    ref = refs[0]
+    assert (ref["size_system"], ref["size_value"]) == ("EU", "41")
+    assert (
+        ref["weight_g"], ref["stack_heel_mm"], ref["stack_forefoot_mm"], ref["drop_mm"]
+    ) == (195, 23, 18, 5)
+    ref_src = ref["source_id"]
+    assert ref_src == "tmall_ft2_official"
+    for field in ("weight_g", "stack_heel_mm", "stack_forefoot_mm", "drop_mm"):
+        rows = conn.execute(
+            "SELECT source_id, source_type, confidence FROM shoe_sources "
+            "WHERE model_id = 'qiaodan.ft2' AND field_name = ?",
+            (field,),
+        ).fetchall()
+        matched = [r for r in rows if r["source_id"] == ref_src]
+        assert matched, f"{field} not sourced by reference measurement source"
+        assert matched[0]["source_type"] == "official"
+        assert matched[0]["confidence"] == "medium"
+    # Physical parameters must never cite 42k.tools or low-confidence sources only.
+    bad_42k = conn.execute(
+        "SELECT count(*) FROM shoe_sources WHERE model_id = 'qiaodan.ft2' "
+        "AND (source_id LIKE '42k%' OR url LIKE '%42k.tools%') "
+        "AND field_name IN ('weight_g', 'stack_heel_mm', 'stack_forefoot_mm', 'drop_mm')"
+    ).fetchone()[0]
+    assert bad_42k == 0
+
+    # Editorial fields are community + explicit non-official note + lifeBasis 编辑口径.
+    editorial_required = {
+        "pace_sweet_fast_s", "pace_sweet_slow_s",
+        "pace_usable_fast_s", "pace_usable_slow_s",
+        "max_distance_km", "life_km_min", "life_km_max",
+        "cushion", "stability", "propulsion", "responsiveness",
+        "durability", "weight_score",
+    }
+    ed_rows = conn.execute(
+        "SELECT field_name, source_type, note FROM shoe_sources "
+        "WHERE model_id = 'qiaodan.ft2' AND source_id = 'editorial'"
+    ).fetchall()
+    got_fields = {r["field_name"] for r in ed_rows}
+    assert editorial_required <= got_fields
+    assert all(r["source_type"] == "community" for r in ed_rows)
+    assert all("编辑判断，不是官方数据" in (r["note"] or "") for r in ed_rows)
+    assert "编辑口径" in (spec["lifeBasis"] or "")
+
+    # 2) Other 6 Phase 4 target models are NOT promoted (kept unchanged, still un-recommendable).
+    skipped_ids = [
+        "qiaodan.fx12", "qiaodan.fy1", "qiaodan.fy2",
+        "qiaodan.fy3", "qiaodan.plaid1", "qiaodan.ftpro",
+    ]
+    skipped = models_by_id(conn, skipped_ids)
+    for mid in skipped_ids:
+        m = skipped[mid]
+        assert m["recommendable"] is False, mid
+        assert m["spec"]["weightG"] is None, mid
+        assert m["spec"]["stackR"] is None, mid
+        assert m["spec"]["stackF"] is None, mid
+        assert m["spec"]["drop"] is None, mid
+    for mid in ("qiaodan.fx12", "qiaodan.fy1", "qiaodan.fy2", "qiaodan.fy3", "qiaodan.plaid1"):
+        assert skipped[mid]["confidence"] == "medium", mid
+    assert skipped["qiaodan.ftpro"]["confidence"] == "low"
+
+    # 3) Branch-level counts: main has 11 road recommendable; Phase 4 alone adds 1 -> 12/73.
+    # 73 road + 6 trail = 79 models; trail stays non-recommendable.
+    total_models = conn.execute("SELECT count(*) FROM shoe_models WHERE retired = 0").fetchone()[0]
+    assert total_models == 79, total_models
+    road_ids = [
+        r[0]
+        for r in conn.execute(
+            "SELECT id FROM shoe_models WHERE retired = 0 AND surface = 'road'"
+        ).fetchall()
+    ]
+    road_models = models_by_id(conn, road_ids)
+    assert len(road_ids) == 73, len(road_ids)
+    assert sum(1 for m in road_models.values() if m["recommendable"]) == 12
+    trail_ids = [
+        r[0]
+        for r in conn.execute(
+            "SELECT id FROM shoe_models WHERE surface = 'trail'"
+        ).fetchall()
+    ]
+    assert len(trail_ids) == 6, len(trail_ids)
+    trail_models = models_by_id(conn, trail_ids)
+    assert all(not m["recommendable"] for m in trail_models.values())
