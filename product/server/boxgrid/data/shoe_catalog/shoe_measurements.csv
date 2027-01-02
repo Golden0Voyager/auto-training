@@ -18,3 +18,8 @@ qiaodan.pb5,EU,42,198,34,27,7,third_party,0,smzdm,42 码实测 198.5g
 qiaodan.fypro2,EU,43,241,,,,third_party,0,hupu,43 码 241g
 qiaodan.ft2,EU,41,195,23,18,5,third_party,0,jdwiki,41 码约 195g；18/23 mm
 qiaodan.qf3tr,EU,42,234,,,,third_party,0,zhihu,42 码实测 230.9/237.8g，取均值
+qiaodan.pb2,EU,42.5,200,36,29,7,third_party,1,smzdm_pb2,42.5 码（US9/内长270）200g；前掌外侧 29/后掌外侧 36mm、7mm 坡差（粗测，同一测评同源）
+qiaodan.qf2,EU,42,215,32.5,23,9.5,third_party,1,shihuo_qf2,42 码约 215g；前掌 23/后掌 32.5mm、9.5mm 坡差（识货同一笔记口径）
+qiaodan.qf2,EU,42,216,32.5,23,9.5,third_party,0,dcd_qf2,奔跑的小小宇实测 42 码左脚 216g（右脚 217.5g，见来源表 citation），前 23/后 32.5mm、9.5mm 坡差；主表参考重量取识货笔记 215g 口径，本条不混用
+qiaodan.pb6,EU,40.5,181,36,30,,third_party,1,smzdm_pb6_long,40.5 码 181g、前掌 30/后掌 36mm（SMZDM 长测原文）；本测量行不混写综述 6mm 坡差，drop_mm 6mm 见主表与来源表 smzdm_pb6（36-30=6 自洽）
+qiaodan.pb7,EU,41,190,36,31,5,third_party,1,sohu_pb7,41 码约 190g；前掌 31/后跟 36mm、5mm 前后跟差（同一产品稿口径）

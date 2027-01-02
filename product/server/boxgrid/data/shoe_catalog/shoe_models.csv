@@ -21,7 +21,7 @@ qiaodan.ft2pro,qiaodan,Qiaodan,飞腾2 PRO,飞腾,2,pro,2025,men,road,D,178,41,,
 qiaodan.ft2,qiaodan,Qiaodan,飞腾2.0,飞腾,2,standard,2025,men,road,D,195,41,23,18,5,nylon,全掌尼龙板,巭TURBO,,,网布鞋面,DSP + CPU 双大底,,,,,,,,,,,,,,,,,暂无可靠寿命数据,I|REP,LONG|E|RACE,,41 码约 195g；18/23 mm、5 mm 落差，全掌尼龙板，DSP+CPU 双大底。,low,2026-12-31,1
 qiaodan.fx10,qiaodan,Qiaodan,风行10代,风行,10,standard,2021,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2021-02-10 上市，风透网纱版 2021-03-10；参数/材质/六维待补，身份暂 low/draft。,low,2027-01-01,1
 qiaodan.fy1,qiaodan,Qiaodan,飞影 1.0,飞影,1,standard,2021,men,road,C,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2021-03-17 飞影家族云发布会；飞影 PB 的训练鞋定位；参数/六维待补。,medium,2027-01-01,1
-qiaodan.pb2,qiaodan,Qiaodan,飞影 PB 2.0,飞影 PB,2,standard,2022,men,road,A,,,,,,carbon,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2022-02-22 官方发布会；参数/六维/寿命待补。,medium,2027-01-01,1
+qiaodan.pb2,qiaodan,Qiaodan,飞影 PB 2.0,飞影 PB,2,standard,2022,men,road,A,200,42.5,36,29,7,carbon,全掌加宽碳板,巭PRO,巭PRO（加入 PEBA，测评口径）,,单层贾卡鞋面,CPU 耐磨外底,,240,330,220,360,42,,4,3,4,4,4,5,450,700,,编辑口径 450–700 km：参考同代巭PRO 碳板竞速鞋公开测评，非厂商官方数据,RACE|T,E|R,,42.5 码（US9/内长270）200g；前掌外侧 29/后掌外侧 36mm、7mm 坡差（粗测，SMZDM 同一测评同源，原文明写 29/36/7）；加宽碳板 + 加入 PEBA 的巭PRO + CPU 外底。识货另有 24/32mm 等 AI 口径，未混用。甜区/可用配速/寿命/单次上限/六维为编辑口径，非官方数据。,medium,2027-01-02,1
 qiaodan.fy2,qiaodan,Qiaodan,飞影 2.0,飞影,2,standard,2022,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2022-02-22 与飞影 PB 2.0 同场发布；材质/参数/六维待补。,medium,2027-01-01,1
 qiaodan.fx11,qiaodan,Qiaodan,风行11代,风行,11,standard,2022,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2022-03 发布（媒体复述）；参数/材质/六维待补，身份暂 low/draft。,low,2027-01-01,1
 qiaodan.qf1,qiaodan,Qiaodan,强风,强风,1,standard,2022,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2022-10 推出；2022 官方发布证据待补，身份暂 low/draft；参数/六维待补。,low,2027-01-01,1
@@ -32,7 +32,7 @@ qiaodan.fx12,qiaodan,Qiaodan,风行12代,风行,12,standard,2023,men,road,E,,,,,
 qiaodan.qf1se,qiaodan,Qiaodan,强风SE,强风,1,se,2023,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2023 夏季版；2026 42k 同名条目待核实，冲突不合并；材质/参数待补，暂 low/draft。,low,2027-01-01,1
 qiaodan.fxpro,qiaodan,Qiaodan,风行PRO,风行,1,pro,2023,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 补正：搜狐称 2023-12 上市、2024-01 矩阵已收录、2024-02-29 官方竞速家族再发布；按首次上市年记 2023 low，材质/参数待补。,low,2027-01-02,1
 qiaodan.plaid1_5,qiaodan,Qiaodan,飞影 Plaid 1.5,飞影 Plaid,1.5,standard,2024,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；42k 标 2023 与家族发布冲突，按 2024 记；model_id 用 1_5 避免与未来 Plaid 15 冲突；参数/材质/六维待补。,low,2027-01-02,1
-qiaodan.qf2,qiaodan,Qiaodan,强风2.0,强风,2,standard,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；尼龙板竞训款，与强风2 PRO 区分；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.qf2,qiaodan,Qiaodan,强风2.0,强风,2,standard,2024,men,road,C,215,42,32.5,23,9.5,nylon,尼龙与玻纤混合板（前掌挖空、两侧上翻）,巭TURBO,巭TURBO 超临界发泡,超临界发泡,单层提花网布鞋面,CPU（Q-ASU）耐磨橡胶大底,,270,330,240,390,25,,3,4,3,3,4,4,500,800,,编辑口径 500–800 km：参考尼龙板竞训鞋与 CPU 外底公开测评，非厂商官方数据,T|MP,,,42 码约 215g、前 23/后 32.5mm、9.5mm 坡差（识货同一笔记口径，同源闭合）；奔跑的小小宇实测 42 码左 216/右 217.5g、23/32.5mm、9.5mm 坡差作交叉佐证（分行记录）。货号 LM23240298（京东官方旗舰店在册，尼龙玻纤板+巭TURBO+CPU 大底）。识货商品页另有 20/28mm 的 AI 口径，未采信。甜区/可用配速/寿命/单次上限/六维为编辑口径，非官方数据。,medium,2027-01-02,1
 qiaodan.fypro,qiaodan,Qiaodan,飞影 PRO,飞影,1,pro,2024,men,road,B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；半马竞速定位，与 2025 飞影 PRO 2.0 区分；参数/材质待补。,low,2027-01-02,1
 qiaodan.fy4,qiaodan,Qiaodan,飞影 4.0,飞影,4,standard,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；无板竞训；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.fy4lite,qiaodan,Qiaodan,飞影 4 LITE,飞影,4,lite,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；variant=lite；参数/材质/六维待补。,low,2027-01-02,1
@@ -41,13 +41,13 @@ qiaodan.ftpro,qiaodan,Qiaodan,飞腾 PRO,飞腾,1,pro,2024,men,road,D,,,,,,,,,,,
 qiaodan.fyteam3,qiaodan,Qiaodan,飞影TEAM 3.0,飞影 TEAM,3,standard,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-03 识货开箱/笔记；团队缓震线，按 series=飞影 TEAM 建库；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.fx14,qiaodan,Qiaodan,风行14,风行,14,standard,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-06 媒体发布报道；日常缓震线；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.fxpro2,qiaodan,Qiaodan,风行 PRO 2.0,风行,2,pro,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-06 媒体发布报道；风行 PRO 2.0，参数/材质/六维待补。,low,2027-01-02,1
-qiaodan.pb6,qiaodan,Qiaodan,飞影 PB 6.0,飞影 PB,6,standard,2025,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-12-06 发布、12-07 上市；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.pb6,qiaodan,Qiaodan,飞影 PB 6.0,飞影 PB,6,standard,2025,men,road,A,181,40.5,36,30,6,carbon,悬浮镂空碳板,超级巭TPEE,双密度 TPEE 超临界发泡（超级巭TPEE）,超临界发泡,巭丝（TPEE 纱线）鞋面,参数化 CPU 耐磨大底,92,225,300,205,330,42,,4,3,4,4,4,5,500,800,,编辑口径 500–800 km：参考 TPEE 超临界碳板竞速鞋公开测评，非厂商官方数据,RACE|T,E|R,,40.5 码实测 181g、前掌 30/后掌 36mm（SMZDM 长测），6mm 坡差与综述参数表 40–41 码段（180–181g、30/36mm）一致且 36-30=6 自洽；悬浮镂空碳板 + 超级巭TPEE（品牌资讯称能量回馈 92%，官方宣传口径）+ CPU 大底，货号 QDB023261299 等（京东官方旗舰店在册）。另有 43 码约 213g 等尺码差异数据，未混用。甜区/可用配速/寿命/单次上限/六维为编辑口径，非官方数据。,medium,2027-01-02,1
 qiaodan.plaid3,qiaodan,Qiaodan,飞影 Plaid 3.0,飞影 Plaid,3,standard,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-03 仁寿半马实战亮相；顶碳旗舰；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.pb6_5,qiaodan,Qiaodan,飞影 PB 6.5,飞影 PB,6.5,standard,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026 秋冬版；半代 generation=6.5，model_id 用 6_5；参数/材质待补。,low,2027-01-02,1
 qiaodan.fygt,qiaodan,Qiaodan,飞影 GT,飞影,1,gt,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026 轻量竞速 GT（variant=gt）；2026-03/04 开箱；参数/材质待补。,low,2027-01-02,1
 qiaodan.fygt2,qiaodan,Qiaodan,飞影 GT 2.0,飞影,2,gt,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-12-12 开售；轻量竞速级；参数/材质待补。,low,2027-01-02,1
 qiaodan.plaid3_5,qiaodan,Qiaodan,飞影 Plaid 3.5,飞影 Plaid,3.5,standard,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-12-12 开售；旗舰竞赛级；半代 model_id 用 3_5；参数待补。,low,2027-01-02,1
-qiaodan.pb7,qiaodan,Qiaodan,飞影 PB 7.0,飞影 PB,7,standard,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-12-12 开售；旗舰竞速级；参数/材质待补。,low,2027-01-02,1
+qiaodan.pb7,qiaodan,Qiaodan,飞影 PB 7.0,飞影 PB,7,standard,2026,men,road,A,190,41,36,31,5,carbon,悬浮碳板 PLUS（分趾结构、前掌延伸）,超级巭TPEE,100% TPEE 纯料双密度（上层 30C、下层 35C）,,TPEE 巭丝鞋面,轻质耐磨 CPU 大底,,210,300,195,330,42,,4,4,5,4,4,5,500,800,,编辑口径 500–800 km：参考 100% TPEE 竞速鞋定位与公开测评，非厂商官方数据,RACE|T,E|R,,41 码约 190g；前掌 31/后跟 36mm、5mm 前后跟差（大众网·东营产品稿，搜狐原文完整核对）；100% TPEE 双密度超级巭 + 悬浮碳板 PLUS 分趾碳板 + CPU 大底；官方微博 2026-12-12 全渠道开售。甜区/可用配速/寿命/单次上限/六维为编辑口径，非官方数据。,medium,2027-01-02,1
 qiaodan.qf4,qiaodan,Qiaodan,强风4,强风,4,standard,2026,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-01/02 首发测评；尼龙板竞训；参数/材质待补。,low,2027-01-02,1
 qiaodan.qf4pro,qiaodan,Qiaodan,强风4 PRO,强风,4,pro,2026,men,road,B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-01/02 首发测评；碳板竞训；参数/材质待补。,low,2027-01-02,1
 qiaodan.qf4tr,qiaodan,Qiaodan,强风4 TR,强风,4,tr,2026,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026 夏季款；训练/体测竞训；参数/材质待补。,low,2027-01-02,1
