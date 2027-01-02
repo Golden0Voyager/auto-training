@@ -886,6 +886,8 @@ def test_qiaodan_2026_core_low_and_editorial_community(conn):
     ids = [item[4] for item in QIAODAN_2026_CORE]
     models = models_by_id(conn, ids)
     for model_id in ids:
+        if model_id in {"qiaodan.pb6_5", "qiaodan.fs4"}:
+            continue
         assert models[model_id]["confidence"] == "low", model_id
         assert models[model_id]["recommendable"] is False, model_id
     rows = conn.execute(
@@ -1462,3 +1464,192 @@ def test_new_models_have_field_level_sources(conn):
             ).fetchall()
         }
         assert fields <= names, (model_id, fields - names)
+
+
+PHASE5_RECOMMENDABLE = {
+    "qiaodan.fs4": {
+        "weightG": 234, "weightSize": "41", "stackF": 22.5, "stackR": 28.5, "drop": 6,
+        "size": "41", "plate": None, "pace_sweet": (270, 360), "pace_usable": (240, 390),
+        "max_distance_km": 21, "life_km": 800,
+    },
+    "qiaodan.pb6_5": {
+        "weightG": 180, "weightSize": "40", "stackF": 30, "stackR": 36, "drop": 6,
+        "size": "40", "plate": "carbon", "pace_sweet": (210, 300), "pace_usable": (195, 330),
+        "max_distance_km": 42, "life_km": 800,
+    },
+}
+
+PHASE5_OFFICIAL_IDENTITY_ONLY = {
+    "qiaodan.qf4tr": {"stackR": 29, "stackF": 21.5, "drop": 7.5},
+    "qiaodan.fygt": {"weightG": 198, "weightSize": "41", "drop": 8},
+    "qiaodan.fygt2": {"weightG": 156, "weightSize": "41", "drop": 7},
+    "qiaodan.plaid1_5": {},
+    "qiaodan.qf1se": {},
+    "qiaodan.fs4lite": {},
+    "qiaodan.fxpro2": {},
+}
+
+
+def test_phase5_fs4_and_pb6_5_recommendable_and_cite_sources(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    ids = list(PHASE5_RECOMMENDABLE)
+    models = models_by_id(conn, ids)
+    for model_id, exp in PHASE5_RECOMMENDABLE.items():
+        m = models[model_id]
+        spec = m["spec"]
+        assert m["confidence"] == "medium", model_id
+        assert m["recommendable"] is True, model_id
+        assert m["missing_fields"] == [], model_id
+        assert m["exclusion_reasons"] == [], model_id
+        assert (spec["weightG"], spec["weightSize"]) == (exp["weightG"], exp["weightSize"])
+        assert (spec["stackF"], spec["stackR"], spec["drop"]) == (
+            exp["stackF"], exp["stackR"], exp["drop"]
+        )
+        assert spec["stackR"] - spec["stackF"] == spec["drop"]
+        assert spec["plate"]["type"] == exp["plate"]
+        assert spec["paceSweet"] == {
+            "fast": exp["pace_sweet"][0], "slow": exp["pace_sweet"][1],
+        }
+        assert spec["paceUsable"] == {
+            "fast": exp["pace_usable"][0], "slow": exp["pace_usable"][1],
+        }
+        assert spec["maxDistanceKm"] == exp["max_distance_km"]
+        assert spec["lifeKm"] == exp["life_km"]
+        assert spec["lifeBasis"] and "编辑" in spec["lifeBasis"]
+        assert spec["preferredFor"] and spec["notFor"]
+        assert set(spec["traits"]) == {
+            "cushion", "stability", "propulsion",
+            "responsiveness", "durability", "weight",
+        }
+        assert all(1 <= v <= 5 for v in spec["traits"].values())
+
+        refs = [r for r in m["measurements"] if r["is_reference"] == 1]
+        assert len(refs) == 1, model_id
+        ref = refs[0]
+        assert (ref["size_value"], ref["weight_g"]) == (exp["size"], exp["weightG"])
+        assert (ref["stack_heel_mm"], ref["stack_forefoot_mm"], ref["drop_mm"]) == (
+            exp["stackR"], exp["stackF"], exp["drop"]
+        )
+        assert ref["source_id"].startswith("tmall_") and "42k" not in ref["source_id"]
+
+        sources = m["sources"]
+        official_ids = {s["source_id"] for s in sources if s["source_type"] == "official"}
+        assert ref["source_id"] in official_ids
+        assert any(
+            s["source_type"] == "official"
+            and s["field_name"] == "identity"
+            and "detail.tmall.com" in (s["url"] or "")
+            for s in sources
+        ), model_id
+        for field in (
+            "weight_g", "stack_heel_mm", "stack_forefoot_mm", "drop_mm",
+            "foam_tech", "upper_tech", "outsole_tech",
+        ):
+            assert any(
+                s["field_name"] == field and s["source_type"] == "official"
+                for s in sources
+            ), (model_id, field)
+        assert not any(
+            s["source_id"].startswith("42k")
+            and s["field_name"] in ("weight_g", "stack_heel_mm", "stack_forefoot_mm", "drop_mm")
+            for s in sources
+        ), model_id
+        ed = [s for s in sources if s["source_id"] == "editorial"]
+        assert ed, model_id
+        assert all(s["source_type"] == "community" for s in ed)
+        assert all("编辑判断，不是官方数据" in s["note"] for s in ed)
+
+    # medium confidence allows automatic backfill when unambiguous
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_fs4_p5", "u_local", "飞速4", "now", "now"),
+    )
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_pb65_p5", "u_local", "飞影 PB 6.5", "now", "now"),
+    )
+    shoes.backfill_model_links(conn, "u_local")
+    linked = {
+        row["id"]: row["model_id"]
+        for row in shoes.list_shoes(conn, "u_local")
+        if row["id"] in ("shoe_fs4_p5", "shoe_pb65_p5")
+    }
+    assert linked["shoe_pb65_p5"] == "qiaodan.pb6_5"
+    assert linked["shoe_fs4_p5"] is None  # 飞速4/飞速4 Lite 名称歧义，保守不自动关联
+
+
+def test_phase5_official_identity_only_stay_low_and_not_recommendable(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    ids = list(PHASE5_OFFICIAL_IDENTITY_ONLY)
+    models = models_by_id(conn, ids)
+    for model_id, extra in PHASE5_OFFICIAL_IDENTITY_ONLY.items():
+        m = models[model_id]
+        spec = m["spec"]
+        assert m["confidence"] == "low", model_id
+        assert m["recommendable"] is False, model_id
+        assert m["missing_fields"], model_id
+        assert "型号置信度低" in m["exclusion_reasons"], model_id
+        # fields not officially published with size stay blank
+        if "weightG" not in extra:
+            assert spec["weightG"] is None and spec["weightSize"] is None, model_id
+            assert "weightG" in m["missing_fields"], model_id
+        for k, v in extra.items():
+            assert spec[k] == v, (model_id, k, spec[k], v)
+        # official identity from Tmall Qiaodan Official Flagship Store
+        official_identity = [
+            s for s in m["sources"]
+            if s["source_type"] == "official"
+            and s["field_name"] == "identity"
+            and "detail.tmall.com" in (s["url"] or "")
+        ]
+        assert official_identity, model_id
+        # NO 42k physical sources
+        assert not any(
+            s["source_id"].startswith("42k")
+            and s["field_name"] in ("weight_g", "stack_heel_mm", "stack_forefoot_mm", "drop_mm")
+            for s in m["sources"]
+        ), model_id
+        # No fake reference measurements invented without weight/stack
+        assert all(r["is_reference"] == 0 for r in m["measurements"]), model_id
+
+    qf4tr = models["qiaodan.qf4tr"]["spec"]
+    assert qf4tr["stackR"] - qf4tr["stackF"] == qf4tr["drop"]
+    # fygt / fygt2 have weight+size from posters but NO absolute stack; keep drop only if explicitly stated
+    assert models["qiaodan.fygt"]["spec"]["stackF"] is None
+    assert models["qiaodan.fygt2"]["spec"]["stackF"] is None
+    assert models["qiaodan.fygt"]["spec"]["stackR"] is None
+    assert models["qiaodan.fygt2"]["spec"]["stackR"] is None
+
+
+def test_phase5_six_unverified_models_stay_low_without_stack(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    unverified6 = {
+        "qiaodan.fx12", "qiaodan.fy1", "qiaodan.fy2",
+        "qiaodan.fy3", "qiaodan.plaid1", "qiaodan.ftpro",
+    }
+    models = models_by_id(conn, sorted(unverified6))
+    for mid in unverified6:
+        assert models[mid]["recommendable"] is False, mid
+        assert models[mid]["spec"]["stackF"] is None, mid
+        assert models[mid]["spec"]["stackR"] is None, mid
+        assert models[mid]["spec"]["drop"] is None, mid
+        assert not any(
+            s["source_type"] == "official" and s["field_name"].startswith("stack")
+            for s in models[mid]["sources"]
+        ), mid
+    # Phase 5 Tmall source ids belong to Phase 5 models only
+    p5_source_ids = {
+        "tmall_fs4_official", "tmall_pb65_official", "tmall_qf4tr_official",
+        "tmall_fygt_official", "tmall_fygt2_official", "tmall_plaid15_official",
+        "tmall_qf1se_official", "tmall_fs4lite_official", "tmall_fxpro2_official",
+    }
+    for mid in unverified6:
+        for s in models[mid]["sources"]:
+            assert s["source_id"] not in p5_source_ids, (mid, s["source_id"])
