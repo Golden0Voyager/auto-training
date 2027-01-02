@@ -386,3 +386,50 @@ qiaodan.ss3,trail_taobao_ss3,identity,review,淘宝：乔丹山神3.0 越野跑�
 qiaodan.ss3,trail_shihuo_ss3,release_year,review,识货社区：没有V底的中乔 山神3.0是否还能打？（2026-03-27）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=5783942,2027-01-02,low,2026-03-27 评测
 qiaodan.ss3,trail_taobao_ss3,release_year,review,淘宝：乔丹山神3.0 越野跑鞋（上市时间 2026 年夏季）,https://pcdetail.taobao.com/QlZHTiswbFhVNDlYZEpkZXVYTzh3UT09.html,2027-01-02,low,上市时间 2026 年夏季
 qiaodan.ss3,editorial,category,community,编辑口径：category=T（Batch Trail T1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.qf3pro,jdofficial,identity,official,乔丹官方旗舰店（京东）强风3PRO 商品页：货号 QDB023252298T，品牌乔丹（QIAODAN），板材类型碳板,https://item.jd.com/product/PdLo27xr0h6GcPPdzHtiVg.html,2027-01-02,medium,官方旗舰店在售商品规格，非个人店铺
+qiaodan.qf3pro,jdofficial,outsole_tech,official,乔丹官方旗舰店（京东）强风3PRO 规格：外底科技 CPU,https://item.jd.com/product/PdLo27xr0h6GcPPdzHtiVg.html,2027-01-02,medium,
+qiaodan.qf3,jdofficial,identity,official,乔丹官方旗舰店（京东）强风3 商品页：货号 QDB023252298，板材类型尼龙玻纤，上市时间 2025 年夏季,https://item.jd.com/product/G10kUxUua0yhuSfs5XaqTw.html,2027-01-02,medium,官方旗舰店在售商品规格，非个人店铺
+qiaodan.qf3,jdofficial,outsole_tech,official,乔丹官方旗舰店（京东）强风3 规格：外底科技 CPU,https://item.jd.com/product/G10kUxUua0yhuSfs5XaqTw.html,2027-01-02,medium,
+qiaodan.qf3,dcd,weight_g,review,懂车帝/奔跑的小小宇《再聊力线｜强风3 vs 强风2》（2025-03-12）：42 码左脚 208.5g、右脚 207g，取整均值 208g,https://www.dongchedi.com/article/7480754769780130367,2027-01-02,medium,
+qiaodan.pb5,editorial,pace_sweet_fast_s,community,编辑口径：甜区 4:00–5:30 参考测评与上代 PB4 甜区（4:00–5:30）一致；可用 3:30–6:00 按碳板竞速鞋适配区间,https://post.m.smzdm.com/p/a6z7prxn/,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.pb5,editorial,pace_sweet_slow_s,community,编辑口径：甜区 4:00–5:30 参考测评与上代 PB4 甜区（4:00–5:30）一致；可用 3:30–6:00 按碳板竞速鞋适配区间,https://post.m.smzdm.com/p/a6z7prxn/,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.pb5,editorial,pace_usable_fast_s,community,编辑口径：甜区 4:00–5:30 参考测评与上代 PB4 甜区（4:00–5:30）一致；可用 3:30–6:00 按碳板竞速鞋适配区间,https://post.m.smzdm.com/p/a6z7prxn/,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.pb5,editorial,pace_usable_slow_s,community,编辑口径：甜区 4:00–5:30 参考测评与上代 PB4 甜区（4:00–5:30）一致；可用 3:30–6:00 按碳板竞速鞋适配区间,https://post.m.smzdm.com/p/a6z7prxn/,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.pb5,editorial,max_distance_km,community,编辑口径：单次上限 42 km 对应全马定位,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.pb5,editorial,life_km_min,community,编辑口径：寿命 400–600 km 综合公开测评 300–500 km 外底与 400–600 km 中底口径，取交集/上限,https://post.smzdm.com/p/a46w3mxw/,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.pb5,editorial,life_km_max,community,编辑口径：寿命 400–600 km 综合公开测评 300–500 km 外底与 400–600 km 中底口径，取交集/上限,https://post.smzdm.com/p/a46w3mxw/,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.pb5,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 4（27/34mm 双密度）、稳定 3（中腰偏窄、扁平足慎选）、推进 4、响应 3、耐久 4（CPU 大底 200km 长测磨损轻）、轻量 5（42 码约 198g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.pb5,editorial,stability,community,编辑口径：六维为编辑判断：缓震 4（27/34mm 双密度）、稳定 3（中腰偏窄、扁平足慎选）、推进 4、响应 3、耐久 4（CPU 大底 200km 长测磨损轻）、轻量 5（42 码约 198g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.pb5,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 4（27/34mm 双密度）、稳定 3（中腰偏窄、扁平足慎选）、推进 4、响应 3、耐久 4（CPU 大底 200km 长测磨损轻）、轻量 5（42 码约 198g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.pb5,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 4（27/34mm 双密度）、稳定 3（中腰偏窄、扁平足慎选）、推进 4、响应 3、耐久 4（CPU 大底 200km 长测磨损轻）、轻量 5（42 码约 198g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.pb5,editorial,durability,community,编辑口径：六维为编辑判断：缓震 4（27/34mm 双密度）、稳定 3（中腰偏窄、扁平足慎选）、推进 4、响应 3、耐久 4（CPU 大底 200km 长测磨损轻）、轻量 5（42 码约 198g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.pb5,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 4（27/34mm 双密度）、稳定 3（中腰偏窄、扁平足慎选）、推进 4、响应 3、耐久 4（CPU 大底 200km 长测磨损轻）、轻量 5（42 码约 198g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.qf3pro,editorial,pace_sweet_fast_s,community,编辑口径：甜区 3:30–5:00 取自 2025 跑鞋矩阵（强风3.0 PRO 定位 3 分半到 5 分）；可用 3:30–6:00 下界参考官方旗舰店「建议配速 4–6 分」,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.qf3pro,editorial,pace_sweet_slow_s,community,编辑口径：甜区 3:30–5:00 取自 2025 跑鞋矩阵（强风3.0 PRO 定位 3 分半到 5 分）；可用 3:30–6:00 下界参考官方旗舰店「建议配速 4–6 分」,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.qf3pro,editorial,pace_usable_fast_s,community,编辑口径：甜区 3:30–5:00 取自 2025 跑鞋矩阵（强风3.0 PRO 定位 3 分半到 5 分）；可用 3:30–6:00 下界参考官方旗舰店「建议配速 4–6 分」,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.qf3pro,editorial,pace_usable_slow_s,community,编辑口径：甜区 3:30–5:00 取自 2025 跑鞋矩阵（强风3.0 PRO 定位 3 分半到 5 分）；可用 3:30–6:00 下界参考官方旗舰店「建议配速 4–6 分」,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.qf3pro,editorial,max_distance_km,community,编辑口径：单次上限 21 km 参考测评「半马以内训练和比赛」（另有 8–25km 宣传口径，取偏保守值）,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.qf3pro,editorial,life_km_min,community,编辑口径：寿命 500–800 km 综合测评（300km 外底磨损浅，但社区有长距离泡棉衰减反馈）,https://post.smzdm.com/p/a9k67rx5/,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.qf3pro,editorial,life_km_max,community,编辑口径：寿命 500–800 km 综合测评（300km 外底磨损浅，但社区有长距离泡棉衰减反馈）,https://post.smzdm.com/p/a9k67rx5/,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.qf3pro,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 3（偏硬弹、大体重后掌减震稍弱）、稳定 3（内侧支撑一般、后跟偏窄）、推进 3、响应 3、耐久 4（CPU 大底）、轻量 4（42 码 214g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.qf3pro,editorial,stability,community,编辑口径：六维为编辑判断：缓震 3（偏硬弹、大体重后掌减震稍弱）、稳定 3（内侧支撑一般、后跟偏窄）、推进 3、响应 3、耐久 4（CPU 大底）、轻量 4（42 码 214g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.qf3pro,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 3（偏硬弹、大体重后掌减震稍弱）、稳定 3（内侧支撑一般、后跟偏窄）、推进 3、响应 3、耐久 4（CPU 大底）、轻量 4（42 码 214g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.qf3pro,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 3（偏硬弹、大体重后掌减震稍弱）、稳定 3（内侧支撑一般、后跟偏窄）、推进 3、响应 3、耐久 4（CPU 大底）、轻量 4（42 码 214g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.qf3pro,editorial,durability,community,编辑口径：六维为编辑判断：缓震 3（偏硬弹、大体重后掌减震稍弱）、稳定 3（内侧支撑一般、后跟偏窄）、推进 3、响应 3、耐久 4（CPU 大底）、轻量 4（42 码 214g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.qf3pro,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 3（偏硬弹、大体重后掌减震稍弱）、稳定 3（内侧支撑一般、后跟偏窄）、推进 3、响应 3、耐久 4（CPU 大底）、轻量 4（42 码 214g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.qf3,editorial,pace_sweet_fast_s,community,编辑口径：甜区 4:00–5:30 取自 2025 跑鞋矩阵；可用 4:00–6:00 上界参考官方旗舰店「建议配速 4–6 分」,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.qf3,editorial,pace_sweet_slow_s,community,编辑口径：甜区 4:00–5:30 取自 2025 跑鞋矩阵；可用 4:00–6:00 上界参考官方旗舰店「建议配速 4–6 分」,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.qf3,editorial,pace_usable_fast_s,community,编辑口径：甜区 4:00–5:30 取自 2025 跑鞋矩阵；可用 4:00–6:00 上界参考官方旗舰店「建议配速 4–6 分」,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.qf3,editorial,pace_usable_slow_s,community,编辑口径：甜区 4:00–5:30 取自 2025 跑鞋矩阵；可用 4:00–6:00 上界参考官方旗舰店「建议配速 4–6 分」,https://post.smzdm.com/talk/p/a3rm9n4r/,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.qf3,editorial,max_distance_km,community,编辑口径：单次上限 25 km（日常竞训/节奏，超出传统 LSD 略保守）,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.qf3,editorial,life_km_min,community,编辑口径：寿命 600–800 km 参考巭TURBO + CPU 外底测评（600 km 以上寿命口径），编辑取中档偏稳健区间,https://www.dongchedi.com/article/7480754769780130367,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.qf3,editorial,life_km_max,community,编辑口径：寿命 600–800 km 参考巭TURBO + CPU 外底测评（600 km 以上寿命口径），编辑取中档偏稳健区间,https://www.dongchedi.com/article/7480754769780130367,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.qf3,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 4（绵密泡棉更偏缓震）、稳定 3（部分测评反馈内侧支撑/外翻引导一般）、推进 3（尼龙玻纤板）、响应 3、耐久 4（CPU 外底）、轻量 4（42 码约 208g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.qf3,editorial,stability,community,编辑口径：六维为编辑判断：缓震 4（绵密泡棉更偏缓震）、稳定 3（部分测评反馈内侧支撑/外翻引导一般）、推进 3（尼龙玻纤板）、响应 3、耐久 4（CPU 外底）、轻量 4（42 码约 208g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.qf3,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 4（绵密泡棉更偏缓震）、稳定 3（部分测评反馈内侧支撑/外翻引导一般）、推进 3（尼龙玻纤板）、响应 3、耐久 4（CPU 外底）、轻量 4（42 码约 208g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.qf3,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 4（绵密泡棉更偏缓震）、稳定 3（部分测评反馈内侧支撑/外翻引导一般）、推进 3（尼龙玻纤板）、响应 3、耐久 4（CPU 外底）、轻量 4（42 码约 208g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.qf3,editorial,durability,community,编辑口径：六维为编辑判断：缓震 4（绵密泡棉更偏缓震）、稳定 3（部分测评反馈内侧支撑/外翻引导一般）、推进 3（尼龙玻纤板）、响应 3、耐久 4（CPU 外底）、轻量 4（42 码约 208g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.qf3,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 4（绵密泡棉更偏缓震）、稳定 3（部分测评反馈内侧支撑/外翻引导一般）、推进 3（尼龙玻纤板）、响应 3、耐久 4（CPU 外底）、轻量 4（42 码约 208g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.qf3,dcd,stack_heel_mm,review,懂车帝/奔跑的小小宇《再聊力线｜强风3 vs 强风2》：强风3 后掌 32mm,https://www.dongchedi.com/article/7480754769780130367,2027-01-02,medium,独立测评静态参数复核
+qiaodan.qf3,dcd,stack_forefoot_mm,review,懂车帝/奔跑的小小宇《再聊力线｜强风3 vs 强风2》：强风3 前掌 24mm,https://www.dongchedi.com/article/7480754769780130367,2027-01-02,medium,独立测评静态参数复核
+qiaodan.qf3,dcd,drop_mm,review,懂车帝/奔跑的小小宇《再聊力线｜强风3 vs 强风2》：强风3 坡差 8mm,https://www.dongchedi.com/article/7480754769780130367,2027-01-02,medium,独立测评静态参数复核
