@@ -789,10 +789,26 @@ def _query_variants(name: str, row: sqlite3.Row | dict[str, Any]) -> set[str]:
         generation,
         variant,
     )
+    generation_suffixes = (
+        {
+            generation,
+            generation + "代",
+            generation + variant,
+            generation + "代" + variant,
+        }
+        if generation.isdigit()
+        else set()
+    )
     for base in (name, stripped):
         for suffix in suffixes:
             if suffix and base.endswith(suffix) and len(base) > len(suffix):
-                variants.add(base[: -len(suffix)])
+                prefix = base[: -len(suffix)]
+                # A trailing digit after a numeric generation suffix is usually a
+                # size (e.g. "飞影PB4 42" ending in ...442) or part of a multi-digit
+                # generation (e.g. "风行11代" matching generation 1), not a marker.
+                if suffix in generation_suffixes and prefix[-1:].isdigit():
+                    continue
+                variants.add(prefix)
     return {value for value in variants if value}
 
 
