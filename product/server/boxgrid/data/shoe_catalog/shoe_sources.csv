@@ -366,3 +366,23 @@ qiaodan.lhmax,c3_taobao_lhmax,release_year,review,淘宝：乔丹领航max 男�
 qiaodan.lhmax,editorial,category,community,编辑口径：category=E（Batch C3 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
 qiaodan.fxpro,media1,release_year,review,搜狐：顶级缓震跑鞋大盘点（2024-05-14）,https://www.sohu.com/a/778816995_346071,2027-01-02,low,文中写风行PRO上市时间 2023年12月
 qiaodan.fxpro,media2,release_year,review,知乎：中国乔丹跑鞋矩阵 2024-01-10 更新风行PRO和无境PRO,https://www.zhihu.com/tardis/bd/art/473002862,2027-01-02,low,2024-01-10 矩阵已收录
+qiaodan.ss1,trail_gearkr_ss1,identity,review,GearKr：乔丹体育首款碳板越野跑鞋——山神（评测）,http://gearkr.com/?p=214492,2027-01-02,low,首款碳板越野跑鞋评测
+qiaodan.ss1,trail_shihuo_ss1,identity,review,识货社区：越野跑鞋+碳板！？乔丹山神初体验！,https://m.shihuo.cn/page/findCommunityDetail?id=4705118,2027-01-02,low,初体验笔记
+qiaodan.ss1,trail_gearkr_ss1,release_year,review,GearKr：乔丹体育首款碳板越野跑鞋——山神（评测）,http://gearkr.com/?p=214492,2027-01-02,low,2022-10 首款碳板越野跑鞋报道
+qiaodan.ss1,trail_sina_ss1,release_year,review,新浪/GearKr：谁说碳板高不可攀？乔丹山神越野碳板跑鞋（2022-10-17）,https://www.sina.cn/news/detail/4825532157395655.html,2027-01-02,low,2022-10-17 报道
+qiaodan.ss1,editorial,category,community,编辑口径：category=T（Batch Trail T1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.ss2,trail_shihuo_ss2,identity,review,识货商品：乔丹体育 山神2.0 跑鞋（货号 QDB023244277）,https://m.shihuo.cn/page/goodsDetail/6338902?goodsId=6338902&styleId=286589505,2027-01-02,low,商品页列山神2.0
+qiaodan.ss2,trail_smzdm_ss2,identity,review,什么值得买：356到手乔丹山神2，越野跑鞋界的卷王！（2024-11-22）,https://post.smzdm.com/p/axogpzl9/,2027-01-02,low,2024-11-22 评测
+qiaodan.ss2,trail_shihuo_ss2,release_year,review,识货商品：乔丹体育 山神2.0 跑鞋（货号 QDB023244277）,https://m.shihuo.cn/page/goodsDetail/6338902?goodsId=6338902&styleId=286589505,2027-01-02,low,商品页列山神2.0
+qiaodan.ss2,trail_smzdm_ss2,release_year,review,什么值得买：356到手乔丹山神2，越野跑鞋界的卷王！（2024-11-22）,https://post.smzdm.com/p/axogpzl9/,2027-01-02,low,2024 款
+qiaodan.ss2,editorial,category,community,编辑口径：category=T（Batch Trail T1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.ss2lite,trail_163_ss2lite,identity,review,网易：三开越野鞋第一枪，打响了！（2024-08-26）,https://www.163.com/dy/article/JAHFTI2B0534S7HS.html,2027-01-02,low,2024-08-26 山神2.0 lite 发布
+qiaodan.ss2lite,trail_shihuo_ss2lite,identity,review,识货实测：户外+通勤，中乔山神有一套（2024-09-06）,https://www.shihuo.cn/article/detail/116520.html,2027-01-02,low,2024-09-06 实测
+qiaodan.ss2lite,trail_163_ss2lite,release_year,review,网易：三开越野鞋第一枪，打响了！（2024-08-26）,https://www.163.com/dy/article/JAHFTI2B0534S7HS.html,2027-01-02,low,2024-08-26 发布
+qiaodan.ss2lite,trail_shihuo_ss2lite,release_year,review,识货实测：户外+通勤，中乔山神有一套（2024-09-06）,https://www.shihuo.cn/article/detail/116520.html,2027-01-02,low,2024-09-06 实测
+qiaodan.ss2lite,editorial,category,community,编辑口径：category=T（Batch Trail T1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.ss3,trail_shihuo_ss3,identity,review,识货社区：没有V底的中乔 山神3.0是否还能打？（2026-03-27）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=5783942,2027-01-02,low,2026-03-27 评测
+qiaodan.ss3,trail_taobao_ss3,identity,review,淘宝：乔丹山神3.0 越野跑鞋（上市时间 2026 年夏季）,https://pcdetail.taobao.com/QlZHTiswbFhVNDlYZEpkZXVYTzh3UT09.html,2027-01-02,low,商品页标 2026 年夏季
+qiaodan.ss3,trail_shihuo_ss3,release_year,review,识货社区：没有V底的中乔 山神3.0是否还能打？（2026-03-27）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=5783942,2027-01-02,low,2026-03-27 评测
+qiaodan.ss3,trail_taobao_ss3,release_year,review,淘宝：乔丹山神3.0 越野跑鞋（上市时间 2026 年夏季）,https://pcdetail.taobao.com/QlZHTiswbFhVNDlYZEpkZXVYTzh3UT09.html,2027-01-02,low,上市时间 2026 年夏季
+qiaodan.ss3,editorial,category,community,编辑口径：category=T（Batch Trail T1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
