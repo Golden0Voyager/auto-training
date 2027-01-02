@@ -386,3 +386,171 @@ qiaodan.ss3,trail_taobao_ss3,identity,review,淘宝：乔丹山神3.0 越野跑�
 qiaodan.ss3,trail_shihuo_ss3,release_year,review,识货社区：没有V底的中乔 山神3.0是否还能打？（2026-03-27）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=5783942,2027-01-02,low,2026-03-27 评测
 qiaodan.ss3,trail_taobao_ss3,release_year,review,淘宝：乔丹山神3.0 越野跑鞋（上市时间 2026 年夏季）,https://pcdetail.taobao.com/QlZHTiswbFhVNDlYZEpkZXVYTzh3UT09.html,2027-01-02,low,上市时间 2026 年夏季
 qiaodan.ss3,editorial,category,community,编辑口径：category=T（Batch Trail T1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.pb3,shihuo_pb3,weight_g,review,识货社区笔记《快举爪，让我看看谁还没买》（2024-08-07）：42 码约 205g，前 29/后 35mm、6mm 坡差（不含鞋垫），加宽铲型碳板 + 双密度巭PRO,https://www.shihuo.cn/page/findCommunityDetail?id=4380611,2027-01-02,medium,42 码同源实测口径
+qiaodan.pb3,shihuo_pb3,stack_heel_mm,review,识货社区笔记《快举爪，让我看看谁还没买》（2024-08-07）：42 码约 205g，前 29/后 35mm、6mm 坡差（不含鞋垫），加宽铲型碳板 + 双密度巭PRO,https://www.shihuo.cn/page/findCommunityDetail?id=4380611,2027-01-02,medium,42 码同源实测口径
+qiaodan.pb3,shihuo_pb3,stack_forefoot_mm,review,识货社区笔记《快举爪，让我看看谁还没买》（2024-08-07）：42 码约 205g，前 29/后 35mm、6mm 坡差（不含鞋垫），加宽铲型碳板 + 双密度巭PRO,https://www.shihuo.cn/page/findCommunityDetail?id=4380611,2027-01-02,medium,42 码同源实测口径
+qiaodan.pb3,shihuo_pb3,drop_mm,review,识货社区笔记《快举爪，让我看看谁还没买》（2024-08-07）：42 码约 205g，前 29/后 35mm、6mm 坡差（不含鞋垫），加宽铲型碳板 + 双密度巭PRO,https://www.shihuo.cn/page/findCommunityDetail?id=4380611,2027-01-02,medium,42 码同源实测口径
+qiaodan.pb3,shihuo_pb3,plate_type,review,识货社区笔记《快举爪，让我看看谁还没买》（2024-08-07）：42 码约 205g，前 29/后 35mm、6mm 坡差（不含鞋垫），加宽铲型碳板 + 双密度巭PRO,https://www.shihuo.cn/page/findCommunityDetail?id=4380611,2027-01-02,medium,42 码同源实测口径
+qiaodan.pb3,shihuo_pb3,foam_material,review,识货社区笔记《快举爪，让我看看谁还没买》（2024-08-07）：42 码约 205g，前 29/后 35mm、6mm 坡差（不含鞋垫），加宽铲型碳板 + 双密度巭PRO,https://www.shihuo.cn/page/findCommunityDetail?id=4380611,2027-01-02,medium,42 码同源实测口径
+qiaodan.ll2gt,bili_ll2gt,weight_g,review,B站跑的快的东叔《202克 + 全PEBA！中乔雷雳2 GT》（2026-08-29）：43 码单只 202g，前掌 30mm、后跟 38mm,https://www.bilibili.com/video/BV1fptF6vEGS/,2027-01-02,medium,43 码同源实测
+qiaodan.ll2gt,bili_ll2gt,stack_heel_mm,review,B站跑的快的东叔《202克 + 全PEBA！中乔雷雳2 GT》（2026-08-29）：43 码单只 202g，前掌 30mm、后跟 38mm,https://www.bilibili.com/video/BV1fptF6vEGS/,2027-01-02,medium,43 码同源实测
+qiaodan.ll2gt,bili_ll2gt,stack_forefoot_mm,review,B站跑的快的东叔《202克 + 全PEBA！中乔雷雳2 GT》（2026-08-29）：43 码单只 202g，前掌 30mm、后跟 38mm,https://www.bilibili.com/video/BV1fptF6vEGS/,2027-01-02,medium,43 码同源实测
+qiaodan.ll2gt,smzdm_ll2gt,drop_mm,review,什么值得买《中乔雷雳2GT上市9天口碑两极》（2026-08-24）：官方口径前掌 30mm、后掌 38mm、8mm 坡差，100% PEBA 无板、CPU 大底,https://post.smzdm.com/p/az834qq0/,2027-01-02,medium,官方口径综述，非个人实测
+qiaodan.ll2gt,smzdm_ll2gt,foam_tech,review,什么值得买《中乔雷雳2GT上市9天口碑两极》（2026-08-24）：官方口径前掌 30mm、后掌 38mm、8mm 坡差，100% PEBA 无板、CPU 大底,https://post.smzdm.com/p/az834qq0/,2027-01-02,medium,官方口径综述，非个人实测
+qiaodan.ll2gt,smzdm_ll2gt,plate_type,review,什么值得买《中乔雷雳2GT上市9天口碑两极》（2026-08-24）：官方口径前掌 30mm、后掌 38mm、8mm 坡差，100% PEBA 无板、CPU 大底,https://post.smzdm.com/p/az834qq0/,2027-01-02,medium,官方口径综述，非个人实测
+qiaodan.ll2gt,smzdm_ll2gt,outsole_tech,review,什么值得买《中乔雷雳2GT上市9天口碑两极》（2026-08-24）：官方口径前掌 30mm、后掌 38mm、8mm 坡差，100% PEBA 无板、CPU 大底,https://post.smzdm.com/p/az834qq0/,2027-01-02,medium,官方口径综述，非个人实测
+qiaodan.fy4,official,identity,official,中乔体育官网跑步系列：产品推荐含飞影 4.0,https://www.qiaodan.com/CategoryInfo.aspx?Id=10085,2027-01-02,medium,品牌官网产品列表
+qiaodan.fy4,huipao_fy4,weight_g,review,慧跑《乔丹QIAODAN 飞影4.0，进阶跑者新配速提升训练利器》（2024-03-23，网易转载）：42 码 256g，后跟 29mm、前掌 20.5mm、坡差 8.5mm；巭TURBO + 全掌 SRS 稳定推进系统（TPU 装置）,https://www.163.com/dy/article/IU00POJN05299CP6.html,2027-01-02,medium,42 码同源实测
+qiaodan.fy4,huipao_fy4,stack_heel_mm,review,慧跑《乔丹QIAODAN 飞影4.0，进阶跑者新配速提升训练利器》（2024-03-23，网易转载）：42 码 256g，后跟 29mm、前掌 20.5mm、坡差 8.5mm；巭TURBO + 全掌 SRS 稳定推进系统（TPU 装置）,https://www.163.com/dy/article/IU00POJN05299CP6.html,2027-01-02,medium,42 码同源实测
+qiaodan.fy4,huipao_fy4,stack_forefoot_mm,review,慧跑《乔丹QIAODAN 飞影4.0，进阶跑者新配速提升训练利器》（2024-03-23，网易转载）：42 码 256g，后跟 29mm、前掌 20.5mm、坡差 8.5mm；巭TURBO + 全掌 SRS 稳定推进系统（TPU 装置）,https://www.163.com/dy/article/IU00POJN05299CP6.html,2027-01-02,medium,42 码同源实测
+qiaodan.fy4,huipao_fy4,drop_mm,review,慧跑《乔丹QIAODAN 飞影4.0，进阶跑者新配速提升训练利器》（2024-03-23，网易转载）：42 码 256g，后跟 29mm、前掌 20.5mm、坡差 8.5mm；巭TURBO + 全掌 SRS 稳定推进系统（TPU 装置）,https://www.163.com/dy/article/IU00POJN05299CP6.html,2027-01-02,medium,42 码同源实测
+qiaodan.fy4,huipao_fy4,foam_tech,review,慧跑《乔丹QIAODAN 飞影4.0，进阶跑者新配速提升训练利器》（2024-03-23，网易转载）：42 码 256g，后跟 29mm、前掌 20.5mm、坡差 8.5mm；巭TURBO + 全掌 SRS 稳定推进系统（TPU 装置）,https://www.163.com/dy/article/IU00POJN05299CP6.html,2027-01-02,medium,42 码同源实测
+qiaodan.fy4,huipao_fy4,plate_type,review,慧跑《乔丹QIAODAN 飞影4.0，进阶跑者新配速提升训练利器》（2024-03-23，网易转载）：42 码 256g，后跟 29mm、前掌 20.5mm、坡差 8.5mm；巭TURBO + 全掌 SRS 稳定推进系统（TPU 装置）,https://www.163.com/dy/article/IU00POJN05299CP6.html,2027-01-02,medium,42 码同源实测
+qiaodan.fy4,shihuo_fy4,weight_g,review,识货社区 伊恩鞋说《飞影4代 | 入门基础 稳定训练》（2024-05-27）：42 码 263g，前掌 20.5mm、后掌 29mm,https://m.shihuo.cn/page/findCommunityDetail?id=4226695,2027-01-02,low,重量与慧跑口径差 7g，仅作交叉记录，未采信
+qiaodan.fy4,shihuo_fy4,stack_heel_mm,review,识货社区 伊恩鞋说《飞影4代 | 入门基础 稳定训练》（2024-05-27）：42 码 263g，前掌 20.5mm、后掌 29mm,https://m.shihuo.cn/page/findCommunityDetail?id=4226695,2027-01-02,low,重量与慧跑口径差 7g，仅作交叉记录，未采信
+qiaodan.fy4,shihuo_fy4,stack_forefoot_mm,review,识货社区 伊恩鞋说《飞影4代 | 入门基础 稳定训练》（2024-05-27）：42 码 263g，前掌 20.5mm、后掌 29mm,https://m.shihuo.cn/page/findCommunityDetail?id=4226695,2027-01-02,low,重量与慧跑口径差 7g，仅作交叉记录，未采信
+qiaodan.ft2pro,jdofficial,identity,official,乔丹官方旗舰店（京东）飞腾2PRO 商品页：货号 QDB023252294T，板材类型碳板，推荐场景体考体测/场地竞训,https://item.jd.com/product/5DALYyKQyWR84HcUS4U0A.html,2027-01-02,medium,官方旗舰店在售商品规格
+qiaodan.ft2pro,chaoliu_ft2pro,stack_heel_mm,review,潮流情报网《中乔体育竞速跑鞋应该怎么选?》（2025-06-25）：飞腾2.0PRO 前掌底高 18mm、后掌底高 23mm、坡差 5mm,http://chaoliunews.com/qiuxie/paobuxie/14765.html,2027-01-02,medium,官方选购指南口径，不含鞋垫
+qiaodan.ft2pro,chaoliu_ft2pro,stack_forefoot_mm,review,潮流情报网《中乔体育竞速跑鞋应该怎么选?》（2025-06-25）：飞腾2.0PRO 前掌底高 18mm、后掌底高 23mm、坡差 5mm,http://chaoliunews.com/qiuxie/paobuxie/14765.html,2027-01-02,medium,官方选购指南口径，不含鞋垫
+qiaodan.ft2pro,chaoliu_ft2pro,drop_mm,review,潮流情报网《中乔体育竞速跑鞋应该怎么选?》（2025-06-25）：飞腾2.0PRO 前掌底高 18mm、后掌底高 23mm、坡差 5mm,http://chaoliunews.com/qiuxie/paobuxie/14765.html,2027-01-02,medium,官方选购指南口径，不含鞋垫
+qiaodan.ft2pro,shihuo_ft2pro,stack_heel_mm,review,识货社区笔记《飞腾2.0Pro的抓地力令人印象深刻》（2025-01-25）：后掌中底 23mm（另称加大毛牛鞋垫后更厚）,https://m.shihuo.cn/page/findCommunityDetail?id=4911896,2027-01-02,low,实测笔记，佐证 23mm 不含鞋垫
+qiaodan.fypro2,jdofficial,identity,official,乔丹官方旗舰店（京东）飞影Pro2.0 商品页：男士，货号 QDB023252288，板材类型碳板，马拉松跑鞋,https://item.jd.com/product/KvyfUPBCG1eHbOJrcXzf3A.html,2027-01-02,medium,官方旗舰店在售商品规格
+qiaodan.fypro2,chaoliu_fypro2,stack_heel_mm,review,潮流情报网《中乔体育竞速跑鞋应该怎么选?》（2025-06-25）：飞影PRO2.0 前掌底高 22.5mm、后掌底高 31mm、坡差 8.5mm,http://chaoliunews.com/qiuxie/paobuxie/14765.html,2027-01-02,medium,官方选购指南口径
+qiaodan.fypro2,chaoliu_fypro2,stack_forefoot_mm,review,潮流情报网《中乔体育竞速跑鞋应该怎么选?》（2025-06-25）：飞影PRO2.0 前掌底高 22.5mm、后掌底高 31mm、坡差 8.5mm,http://chaoliunews.com/qiuxie/paobuxie/14765.html,2027-01-02,medium,官方选购指南口径
+qiaodan.fypro2,chaoliu_fypro2,drop_mm,review,潮流情报网《中乔体育竞速跑鞋应该怎么选?》（2025-06-25）：飞影PRO2.0 前掌底高 22.5mm、后掌底高 31mm、坡差 8.5mm,http://chaoliunews.com/qiuxie/paobuxie/14765.html,2027-01-02,medium,官方选购指南口径
+qiaodan.qf4pro,jdofficial,identity,official,乔丹官方旗舰店（京东）强风4PRO 商品页：货号 QDB023262291-QDB022262291，板材类型异构碳板，中底科技 Q-KUNGFU PRO，外底 CPU，上市时间 2026 年春季,https://item.jd.com/product/tFGrPVPtklak5v4pqpUBDA.html,2027-01-02,medium,官方旗舰店在售商品规格
+qiaodan.qf4pro,jdofficial,release_year,official,乔丹官方旗舰店（京东）强风4PRO 商品页：上市时间 2026 年春季，异构碳板，Q-KUNGFU PRO，CPU，提花网眼鞋面,https://item.jd.com/product/tFGrPVPtklak5v4pqpUBDA.html,2027-01-02,medium,官方旗舰店规格
+qiaodan.qf4pro,jdofficial,plate_type,official,乔丹官方旗舰店（京东）强风4PRO 商品页：上市时间 2026 年春季，异构碳板，Q-KUNGFU PRO，CPU，提花网眼鞋面,https://item.jd.com/product/tFGrPVPtklak5v4pqpUBDA.html,2027-01-02,medium,官方旗舰店规格
+qiaodan.qf4pro,jdofficial,foam_tech,official,乔丹官方旗舰店（京东）强风4PRO 商品页：上市时间 2026 年春季，异构碳板，Q-KUNGFU PRO，CPU，提花网眼鞋面,https://item.jd.com/product/tFGrPVPtklak5v4pqpUBDA.html,2027-01-02,medium,官方旗舰店规格
+qiaodan.qf4pro,jdofficial,outsole_tech,official,乔丹官方旗舰店（京东）强风4PRO 商品页：上市时间 2026 年春季，异构碳板，Q-KUNGFU PRO，CPU，提花网眼鞋面,https://item.jd.com/product/tFGrPVPtklak5v4pqpUBDA.html,2027-01-02,medium,官方旗舰店规格
+qiaodan.qf4pro,jdofficial,upper_tech,official,乔丹官方旗舰店（京东）强风4PRO 商品页：上市时间 2026 年春季，异构碳板，Q-KUNGFU PRO，CPU，提花网眼鞋面,https://item.jd.com/product/tFGrPVPtklak5v4pqpUBDA.html,2027-01-02,medium,官方旗舰店规格
+qiaodan.qf4pro,smzdm_qf4pro,weight_g,review,什么值得买《强风4和强风4 Pro怎么选?》（2026-06-14）：强风4 Pro 前掌 27mm、后掌 35mm、坡差 8mm，42 码单只约 230g,https://post.m.smzdm.com/p/avg239vp/,2027-01-02,medium,同源同尺码口径
+qiaodan.qf4pro,smzdm_qf4pro,stack_heel_mm,review,什么值得买《强风4和强风4 Pro怎么选?》（2026-06-14）：强风4 Pro 前掌 27mm、后掌 35mm、坡差 8mm，42 码单只约 230g,https://post.m.smzdm.com/p/avg239vp/,2027-01-02,medium,同源同尺码口径
+qiaodan.qf4pro,smzdm_qf4pro,stack_forefoot_mm,review,什么值得买《强风4和强风4 Pro怎么选?》（2026-06-14）：强风4 Pro 前掌 27mm、后掌 35mm、坡差 8mm，42 码单只约 230g,https://post.m.smzdm.com/p/avg239vp/,2027-01-02,medium,同源同尺码口径
+qiaodan.qf4pro,smzdm_qf4pro,drop_mm,review,什么值得买《强风4和强风4 Pro怎么选?》（2026-06-14）：强风4 Pro 前掌 27mm、后掌 35mm、坡差 8mm，42 码单只约 230g,https://post.m.smzdm.com/p/avg239vp/,2027-01-02,medium,同源同尺码口径
+qiaodan.qf4,jdofficial,identity,official,乔丹官方旗舰店（京东）强风4 商品页：货号 QDB023262298-QDB022262298，中底科技 Q-KUNGFU turbo，外底 CPU,https://item.jd.com/product/eUx6lMDpobM52Jq2p7di0g.html,2027-01-02,medium,官方旗舰店在售商品规格
+qiaodan.qf4,jdofficial,release_year,official,乔丹官方旗舰店（京东）强风4 商品页：中底 Q-KUNGFU turbo，外底 CPU，提花网眼鞋面,https://item.jd.com/product/eUx6lMDpobM52Jq2p7di0g.html,2027-01-02,medium,官方旗舰店规格
+qiaodan.qf4,jdofficial,foam_tech,official,乔丹官方旗舰店（京东）强风4 商品页：中底 Q-KUNGFU turbo，外底 CPU，提花网眼鞋面,https://item.jd.com/product/eUx6lMDpobM52Jq2p7di0g.html,2027-01-02,medium,官方旗舰店规格
+qiaodan.qf4,jdofficial,outsole_tech,official,乔丹官方旗舰店（京东）强风4 商品页：中底 Q-KUNGFU turbo，外底 CPU，提花网眼鞋面,https://item.jd.com/product/eUx6lMDpobM52Jq2p7di0g.html,2027-01-02,medium,官方旗舰店规格
+qiaodan.qf4,jdofficial,upper_tech,official,乔丹官方旗舰店（京东）强风4 商品页：中底 Q-KUNGFU turbo，外底 CPU，提花网眼鞋面,https://item.jd.com/product/eUx6lMDpobM52Jq2p7di0g.html,2027-01-02,medium,官方旗舰店规格
+qiaodan.qf4,smzdm_qf4,weight_g,review,什么值得买《强风4 & 强风4PRO｜差异化调整》（2026-02-15，源自奔跑的小小宇）：强风4 前掌 24mm、后掌 34mm、坡差 10mm，42 码单只 224g，全掌异构尼龙板,https://post.m.smzdm.com/p/a0vld5k0/,2027-01-02,medium,同源同尺码口径
+qiaodan.qf4,smzdm_qf4,stack_heel_mm,review,什么值得买《强风4 & 强风4PRO｜差异化调整》（2026-02-15，源自奔跑的小小宇）：强风4 前掌 24mm、后掌 34mm、坡差 10mm，42 码单只 224g，全掌异构尼龙板,https://post.m.smzdm.com/p/a0vld5k0/,2027-01-02,medium,同源同尺码口径
+qiaodan.qf4,smzdm_qf4,stack_forefoot_mm,review,什么值得买《强风4 & 强风4PRO｜差异化调整》（2026-02-15，源自奔跑的小小宇）：强风4 前掌 24mm、后掌 34mm、坡差 10mm，42 码单只 224g，全掌异构尼龙板,https://post.m.smzdm.com/p/a0vld5k0/,2027-01-02,medium,同源同尺码口径
+qiaodan.qf4,smzdm_qf4,drop_mm,review,什么值得买《强风4 & 强风4PRO｜差异化调整》（2026-02-15，源自奔跑的小小宇）：强风4 前掌 24mm、后掌 34mm、坡差 10mm，42 码单只 224g，全掌异构尼龙板,https://post.m.smzdm.com/p/a0vld5k0/,2027-01-02,medium,同源同尺码口径
+qiaodan.qf4,smzdm_qf4,plate_type,review,什么值得买《强风4 & 强风4PRO｜差异化调整》（2026-02-15，源自奔跑的小小宇）：强风4 前掌 24mm、后掌 34mm、坡差 10mm，42 码单只 224g，全掌异构尼龙板,https://post.m.smzdm.com/p/a0vld5k0/,2027-01-02,medium,同源同尺码口径
+qiaodan.qf4,smzdm_qf4,foam_tech,review,什么值得买《强风4 & 强风4PRO｜差异化调整》（2026-02-15，源自奔跑的小小宇）：强风4 前掌 24mm、后掌 34mm、坡差 10mm，42 码单只 224g，全掌异构尼龙板,https://post.m.smzdm.com/p/a0vld5k0/,2027-01-02,medium,同源同尺码口径
+qiaodan.plaid3,official_weibo,identity,official,中乔体育官方微博：飞影PLAID3 疾速登场，三层中底×悬浮碳板，2026-03-20 线上发售,https://m.weibo.cn/detail/5278483506008227,2027-01-02,medium,官方微博
+qiaodan.plaid3,official_weibo,release_year,official,中乔体育官方微博：飞影PLAID3 2026-03-20 线上发售,https://m.weibo.cn/detail/5278483506008227,2027-01-02,medium,官方微博
+qiaodan.plaid3,smzdm_plaid3,weight_g,review,东哥真的很严格《中乔飞影PLAID3.0百公里+全马实战体验》（2026-04-05）：42 码约 190g，前 35mm/后 39mm、4mm 坡差，三层 PEBA + 悬浮镂空碳板,https://post.m.smzdm.com/p/apq8qn5w/,2027-01-02,medium,42 码同源实测
+qiaodan.plaid3,smzdm_plaid3,stack_heel_mm,review,东哥真的很严格《中乔飞影PLAID3.0百公里+全马实战体验》（2026-04-05）：42 码约 190g，前 35mm/后 39mm、4mm 坡差，三层 PEBA + 悬浮镂空碳板,https://post.m.smzdm.com/p/apq8qn5w/,2027-01-02,medium,42 码同源实测
+qiaodan.plaid3,smzdm_plaid3,stack_forefoot_mm,review,东哥真的很严格《中乔飞影PLAID3.0百公里+全马实战体验》（2026-04-05）：42 码约 190g，前 35mm/后 39mm、4mm 坡差，三层 PEBA + 悬浮镂空碳板,https://post.m.smzdm.com/p/apq8qn5w/,2027-01-02,medium,42 码同源实测
+qiaodan.plaid3,smzdm_plaid3,drop_mm,review,东哥真的很严格《中乔飞影PLAID3.0百公里+全马实战体验》（2026-04-05）：42 码约 190g，前 35mm/后 39mm、4mm 坡差，三层 PEBA + 悬浮镂空碳板,https://post.m.smzdm.com/p/apq8qn5w/,2027-01-02,medium,42 码同源实测
+qiaodan.plaid3,smzdm_plaid3,plate_type,review,东哥真的很严格《中乔飞影PLAID3.0百公里+全马实战体验》（2026-04-05）：42 码约 190g，前 35mm/后 39mm、4mm 坡差，三层 PEBA + 悬浮镂空碳板,https://post.m.smzdm.com/p/apq8qn5w/,2027-01-02,medium,42 码同源实测
+qiaodan.plaid3,smzdm_plaid3,foam_tech,review,东哥真的很严格《中乔飞影PLAID3.0百公里+全马实战体验》（2026-04-05）：42 码约 190g，前 35mm/后 39mm、4mm 坡差，三层 PEBA + 悬浮镂空碳板,https://post.m.smzdm.com/p/apq8qn5w/,2027-01-02,medium,42 码同源实测
+qiaodan.plaid3,smzdm_plaid3,foam_material,review,东哥真的很严格《中乔飞影PLAID3.0百公里+全马实战体验》（2026-04-05）：42 码约 190g，前 35mm/后 39mm、4mm 坡差，三层 PEBA + 悬浮镂空碳板,https://post.m.smzdm.com/p/apq8qn5w/,2027-01-02,medium,42 码同源实测
+qiaodan.plaid3,smzdm_plaid3,upper_tech,review,东哥真的很严格《中乔飞影PLAID3.0百公里+全马实战体验》（2026-04-05）：42 码约 190g，前 35mm/后 39mm、4mm 坡差，三层 PEBA + 悬浮镂空碳板,https://post.m.smzdm.com/p/apq8qn5w/,2027-01-02,medium,42 码同源实测
+qiaodan.plaid3,smzdm_plaid3,outsole_tech,review,东哥真的很严格《中乔飞影PLAID3.0百公里+全马实战体验》（2026-04-05）：42 码约 190g，前 35mm/后 39mm、4mm 坡差，三层 PEBA + 悬浮镂空碳板,https://post.m.smzdm.com/p/apq8qn5w/,2027-01-02,medium,42 码同源实测
+qiaodan.pb3,editorial,pace_sweet_fast_s,community,编辑口径：甜区 4:00–5:30、可用 3:40–6:00，参考 2023 碳板竞速鞋定位与同代测评,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.pb3,editorial,pace_sweet_slow_s,community,编辑口径：甜区 4:00–5:30、可用 3:40–6:00，参考 2023 碳板竞速鞋定位与同代测评,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.pb3,editorial,pace_usable_fast_s,community,编辑口径：甜区 4:00–5:30、可用 3:40–6:00，参考 2023 碳板竞速鞋定位与同代测评,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.pb3,editorial,pace_usable_slow_s,community,编辑口径：甜区 4:00–5:30、可用 3:40–6:00，参考 2023 碳板竞速鞋定位与同代测评,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.pb3,editorial,max_distance_km,community,编辑口径：单次上限 42 km 对应全马竞速定位,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.pb3,editorial,life_km_min,community,编辑口径：寿命 500–800 km 综合同代碳板竞速鞋公开测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.pb3,editorial,life_km_max,community,编辑口径：寿命 500–800 km 综合同代碳板竞速鞋公开测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.pb3,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 4、响应 4、耐久 4、轻量 5（42 码 205g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.pb3,editorial,stability,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 4、响应 4、耐久 4、轻量 5（42 码 205g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.pb3,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 4、响应 4、耐久 4、轻量 5（42 码 205g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.pb3,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 4、响应 4、耐久 4、轻量 5（42 码 205g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.pb3,editorial,durability,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 4、响应 4、耐久 4、轻量 5（42 码 205g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.pb3,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 4、响应 4、耐久 4、轻量 5（42 码 205g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.ll2gt,editorial,pace_sweet_fast_s,community,编辑口径：甜区 4:30–6:00、可用 4:00–6:30，参考无板厚底训练鞋测评（5 分配节奏至 6 分慢跑）,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.ll2gt,editorial,pace_sweet_slow_s,community,编辑口径：甜区 4:30–6:00、可用 4:00–6:30，参考无板厚底训练鞋测评（5 分配节奏至 6 分慢跑）,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.ll2gt,editorial,pace_usable_fast_s,community,编辑口径：甜区 4:30–6:00、可用 4:00–6:30，参考无板厚底训练鞋测评（5 分配节奏至 6 分慢跑）,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.ll2gt,editorial,pace_usable_slow_s,community,编辑口径：甜区 4:30–6:00、可用 4:00–6:30，参考无板厚底训练鞋测评（5 分配节奏至 6 分慢跑）,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.ll2gt,editorial,max_distance_km,community,编辑口径：单次上限 35 km 参考长距离训练定位,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.ll2gt,editorial,life_km_min,community,编辑口径：寿命 500–700 km 参考 PEBA 无板训练鞋测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.ll2gt,editorial,life_km_max,community,编辑口径：寿命 500–700 km 参考 PEBA 无板训练鞋测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.ll2gt,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 3、响应 4、耐久 3、轻量 5（43 码 202g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.ll2gt,editorial,stability,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 3、响应 4、耐久 3、轻量 5（43 码 202g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.ll2gt,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 3、响应 4、耐久 3、轻量 5（43 码 202g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.ll2gt,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 3、响应 4、耐久 3、轻量 5（43 码 202g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.ll2gt,editorial,durability,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 3、响应 4、耐久 3、轻量 5（43 码 202g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.ll2gt,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 3、响应 4、耐久 3、轻量 5（43 码 202g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.fy4,editorial,pace_sweet_fast_s,community,编辑口径：甜区 4:30–6:00、可用 4:00–6:30，参考慧跑 4:15–5:00 速度训练与日常长距离训练定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.fy4,editorial,pace_sweet_slow_s,community,编辑口径：甜区 4:30–6:00、可用 4:00–6:30，参考慧跑 4:15–5:00 速度训练与日常长距离训练定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.fy4,editorial,pace_usable_fast_s,community,编辑口径：甜区 4:30–6:00、可用 4:00–6:30，参考慧跑 4:15–5:00 速度训练与日常长距离训练定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.fy4,editorial,pace_usable_slow_s,community,编辑口径：甜区 4:30–6:00、可用 4:00–6:30，参考慧跑 4:15–5:00 速度训练与日常长距离训练定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.fy4,editorial,max_distance_km,community,编辑口径：单次上限 30 km 参考长距离训练定位,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.fy4,editorial,life_km_min,community,编辑口径：寿命 600–800 km 参考同价位巭TURBO 训练鞋公开测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.fy4,editorial,life_km_max,community,编辑口径：寿命 600–800 km 参考同价位巭TURBO 训练鞋公开测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.fy4,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 2、响应 3、耐久 4、轻量 3（42 码 256g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.fy4,editorial,stability,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 2、响应 3、耐久 4、轻量 3（42 码 256g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.fy4,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 2、响应 3、耐久 4、轻量 3（42 码 256g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.fy4,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 2、响应 3、耐久 4、轻量 3（42 码 256g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.fy4,editorial,durability,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 2、响应 3、耐久 4、轻量 3（42 码 256g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.fy4,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 4、稳定 3、推进 2、响应 3、耐久 4、轻量 3（42 码 256g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.ft2pro,editorial,pace_sweet_fast_s,community,编辑口径：甜区 3:20–4:30、可用 3:00–5:00，参考场地 800/1000m 与 5K 竞速定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.ft2pro,editorial,pace_sweet_slow_s,community,编辑口径：甜区 3:20–4:30、可用 3:00–5:00，参考场地 800/1000m 与 5K 竞速定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.ft2pro,editorial,pace_usable_fast_s,community,编辑口径：甜区 3:20–4:30、可用 3:00–5:00，参考场地 800/1000m 与 5K 竞速定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.ft2pro,editorial,pace_usable_slow_s,community,编辑口径：甜区 3:20–4:30、可用 3:00–5:00，参考场地 800/1000m 与 5K 竞速定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.ft2pro,editorial,max_distance_km,community,编辑口径：单次上限 10 km 参考场地竞速与体测使用场景,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.ft2pro,editorial,life_km_min,community,编辑口径：寿命 300–500 km 参考薄底碳板场地竞速鞋寿命,,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.ft2pro,editorial,life_km_max,community,编辑口径：寿命 300–500 km 参考薄底碳板场地竞速鞋寿命,,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.ft2pro,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 2、稳定 3、推进 4、响应 5、耐久 3、轻量 5（41 码 178g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.ft2pro,editorial,stability,community,编辑口径：六维为编辑判断：缓震 2、稳定 3、推进 4、响应 5、耐久 3、轻量 5（41 码 178g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.ft2pro,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 2、稳定 3、推进 4、响应 5、耐久 3、轻量 5（41 码 178g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.ft2pro,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 2、稳定 3、推进 4、响应 5、耐久 3、轻量 5（41 码 178g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.ft2pro,editorial,durability,community,编辑口径：六维为编辑判断：缓震 2、稳定 3、推进 4、响应 5、耐久 3、轻量 5（41 码 178g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.ft2pro,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 2、稳定 3、推进 4、响应 5、耐久 3、轻量 5（41 码 178g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.fypro2,editorial,pace_sweet_fast_s,community,编辑口径：甜区 4:15–5:30、可用 4:00–6:00，参考全民碳板马拉松鞋定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.fypro2,editorial,pace_sweet_slow_s,community,编辑口径：甜区 4:15–5:30、可用 4:00–6:00，参考全民碳板马拉松鞋定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.fypro2,editorial,pace_usable_fast_s,community,编辑口径：甜区 4:15–5:30、可用 4:00–6:00，参考全民碳板马拉松鞋定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.fypro2,editorial,pace_usable_slow_s,community,编辑口径：甜区 4:15–5:30、可用 4:00–6:00，参考全民碳板马拉松鞋定位,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.fypro2,editorial,max_distance_km,community,编辑口径：单次上限 42 km 对应马拉松完赛定位,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.fypro2,editorial,life_km_min,community,编辑口径：寿命 500–800 km 参考大众碳板马拉松鞋公开测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.fypro2,editorial,life_km_max,community,编辑口径：寿命 500–800 km 参考大众碳板马拉松鞋公开测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.fypro2,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（43 码 241g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.fypro2,editorial,stability,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（43 码 241g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.fypro2,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（43 码 241g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.fypro2,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（43 码 241g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.fypro2,editorial,durability,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（43 码 241g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.fypro2,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（43 码 241g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.qf4pro,editorial,pace_sweet_fast_s,community,编辑口径：甜区 3:30–5:00、可用 3:30–6:00，参考碳板竞训鞋定位与同系列强风3 PRO 定价区间,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.qf4pro,editorial,pace_sweet_slow_s,community,编辑口径：甜区 3:30–5:00、可用 3:30–6:00，参考碳板竞训鞋定位与同系列强风3 PRO 定价区间,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.qf4pro,editorial,pace_usable_fast_s,community,编辑口径：甜区 3:30–5:00、可用 3:30–6:00，参考碳板竞训鞋定位与同系列强风3 PRO 定价区间,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.qf4pro,editorial,pace_usable_slow_s,community,编辑口径：甜区 3:30–5:00、可用 3:30–6:00，参考碳板竞训鞋定位与同系列强风3 PRO 定价区间,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.qf4pro,editorial,max_distance_km,community,编辑口径：单次上限 30 km 参考长距离竞训定位,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.qf4pro,editorial,life_km_min,community,编辑口径：寿命 600–800 km 参考巭PRO 双层中底 + CPU 大底测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.qf4pro,editorial,life_km_max,community,编辑口径：寿命 600–800 km 参考巭PRO 双层中底 + CPU 大底测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.qf4pro,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（42 码 230g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.qf4pro,editorial,stability,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（42 码 230g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.qf4pro,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（42 码 230g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.qf4pro,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（42 码 230g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.qf4pro,editorial,durability,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（42 码 230g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.qf4pro,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 4、稳定 4、推进 4、响应 4、耐久 4、轻量 4（42 码 230g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.qf4,editorial,pace_sweet_fast_s,community,编辑口径：甜区 4:00–5:30、可用 3:45–6:00，参考尼龙板竞训鞋定位（4–6 分配速）,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.qf4,editorial,pace_sweet_slow_s,community,编辑口径：甜区 4:00–5:30、可用 3:45–6:00，参考尼龙板竞训鞋定位（4–6 分配速）,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.qf4,editorial,pace_usable_fast_s,community,编辑口径：甜区 4:00–5:30、可用 3:45–6:00，参考尼龙板竞训鞋定位（4–6 分配速）,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.qf4,editorial,pace_usable_slow_s,community,编辑口径：甜区 4:00–5:30、可用 3:45–6:00，参考尼龙板竞训鞋定位（4–6 分配速）,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.qf4,editorial,max_distance_km,community,编辑口径：单次上限 21 km 参考半马以内速度训练定位,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.qf4,editorial,life_km_min,community,编辑口径：寿命 600–800 km 参考巭TURBO + CPU 外底测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.qf4,editorial,life_km_max,community,编辑口径：寿命 600–800 km 参考巭TURBO + CPU 外底测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.qf4,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 3、稳定 4、推进 3、响应 4、耐久 4、轻量 4（42 码 224g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.qf4,editorial,stability,community,编辑口径：六维为编辑判断：缓震 3、稳定 4、推进 3、响应 4、耐久 4、轻量 4（42 码 224g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.qf4,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 3、稳定 4、推进 3、响应 4、耐久 4、轻量 4（42 码 224g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.qf4,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 3、稳定 4、推进 3、响应 4、耐久 4、轻量 4（42 码 224g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.qf4,editorial,durability,community,编辑口径：六维为编辑判断：缓震 3、稳定 4、推进 3、响应 4、耐久 4、轻量 4（42 码 224g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.qf4,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 3、稳定 4、推进 3、响应 4、耐久 4、轻量 4（42 码 224g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
+qiaodan.plaid3,editorial,pace_sweet_fast_s,community,编辑口径：甜区 3:00–4:30、可用 2:45–5:00，参考顶碳旗舰竞速鞋定位（全马破三/330 以内）,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_fast_s
+qiaodan.plaid3,editorial,pace_sweet_slow_s,community,编辑口径：甜区 3:00–4:30、可用 2:45–5:00，参考顶碳旗舰竞速鞋定位（全马破三/330 以内）,,2027-01-02,medium,编辑判断，不是官方数据；pace_sweet_slow_s
+qiaodan.plaid3,editorial,pace_usable_fast_s,community,编辑口径：甜区 3:00–4:30、可用 2:45–5:00，参考顶碳旗舰竞速鞋定位（全马破三/330 以内）,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_fast_s
+qiaodan.plaid3,editorial,pace_usable_slow_s,community,编辑口径：甜区 3:00–4:30、可用 2:45–5:00，参考顶碳旗舰竞速鞋定位（全马破三/330 以内）,,2027-01-02,medium,编辑判断，不是官方数据；pace_usable_slow_s
+qiaodan.plaid3,editorial,max_distance_km,community,编辑口径：单次上限 42 km 对应全马竞速定位,,2027-01-02,medium,编辑判断，不是官方数据；max_distance_km
+qiaodan.plaid3,editorial,life_km_min,community,编辑口径：寿命 600–900 km 参考三层 PEBA 顶碳竞速鞋测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_min
+qiaodan.plaid3,editorial,life_km_max,community,编辑口径：寿命 600–900 km 参考三层 PEBA 顶碳竞速鞋测评,,2027-01-02,medium,编辑判断，不是官方数据；life_km_max
+qiaodan.plaid3,editorial,cushion,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 5、响应 5、耐久 4、轻量 5（42 码 190g）,,2027-01-02,medium,编辑判断，不是官方数据；cushion
+qiaodan.plaid3,editorial,stability,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 5、响应 5、耐久 4、轻量 5（42 码 190g）,,2027-01-02,medium,编辑判断，不是官方数据；stability
+qiaodan.plaid3,editorial,propulsion,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 5、响应 5、耐久 4、轻量 5（42 码 190g）,,2027-01-02,medium,编辑判断，不是官方数据；propulsion
+qiaodan.plaid3,editorial,responsiveness,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 5、响应 5、耐久 4、轻量 5（42 码 190g）,,2027-01-02,medium,编辑判断，不是官方数据；responsiveness
+qiaodan.plaid3,editorial,durability,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 5、响应 5、耐久 4、轻量 5（42 码 190g）,,2027-01-02,medium,编辑判断，不是官方数据；durability
+qiaodan.plaid3,editorial,weight_score,community,编辑口径：六维为编辑判断：缓震 5、稳定 4、推进 5、响应 5、耐久 4、轻量 5（42 码 190g）,,2027-01-02,medium,编辑判断，不是官方数据；weight_score
