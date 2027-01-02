@@ -602,12 +602,12 @@ def test_plaid_15_matches_plaid_15_not_plaid_20(conn):
     old = match_model(conn, brand="Qiaodan", name="飞影 Plaid 1.5")
     new = match_model(conn, brand="Qiaodan", name="飞影 Plaid 2.0")
     assert old["status"] == "matched"
-    assert old["model"]["id"] == "qiaodan.plaid15"
+    assert old["model"]["id"] == "qiaodan.plaid1_5"
     assert new["model"]["id"] == "qiaodan.plaid2"
 
 
 QIAODAN_2024_CORE = [
-    ("qiaodan", "飞影 Plaid 1.5", "1.5", "standard", "qiaodan.plaid15"),
+    ("qiaodan", "飞影 Plaid 1.5", "1.5", "standard", "qiaodan.plaid1_5"),
     ("qiaodan", "强风2.0", "2", "standard", "qiaodan.qf2"),
     ("qiaodan", "飞影 PRO", "1", "pro", "qiaodan.fypro"),
     ("qiaodan", "飞影 4.0", "4", "standard", "qiaodan.fy4"),
@@ -725,7 +725,7 @@ def test_qiaodan_2024_editorial_sources_are_community(conn):
     import_catalog(conn, DEFAULT_CATALOG_DIR)
     rows = conn.execute(
         "SELECT source_type FROM shoe_sources WHERE source_id = 'editorial' "
-        "AND model_id IN ('qiaodan.plaid15', 'qiaodan.qf2', 'qiaodan.fypro', "
+        "AND model_id IN ('qiaodan.plaid1_5', 'qiaodan.qf2', 'qiaodan.fypro', "
         "'qiaodan.fy4', 'qiaodan.fy4lite', 'qiaodan.fs2', 'qiaodan.ftpro')"
     ).fetchall()
     assert rows
