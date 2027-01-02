@@ -521,7 +521,12 @@ def test_qiaodan_historical_models_are_not_recommendable(conn):
     )
 
     import_catalog(conn, DEFAULT_CATALOG_DIR)
-    ids = [model_id for *_, model_id in QIAODAN_2021_2023]
+    phase3_done = {"qiaodan.pb2"}
+    ids = [
+        model_id
+        for *_, model_id in QIAODAN_2021_2023
+        if model_id not in phase3_done
+    ]
     models = models_by_id(conn, ids)
     for model_id in ids:
         assert models[model_id]["recommendable"] is False, model_id
@@ -723,6 +728,8 @@ def test_qiaodan_2024_low_models_are_not_recommendable_or_backfilled(conn):
     ids = [item[4] for item in QIAODAN_2024_CORE]
     models = models_by_id(conn, ids)
     for model_id in ids:
+        if model_id in {"qiaodan.qf2"}:
+            continue
         assert models[model_id]["confidence"] == "low", model_id
         assert models[model_id]["recommendable"] is False, model_id
     conn.execute(
@@ -796,6 +803,8 @@ def test_qiaodan_2025_gaps_are_low_and_editorial_community(conn):
     ids = [item[4] for item in QIAODAN_2025_GAPS]
     models = models_by_id(conn, ids)
     for model_id in ids:
+        if model_id in {"qiaodan.pb6"}:
+            continue
         assert models[model_id]["confidence"] == "low", model_id
         assert models[model_id]["recommendable"] is False, model_id
     rows = conn.execute(
@@ -886,6 +895,8 @@ def test_qiaodan_2026_core_low_and_editorial_community(conn):
     ids = [item[4] for item in QIAODAN_2026_CORE]
     models = models_by_id(conn, ids)
     for model_id in ids:
+        if model_id == "qiaodan.pb7":
+            continue
         assert models[model_id]["confidence"] == "low", model_id
         assert models[model_id]["recommendable"] is False, model_id
     rows = conn.execute(
@@ -1441,6 +1452,10 @@ def test_new_models_have_field_level_sources(conn):
         },
         "qiaodan.fypro2": {"weight_g", "foam_tech", "plate_type", "outsole_tech"},
         "qiaodan.fy5": {"foam_tech", "plate_type"},
+        "qiaodan.qf2": {
+            "weight_g", "stack_heel_mm", "stack_forefoot_mm", "drop_mm",
+            "foam_tech", "plate_type", "outsole_tech",
+        },
         "qiaodan.qf3pro": {
             "weight_g", "stack_heel_mm", "drop_mm", "foam_tech",
             "plate_type", "upper_tech", "outsole_tech",
@@ -1462,3 +1477,130 @@ def test_new_models_have_field_level_sources(conn):
             ).fetchall()
         }
         assert fields <= names, (model_id, fields - names)
+def test_phase3_qiaodan_candidates_recommendable_and_cite_sources(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    expected_spec = {
+        "qiaodan.pb2": (200, 29, 36, 7),
+        "qiaodan.qf2": (215, 23, 32.5, 9.5),
+        "qiaodan.pb6": (181, 30, 36, 6),
+        "qiaodan.pb7": (190, 31, 36, 5),
+    }
+    ids = list(expected_spec)
+    models = models_by_id(conn, ids)
+    for model_id in ids:
+        model = models[model_id]
+        assert model["confidence"] == "medium", (model_id, model["confidence"])
+        assert model["recommendable"] is True, (model_id, model["missing_fields"])
+        assert model["missing_fields"] == [], (model_id, model["missing_fields"])
+        assert model["exclusion_reasons"] == [], model_id
+        spec = model["spec"]
+        got = (spec["weightG"], spec["stackF"], spec["stackR"], spec["drop"])
+        assert got == expected_spec[model_id], (model_id, got)
+        assert abs(spec["stackR"] - spec["stackF"] - spec["drop"]) < 1e-9, model_id
+        assert spec["paceSweet"]["fast"] <= spec["paceSweet"]["slow"]
+        assert spec["paceUsable"]["fast"] <= spec["paceUsable"]["slow"]
+        assert spec["paceUsable"]["fast"] <= spec["paceSweet"]["fast"]
+        assert spec["paceUsable"]["slow"] >= spec["paceSweet"]["slow"]
+        assert spec["lifeKm"] > 0 and spec["maxDistanceKm"] > 0
+        for key in (
+            "cushion", "stability", "propulsion", "responsiveness", "durability", "weight",
+        ):
+            value = spec["traits"][key]
+            assert isinstance(value, int) and 1 <= value <= 5, (model_id, key)
+
+        official_identity = conn.execute(
+            "SELECT url FROM shoe_sources WHERE model_id = ? "
+            "AND field_name = 'identity' AND source_type = 'official'",
+            (model_id,),
+        ).fetchall()
+        assert official_identity, f"{model_id} lacks official identity source"
+
+    # 42k.tools must never be cited for physical parameters.
+    placeholders = ",".join("?" for _ in ids)
+    bad_42k = conn.execute(
+        "SELECT count(*) FROM shoe_sources WHERE model_id IN "
+        f"({placeholders}) AND (source_id LIKE '42k%' OR url LIKE '%42k.tools%') "
+        "AND field_name IN "
+        "('weight_g', 'stack_heel_mm', 'stack_forefoot_mm', 'drop_mm')",
+        ids,
+    ).fetchone()[0]
+    assert bad_42k == 0
+
+    # Physical parameters must cite non-low sources.
+    for field in ("weight_g", "stack_heel_mm", "stack_forefoot_mm", "drop_mm"):
+        for model_id in ids:
+            rows = conn.execute(
+                "SELECT confidence FROM shoe_sources "
+                "WHERE model_id = ? AND field_name = ? AND confidence != 'low'",
+                (model_id, field),
+            ).fetchall()
+            assert rows, f"{model_id}.{field} only has low-confidence sources"
+
+    # Editorial fields use community source and explicit non-official note.
+    editorial_required = {
+        "pace_sweet_fast_s", "pace_sweet_slow_s",
+        "pace_usable_fast_s", "pace_usable_slow_s",
+        "max_distance_km", "life_km_min", "life_km_max",
+        "cushion", "stability", "propulsion", "responsiveness",
+        "durability", "weight_score",
+    }
+    for model_id in ids:
+        rows = conn.execute(
+            "SELECT field_name, source_type, note FROM shoe_sources "
+            "WHERE model_id = ? AND source_id = 'editorial'",
+            (model_id,),
+        ).fetchall()
+        got_fields = {row["field_name"] for row in rows}
+        assert editorial_required <= got_fields, (model_id, editorial_required - got_fields)
+        assert all(row["source_type"] == "community" for row in rows)
+        assert all("编辑判断，不是官方数据" in (row["note"] or "") for row in rows)
+        assert "编辑口径" in (models[model_id]["spec"].get("lifeBasis") or "")
+
+    # Reference measurements match model weight and come from one coherent measurement source.
+    expected_ref = {
+        "qiaodan.pb2": ("42.5", 200, 36, 29, 7),
+        "qiaodan.qf2": ("42", 215, 32.5, 23, 9.5),
+        "qiaodan.pb6": ("40.5", 181, 36, 30, None),
+        "qiaodan.pb7": ("41", 190, 36, 31, 5),
+    }
+    for model_id, expected in expected_ref.items():
+        refs = [m for m in models[model_id]["measurements"] if m["is_reference"] == 1]
+        assert len(refs) == 1, (model_id, refs)
+        ref = refs[0]
+        assert ref["size_system"] == "EU" and ref["size_value"] == expected[0]
+        got = (ref["weight_g"], ref["stack_heel_mm"], ref["stack_forefoot_mm"], ref["drop_mm"])
+        assert got == expected[1:], (model_id, got, expected[1:])
+        assert models[model_id]["spec"]["weightG"] == ref["weight_g"]
+        # Every non-null physical value on the reference row is backed by that row's source_id.
+        src_fields_for_ref = {
+            r["field_name"]
+            for r in conn.execute(
+                "SELECT field_name FROM shoe_sources WHERE model_id = ? AND source_id = ?",
+                (model_id, ref["source_id"]),
+            ).fetchall()
+        }
+        for col in ("weight_g", "stack_heel_mm", "stack_forefoot_mm", "drop_mm"):
+            if ref[col] is not None:
+                assert col in src_fields_for_ref, (model_id, col, ref["source_id"])
+
+    # This branch is based on origin/main (11 road recommendable); Phase 3 adds 4 -> 15/73.
+    # Together with disjoint PR #22 (+3) and PR #23 (+8), main after all three = 26/73.
+    road_ids = [
+        row[0]
+        for row in conn.execute(
+            "SELECT id FROM shoe_models WHERE surface = 'road'"
+        ).fetchall()
+    ]
+    road_models = models_by_id(conn, road_ids)
+    assert len(road_ids) == 73
+    assert sum(1 for m in road_models.values() if m["recommendable"]) == 15
+    trail_ids = [
+        row[0]
+        for row in conn.execute(
+            "SELECT id FROM shoe_models WHERE surface = 'trail'"
+        ).fetchall()
+    ]
+    trail_models = models_by_id(conn, trail_ids)
+    assert all(not m["recommendable"] for m in trail_models.values())
