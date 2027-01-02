@@ -203,7 +203,7 @@ def test_all_seed_models_import_and_match(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
 
     import_catalog(conn, DEFAULT_CATALOG_DIR)
-    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 54
+    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 64
     for brand, name, generation, variant, model_id in EXPECTED:
         result = match_model(
             conn, brand=brand, name=name, generation=generation, variant=variant
@@ -217,7 +217,7 @@ def test_cli_catalog_validate_reports_seed(capsys):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR
 
     assert main(["catalog", "validate", "--data", str(DEFAULT_CATALOG_DIR)]) == 0
-    assert "CSV 校验通过：54 款型号" in capsys.readouterr().out
+    assert "CSV 校验通过：64 款型号" in capsys.readouterr().out
 
 
 def test_cli_catalog_validate_exits_nonzero_on_errors(tmp_path, capsys):
@@ -896,6 +896,121 @@ def test_qiaodan_2026_core_low_and_editorial_community(conn):
     ).fetchall()
     assert {row[0] for row in rows} == set(ids)
     assert all(row[1] == "community" for row in rows)
+
+
+QIAODAN_DAILY_C2 = [
+    ("qiaodan", "飞影TEAM 2.0", "2", "standard", "qiaodan.fyteam2"),
+    ("qiaodan", "风行13", "13", "standard", "qiaodan.fx13"),
+    ("qiaodan", "无境PRO", "1", "pro", "qiaodan.wjpro"),
+    ("qiaodan", "幻影2.0", "2", "standard", "qiaodan.hy2"),
+    ("qiaodan", "飞速3.0", "3", "standard", "qiaodan.fs3"),
+    ("qiaodan", "雷雳2.0", "2", "standard", "qiaodan.ll2"),
+    ("qiaodan", "雷雳2 GT", "2", "gt", "qiaodan.ll2gt"),
+    ("qiaodan", "轻鸿 Free", "1", "standard", "qiaodan.qhfree"),
+    ("qiaodan", "飞速4 Lite", "4", "lite", "qiaodan.fs4lite"),
+    ("qiaodan", "幻影3.0", "3", "standard", "qiaodan.hy3"),
+]
+
+
+def test_qiaodan_daily_c2_models_match_by_identity(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    for brand, name, generation, variant, model_id in QIAODAN_DAILY_C2:
+        result = match_model(
+            conn, brand=brand, name=name, generation=generation, variant=variant
+        )
+        assert result["status"] == "matched", name
+        assert result["model"]["id"] == model_id, name
+
+
+def test_qiaodan_daily_c2_models_absent_before_import(conn, tmp_path):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    write_minimal_catalog(tmp_path)
+    import_catalog(conn, tmp_path)
+    before = match_model(
+        conn, brand="Qiaodan", name="飞影TEAM 2.0", generation="2", variant="standard"
+    )
+    assert before["status"] == "not_found"
+    assert before["model"] is None
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    after = match_model(
+        conn, brand="Qiaodan", name="飞影TEAM 2.0", generation="2", variant="standard"
+    )
+    assert after["status"] == "matched"
+    assert after["model"]["id"] == "qiaodan.fyteam2"
+
+
+def test_qiaodan_daily_c2_variant_ambiguity(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    fs4 = match_model(conn, brand="Qiaodan", name="飞速4", generation="4")
+    assert fs4["status"] == "ambiguous"
+    assert {candidate["id"] for candidate in fs4["candidates"]} == {
+        "qiaodan.fs4",
+        "qiaodan.fs4lite",
+    }
+    ll2 = match_model(conn, brand="Qiaodan", name="雷雳2", generation="2")
+    assert ll2["status"] == "ambiguous"
+    assert {candidate["id"] for candidate in ll2["candidates"]} == {
+        "qiaodan.ll2",
+        "qiaodan.ll2gt",
+    }
+    assert (
+        match_model(conn, brand="Qiaodan", name="飞速4 Lite")["model"]["id"]
+        == "qiaodan.fs4lite"
+    )
+    assert (
+        match_model(conn, brand="Qiaodan", name="雷雳2 GT")["model"]["id"]
+        == "qiaodan.ll2gt"
+    )
+
+
+def test_qiaodan_daily_c2_confidence_and_sources(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    ids = [item[4] for item in QIAODAN_DAILY_C2]
+    models = models_by_id(conn, ids)
+    for model_id in ids:
+        expected = "medium" if model_id == "qiaodan.ll2gt" else "low"
+        assert models[model_id]["confidence"] == expected, model_id
+        assert models[model_id]["recommendable"] is False, model_id
+        identity_sources = {
+            row[0]
+            for row in conn.execute(
+                "SELECT DISTINCT source_id FROM shoe_sources "
+                "WHERE model_id = ? AND field_name = 'identity'",
+                (model_id,),
+            )
+        }
+        assert len(identity_sources) >= 2, model_id
+    official = conn.execute(
+        "SELECT count(*) FROM shoe_sources WHERE model_id = 'qiaodan.ll2gt' "
+        "AND source_type = 'official' AND field_name IN ('identity', 'release_year')"
+    ).fetchone()[0]
+    assert official >= 2
+    rows = conn.execute(
+        "SELECT model_id, source_type FROM shoe_sources WHERE source_id = 'editorial' "
+        "AND model_id IN ('qiaodan.fyteam2', 'qiaodan.fx13', 'qiaodan.wjpro', "
+        "'qiaodan.hy2', 'qiaodan.fs3', 'qiaodan.ll2', 'qiaodan.ll2gt', "
+        "'qiaodan.qhfree', 'qiaodan.fs4lite', 'qiaodan.hy3')"
+    ).fetchall()
+    assert {row[0] for row in rows} == set(ids)
+    assert all(row[1] == "community" for row in rows)
+
+
+def test_qiaodan_wjpro_release_year_is_unknown(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    row = conn.execute(
+        "SELECT release_year FROM shoe_models WHERE id = 'qiaodan.wjpro'"
+    ).fetchone()
+    assert row[0] is None
 
 
 def test_qiaodan_2024_editorial_sources_are_community(conn):
