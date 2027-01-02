@@ -30,7 +30,7 @@ qiaodan.plaid1,qiaodan,Qiaodan,飞影 Plaid 1.0,飞影 Plaid,1,standard,2023,men
 qiaodan.fy3,qiaodan,Qiaodan,飞影 3.0,飞影,3,standard,2023,men,road,C,,,,,,,,巭TURBO,,,,,,,,,,,,,,,,,,,,,,,,,2023-02-22 国乔巭科技家族发布会；中底为巭TURBO（媒体评测口径），其他参数/六维待补。,medium,2027-01-01,1
 qiaodan.fx12,qiaodan,Qiaodan,风行12代,风行,12,standard,2023,men,road,E,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2023-02-22 国乔巭科技家族发布会；参数/六维待补。,medium,2027-01-01,1
 qiaodan.qf1se,qiaodan,Qiaodan,强风SE,强风,1,se,2023,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2023 夏季版；2026 42k 同名条目待核实，冲突不合并；材质/参数待补，暂 low/draft。,low,2027-01-01,1
-qiaodan.fxpro,qiaodan,Qiaodan,风行PRO,风行,1,pro,,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,媒体称 2023-12 上市，但 2024-02-29 官方竞速家族亦发布风行PRO；首发年份口径待确认，暂留空，材质/参数待补。,low,2027-01-01,1
+qiaodan.fxpro,qiaodan,Qiaodan,风行PRO,风行,1,pro,2023,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 补正：搜狐称 2023-12 上市、2024-01 矩阵已收录、2024-02-29 官方竞速家族再发布；按首次上市年记 2023 low，材质/参数待补。,low,2027-01-02,1
 qiaodan.plaid1_5,qiaodan,Qiaodan,飞影 Plaid 1.5,飞影 Plaid,1.5,standard,2024,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；42k 标 2023 与家族发布冲突，按 2024 记；model_id 用 1_5 避免与未来 Plaid 15 冲突；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.qf2,qiaodan,Qiaodan,强风2.0,强风,2,standard,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；尼龙板竞训款，与强风2 PRO 区分；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.fypro,qiaodan,Qiaodan,飞影 PRO,飞影,1,pro,2024,men,road,B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；半马竞速定位，与 2025 飞影 PRO 2.0 区分；参数/材质待补。,low,2027-01-02,1
@@ -63,3 +63,14 @@ qiaodan.ll2gt,qiaodan,Qiaodan,雷雳2 GT,雷雳,2,gt,2026,men,road,C,,,,,,,,,,,,
 qiaodan.qhfree,qiaodan,Qiaodan,轻鸿 Free,轻鸿,1,standard,2026,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C2 轻量薄底无板竞训；V2 为秋冬鞋面改款，不另建型号；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.fs4lite,qiaodan,Qiaodan,飞速4 Lite,飞速,4,lite,2026,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C2 轻量日常训练；飞速4 降级入门版；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.hy3,qiaodan,Qiaodan,幻影3.0,幻影,3,standard,2026,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C2 稳定支撑日常；双密度中底；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.fx13pro,qiaodan,Qiaodan,风行13 PRO,风行,13,pro,2024,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 日常缓震；风行13 PRO 版本；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.yy2,qiaodan,Qiaodan,雨燕2.0,雨燕,2,standard,2022,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 防泼水日常通勤；2022-10 预售；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.yy3,qiaodan,Qiaodan,雨燕3.0,雨燕,3,standard,2023,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 防泼水日常通勤；2023-10 已收录/2024-03 矩阵在售；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.qs2,qiaodan,Qiaodan,氢速2.0,氢速,2,standard,2022,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 轻量化日常/慢跑；2022-05 款；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.qs2plus,qiaodan,Qiaodan,氢速2.0 PLUS,氢速,2,plus,2022,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 轻量化日常/慢跑 PLUS；2022-05 款；variant=plus；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.ll1,qiaodan,Qiaodan,雷雳,雷雳,1,standard,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 超厚底无板训练；2025 年款；雷利 Leili 1.0 与雷雳为同一型号，不另建行；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.llplaid,qiaodan,Qiaodan,雷雳 Plaid,雷雳 Plaid,1,standard,2025,men,road,B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 厚底碳板竞训；2025 年款；产品名 雷雳PLAID；series=雷雳 Plaid；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.ll2max,qiaodan,Qiaodan,雷雳2 MAX,雷雳,2,max,2026,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 大体重厚底缓震；2026 年款；variant=max；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.lh600,qiaodan,Qiaodan,领航600,领航600,1,standard,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 厚底缓震慢跑/通勤；2025 年款；series=领航600，代际 1；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.lh600_2,qiaodan,Qiaodan,领航600 2.0,领航600,2,standard,2026,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 领航600 二代；2026 年款；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.lhmax,qiaodan,Qiaodan,领航MAX,领航,1,max,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,Batch C3 大体重厚底缓震；2025 年款；variant=max；参数/材质/六维待补。,low,2027-01-02,1
