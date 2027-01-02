@@ -1251,12 +1251,13 @@ def test_unknown_qiaodan_generation_is_not_found(conn):
     assert result["model"] is None
 
 
-def test_new_models_keep_blank_traits(conn):
+def test_phase2_candidates_keep_blank_traits(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
 
     import_catalog(conn, DEFAULT_CATALOG_DIR)
-    models = models_by_id(conn, ["qiaodan.pb5", "qiaodan.pb4"])
-    assert models["qiaodan.pb5"]["spec"]["traits"] is None
+    models = models_by_id(conn, ["qiaodan.fy5", "qiaodan.fypro2", "qiaodan.pb4"])
+    assert models["qiaodan.fy5"]["spec"]["traits"] is None
+    assert models["qiaodan.fypro2"]["spec"]["traits"] is None
     assert models["qiaodan.pb4"]["spec"]["traits"] is not None
 
 
@@ -1266,12 +1267,20 @@ def test_qiaodan_2025_key_specs_present(conn):
     import_catalog(conn, DEFAULT_CATALOG_DIR)
     models = models_by_id(
         conn,
-        ["qiaodan.pb5", "qiaodan.qf3pro", "qiaodan.ft2", "qiaodan.ft2pro", "qiaodan.fypro2"],
+        [
+            "qiaodan.pb5",
+            "qiaodan.qf3pro",
+            "qiaodan.qf3",
+            "qiaodan.ft2",
+            "qiaodan.ft2pro",
+            "qiaodan.fypro2",
+        ],
     )
     pb5 = models["qiaodan.pb5"]["spec"]
     assert (pb5["weightG"], pb5["stackF"], pb5["stackR"], pb5["drop"]) == (198, 27, 34, 7)
     qf3pro = models["qiaodan.qf3pro"]["spec"]
     assert (qf3pro["weightG"], qf3pro["stackF"], qf3pro["stackR"], qf3pro["drop"]) == (214, 24, 32, 8)
+    assert models["qiaodan.qf3"]["spec"]["weightG"] == 208
     ft2 = models["qiaodan.ft2"]["spec"]
     assert (ft2["weightG"], ft2["stackF"], ft2["stackR"], ft2["drop"]) == (195, 18, 23, 5)
     assert models["qiaodan.ft2pro"]["spec"]["drop"] == 5
@@ -1338,18 +1347,18 @@ def test_recommendation_eligibility_and_missing_fields(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
 
     import_catalog(conn, DEFAULT_CATALOG_DIR)
-    models = models_by_id(conn, ["qiaodan.pb4", "qiaodan.pb5", "qiaodan.qf3pro"])
+    models = models_by_id(conn, ["qiaodan.pb4", "qiaodan.fy5", "qiaodan.fypro2"])
     assert models["qiaodan.pb4"]["recommendable"] is True
     assert models["qiaodan.pb4"]["missing_fields"] == []
-    pb5 = models["qiaodan.pb5"]
-    assert pb5["recommendable"] is False
-    assert "lifeKm" in pb5["missing_fields"]
-    assert "maxDistanceKm" in pb5["missing_fields"]
-    assert "traits.cushion" in pb5["missing_fields"]
-    assert "参考寿命未知" in pb5["exclusion_reasons"]
-    qf3pro = models["qiaodan.qf3pro"]
-    assert qf3pro["recommendable"] is False
-    assert "型号置信度低" in qf3pro["exclusion_reasons"]
+    fy5 = models["qiaodan.fy5"]
+    assert fy5["recommendable"] is False
+    assert "lifeKm" in fy5["missing_fields"]
+    assert "maxDistanceKm" in fy5["missing_fields"]
+    assert "traits.cushion" in fy5["missing_fields"]
+    assert "参考寿命未知" in fy5["exclusion_reasons"]
+    fypro2 = models["qiaodan.fypro2"]
+    assert fypro2["recommendable"] is False
+    assert "型号置信度低" in fypro2["exclusion_reasons"]
 
 
 def test_match_result_exposes_recommendation_status(conn):
@@ -1358,12 +1367,17 @@ def test_match_result_exposes_recommendation_status(conn):
     import_catalog(conn, DEFAULT_CATALOG_DIR)
     pb5 = match_model(conn, brand="Qiaodan", name="飞影 PB 5.0", generation="5")
     assert pb5["status"] == "matched"
-    assert pb5["recommendable"] is False
-    assert pb5["missing_fields"]
-    assert pb5["exclusion_reasons"]
+    assert pb5["recommendable"] is True
+    assert pb5["missing_fields"] == []
+    assert pb5["exclusion_reasons"] == []
     pb4 = match_model(conn, brand="Qiaodan", name="飞影 PB 4.0", generation="4")
     assert pb4["recommendable"] is True
     assert pb4["missing_fields"] == []
+    fy5 = match_model(conn, brand="Qiaodan", name="飞影 5.0", generation="5")
+    assert fy5["status"] == "matched"
+    assert fy5["recommendable"] is False
+    assert fy5["missing_fields"]
+    assert fy5["exclusion_reasons"]
 
 
 def recommendation_spec(**overrides: Any) -> dict[str, Any]:
@@ -1462,3 +1476,125 @@ def test_new_models_have_field_level_sources(conn):
             ).fetchall()
         }
         assert fields <= names, (model_id, fields - names)
+
+
+def test_phase1_qiaodan_mainstays_recommendable_and_cite_sources(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, models_by_id
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    ids = ["qiaodan.pb5", "qiaodan.qf3pro", "qiaodan.qf3"]
+    models = models_by_id(conn, ids)
+    for model_id in ids:
+        model = models[model_id]
+        assert model["confidence"] == "medium", (model_id, model["confidence"])
+        assert model["recommendable"] is True, (model_id, model["missing_fields"])
+        assert model["missing_fields"] == [], (model_id, model["missing_fields"])
+        assert model["exclusion_reasons"] == [], (model_id, model["exclusion_reasons"])
+        spec = model["spec"]
+        assert spec["paceSweet"]["fast"] <= spec["paceSweet"]["slow"]
+        assert spec["paceUsable"]["fast"] <= spec["paceUsable"]["slow"]
+        assert spec["paceUsable"]["fast"] <= spec["paceSweet"]["fast"]
+        assert spec["paceUsable"]["slow"] >= spec["paceSweet"]["slow"]
+        assert spec["lifeKm"] > 0
+        assert spec["maxDistanceKm"] > 0
+        assert spec["weightG"] > 0 and spec["stackF"] > 0 and spec["stackR"] > 0
+
+    expected_spec = {
+        "qiaodan.pb5": {
+            "paceSweet": {"fast": 240, "slow": 330},
+            "paceUsable": {"fast": 210, "slow": 360},
+            "maxDistanceKm": 42,
+            "lifeRangeKm": {"min": 400, "max": 600},
+        },
+        "qiaodan.qf3pro": {
+            "paceSweet": {"fast": 210, "slow": 300},
+            "paceUsable": {"fast": 210, "slow": 360},
+            "maxDistanceKm": 21,
+            "lifeRangeKm": {"min": 500, "max": 800},
+        },
+        "qiaodan.qf3": {
+            "paceSweet": {"fast": 240, "slow": 330},
+            "paceUsable": {"fast": 240, "slow": 360},
+            "maxDistanceKm": 25,
+            "lifeRangeKm": {"min": 600, "max": 800},
+        },
+    }
+    for model_id, expected in expected_spec.items():
+        spec = models[model_id]["spec"]
+        for field, value in expected.items():
+            assert spec[field] == value, (model_id, field, spec[field])
+        for key in (
+            "cushion",
+            "stability",
+            "propulsion",
+            "responsiveness",
+            "durability",
+            "weight",
+        ):
+            value = spec["traits"][key]
+            assert isinstance(value, int) and 1 <= value <= 5
+
+    # Newly filled editorial fields must cite an explicit community editorial source.
+    editorial_fields = {
+        "pace_sweet_fast_s",
+        "pace_sweet_slow_s",
+        "pace_usable_fast_s",
+        "pace_usable_slow_s",
+        "max_distance_km",
+        "life_km_min",
+        "life_km_max",
+        "cushion",
+        "stability",
+        "propulsion",
+        "responsiveness",
+        "durability",
+        "weight_score",
+    }
+    placeholders = ", ".join("?" for _ in ids)
+    rows = conn.execute(
+        f"SELECT model_id, field_name, source_type, note FROM shoe_sources "
+        f"WHERE model_id IN ({placeholders}) AND source_id = 'editorial'",
+        ids,
+    ).fetchall()
+    got = {(row["model_id"], row["field_name"]) for row in rows}
+    assert got == {(model_id, field) for model_id in ids for field in editorial_fields}
+    assert all(row["source_type"] == "community" for row in rows)
+    assert all("编辑" in (row["note"] or "") for row in rows)
+
+    # qf3pro and qf3 must cite an official flagship-store identity source for medium.
+    for model_id in ("qiaodan.qf3pro", "qiaodan.qf3"):
+        official_id = conn.execute(
+            "SELECT source_type, url FROM shoe_sources "
+            "WHERE model_id = ? AND source_id = 'jdofficial' AND field_name = 'identity'",
+            (model_id,),
+        ).fetchall()
+        assert len(official_id) == 1, (model_id, official_id)
+        assert official_id[0]["source_type"] == "official"
+        assert official_id[0]["url"] and "jd.com" in official_id[0]["url"]
+
+    # qf3 weight_g and its reference measurement must agree and cite the same source.
+    assert models["qiaodan.qf3"]["spec"]["weightG"] == 208
+    meas = models["qiaodan.qf3"]["measurements"]
+    ref = [m for m in meas if m["is_reference"] == 1]
+    assert len(ref) == 1
+    assert ref[0]["size_system"] == "EU" and ref[0]["size_value"] == "42"
+    assert ref[0]["weight_g"] == 208
+    assert ref[0]["stack_heel_mm"] is None and ref[0]["stack_forefoot_mm"] is None
+
+    # qf3 stack/drop also cite medium-confidence review sources, not low-only sources.
+    for field in ("stack_heel_mm", "stack_forefoot_mm", "drop_mm"):
+        src_rows = conn.execute(
+            "SELECT source_type, confidence FROM shoe_sources "
+            "WHERE model_id = 'qiaodan.qf3' AND field_name = ? AND confidence IN ('medium', 'high')",
+            (field,),
+        ).fetchall()
+        assert src_rows, f"missing medium/high source for qf3.{field}"
+
+    # Total catalog remains 79 models and 14 recommendable (11 baseline + 3 Phase 1).
+    assert conn.execute("SELECT count(*) FROM shoe_models").fetchone()[0] == 79
+    all_models = models_by_id(
+        conn,
+        [row[0] for row in conn.execute("SELECT id FROM shoe_models").fetchall()],
+    )
+    rec_count = sum(1 for m in all_models.values() if m["recommendable"])
+    assert rec_count == 14
