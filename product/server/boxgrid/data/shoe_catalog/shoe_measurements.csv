@@ -15,6 +15,13 @@ qiaodan.plaid2,EU,41,198,,,,third_party,0,launch,官方发布报道：41 码 198
 qiaodan.qf3pro,EU,42,214,,,,third_party,1,shihuo,42 码实测重量；厚度见主表 aiqicha 来源
 qiaodan.ft2pro,EU,41,178,,,,third_party,1,launch,官方发布报道：41 码 178g
 qiaodan.pb5,EU,42,198,34,27,7,third_party,0,smzdm,42 码实测 198.5g
-qiaodan.fypro2,EU,43,241,,,,third_party,0,hupu,43 码 241g
+qiaodan.fypro2,EU,43,241,,,,third_party,1,hupu,43 码 241g（官方规格厚度未标尺码，分行记录不混写）
 qiaodan.ft2,EU,41,195,23,18,5,third_party,0,jdwiki,41 码约 195g；18/23 mm
 qiaodan.qf3tr,EU,42,234,,,,third_party,0,zhihu,42 码实测 230.9/237.8g，取均值
+qiaodan.pb3,EU,42,205,35,29,6,third_party,1,shihuo_pb3,42 码 205g；前29/后35mm；6mm 坡差（不含鞋垫）
+qiaodan.ll2gt,EU,43,202,38,30,,third_party,1,bili_ll2gt,43 码 202g；前30/后38mm；官方口径 8mm 坡差见来源表
+qiaodan.fy4,EU,42,256,29,20.5,8.5,third_party,1,huipao_fy4,42 码 256g；前20.5/后29mm；8.5mm 坡差
+qiaodan.fy4,EU,42,263,29,20.5,,third_party,0,shihuo_fy4,42 码 263g（与慧跑差 7g）；前20.5/后29mm
+qiaodan.qf4pro,EU,42,230,35,27,8,third_party,1,smzdm_qf4pro,42 码约 230g；前27/后35mm；8mm 坡差
+qiaodan.qf4,EU,42,224,34,24,10,third_party,1,smzdm_qf4,42 码 224g；前24/后34mm；10mm 坡差
+qiaodan.plaid3,EU,42,190,39,35,4,third_party,1,smzdm_plaid3,42 码约 190g；前35/后39mm；4mm 坡差
