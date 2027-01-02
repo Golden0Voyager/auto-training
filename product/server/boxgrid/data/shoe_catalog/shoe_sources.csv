@@ -144,3 +144,41 @@ qiaodan.qf1se,editorial,category,community,编辑口径：category=C（非官方
 qiaodan.fxpro,editorial,category,community,编辑口径：category=E（非官方事实；Batch A 仅建身份与来源，参数/六维待补）,,2027-01-01,low,编辑判断，不是官方数据
 qiaodan.fy1,media,identity,review,腾讯新闻：选择跑鞋，并没那么难！（2021-03-18）,https://news.qq.com/rain/a/20210318A0ECG200,2027-01-01,medium,2021年飞影家族产品矩阵：飞影PB/飞影跑鞋/拖鞋
 qiaodan.fy1,media,release_year,review,腾讯新闻：选择跑鞋，并没那么难！（2021-03-18）,https://news.qq.com/rain/a/20210318A0ECG200,2027-01-01,medium,2021年飞影家族产品矩阵：飞影PB/飞影跑鞋/拖鞋
+qiaodan.qf2pro,tom,identity,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,发布报道称“强风PRO”（零售/测评常用“强风2 PRO”）
+qiaodan.qf2pro,tom,release_year,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 飞影PB粉丝日竞速家族发布
+qiaodan.qf2pro,sina,release_year,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,2024 竞速家族发布
+qiaodan.qf2pro,tmall,identity,official,乔丹官方旗舰店：强风2.0PRO 专业马拉松全掌碳板竞速竞训跑步鞋,https://world.taobao.com/dianpu/62259952.htm,2027-01-02,medium,官方旗舰店在售商品名；与发布报道“强风PRO”对应
+qiaodan.plaid15,tom,identity,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布；列出飞影PLAID1.5
+qiaodan.plaid15,tom,release_year,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布
+qiaodan.plaid15,sina,identity,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,列出飞影PLAID1.5
+qiaodan.plaid15,sina,release_year,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,2024 竞速家族发布
+qiaodan.plaid15,editorial,category,community,编辑口径：category=A（Batch B1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.qf2,tom,identity,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布；列出强风2.0
+qiaodan.qf2,tom,release_year,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布
+qiaodan.qf2,sina,identity,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,列出强风2.0
+qiaodan.qf2,sina,release_year,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,2024 竞速家族发布
+qiaodan.qf2,editorial,category,community,编辑口径：category=C（Batch B1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.fypro,tom,identity,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布；列出飞影PRO
+qiaodan.fypro,tom,release_year,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布
+qiaodan.fypro,sina,identity,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,列出飞影PRO
+qiaodan.fypro,sina,release_year,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,2024 竞速家族发布
+qiaodan.fypro,editorial,category,community,编辑口径：category=B（Batch B1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.fy4,tom,identity,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布；列出飞影4.0
+qiaodan.fy4,tom,release_year,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布
+qiaodan.fy4,sina,identity,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,列出飞影4.0
+qiaodan.fy4,sina,release_year,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,2024 竞速家族发布
+qiaodan.fy4,editorial,category,community,编辑口径：category=C（Batch B1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.fy4lite,tom,identity,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布；列出飞影4 LITE
+qiaodan.fy4lite,tom,release_year,review,TOM体育：中乔体育新一代竞速家族吸睛集结，飞影PB4.0实力迭代（2024-03-11）,https://sports.tom.com/202403/4947619399.html,2027-01-02,low,2024-02-29 竞速家族发布
+qiaodan.fy4lite,sina,identity,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,列出飞影4 LITE
+qiaodan.fy4lite,sina,release_year,review,新浪新闻：中乔体育用硬核科技助力产品提升（2024-05-07）,https://news.sina.com.cn/sx/2024-05-07/detail-inaukzee8406801.shtml,2027-01-02,low,2024 竞速家族发布
+qiaodan.fy4lite,editorial,category,community,编辑口径：category=C（Batch B1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.fs2,zhihu2024,identity,review,知乎：2024年中国乔丹跑鞋推荐，中乔跑鞋系列矩阵选购指南,https://www.zhihu.com/tardis/zm/art/586780064,2027-01-02,low,将飞速2列为 2024 竞速训练鞋
+qiaodan.fs2,zhihu2024,release_year,review,知乎：2024年中国乔丹跑鞋推荐，中乔跑鞋系列矩阵选购指南,https://www.zhihu.com/tardis/zm/art/586780064,2027-01-02,low,2024 指南收录
+qiaodan.fs2,bili2024,identity,review,B站：跑鞋体验 乔丹飞速2，中乔自己的小强风？（2024-01-31）,https://www.bilibili.com/video/BV1hF4m1u77q/,2027-01-02,low,2024-01-31 测评
+qiaodan.fs2,bili2024,release_year,review,B站：跑鞋体验 乔丹飞速2，中乔自己的小强风？（2024-01-31）,https://www.bilibili.com/video/BV1hF4m1u77q/,2027-01-02,low,2024 年初测评佐证在售
+qiaodan.fs2,editorial,category,community,编辑口径：category=C（Batch B1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.ftpro,tmall,identity,official,乔丹官方旗舰店：飞腾PRO 场地竞速训练全掌碳板跑鞋,https://world.taobao.com/dianpu/62259952.htm,2027-01-02,medium,官方旗舰店在售商品名；页面未标注发售日期
+qiaodan.ftpro,zhihu2024,release_year,review,知乎：2024年中国乔丹跑鞋推荐，中乔跑鞋系列矩阵选购指南,https://www.zhihu.com/tardis/zm/art/586780064,2027-01-02,low,2024 指南收录飞腾PRO
+qiaodan.ftpro,zol2024,release_year,review,中关村在线：乔丹飞腾PRO 碳板跑鞋 329元包邮（2024-10-09）,https://price.zol.com.cn/906/9062173.html,2027-01-02,low,2024-10-09 导购在售
+qiaodan.ftpro,editorial,category,community,编辑口径：category=D（Batch B1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
