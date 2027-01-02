@@ -206,3 +206,58 @@ qiaodan.pb6,sina98,release_year,review,新浪体育/98跑：大众跑者PB再加
 qiaodan.pb6,zol,identity,review,中关村在线：乔丹飞影PB6.0碳板跑鞋649元（2025-12-15）,https://price.zol.com.cn/1098/10985669.html,2027-01-02,low,2025-12-15 导购
 qiaodan.pb6,zol,release_year,review,中关村在线：乔丹飞影PB6.0碳板跑鞋649元（2025-12-15）,https://price.zol.com.cn/1098/10985669.html,2027-01-02,low,2025-12-15 导购
 qiaodan.pb6,editorial,category,community,编辑口径：category=A（Batch B2 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.plaid3,sina98_2026,identity,review,新浪新闻/98跑：上市即实战！中乔体育飞影PLAID 3.0（2026-03-20）,https://www.sina.cn/news/detail/5278493211886542.html,2027-01-02,low,2026-03 仁寿半马亮相
+qiaodan.plaid3,sina98_2026,release_year,review,新浪新闻/98跑：上市即实战！中乔体育飞影PLAID 3.0（2026-03-20）,https://www.sina.cn/news/detail/5278493211886542.html,2027-01-02,low,2026-03 上市
+qiaodan.plaid3,42k_plaid3,identity,review,42k.tools：Plaid 3.0 详情（2026 旗舰款）,https://42k.tools/shoe_detail.php?id=281,2027-01-02,low,2026 年款
+qiaodan.plaid3,42k_plaid3,release_year,review,42k.tools：Plaid 3.0 详情（2026 旗舰款）,https://42k.tools/shoe_detail.php?id=281,2027-01-02,low,2026 年款
+qiaodan.plaid3,editorial,category,community,编辑口径：category=A（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.pb6_5,shihuo_pb65a,identity,review,识货社区：秋冬第一跑！飞影PB6.5提升在了哪里,https://www.shihuo.cn/page/pcFindCommunityDetail?id=6067460,2027-01-02,low,2026 秋冬版
+qiaodan.pb6_5,shihuo_pb65a,release_year,review,识货社区：秋冬第一跑！飞影PB6.5提升在了哪里,https://www.shihuo.cn/page/pcFindCommunityDetail?id=6067460,2027-01-02,low,2026 秋冬版
+qiaodan.pb6_5,shihuo_pb65b,identity,review,识货社区：悬浮碳板飞影PB6.5（2026-12-16）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=6190467,2027-01-02,low,2026-12-16 笔记
+qiaodan.pb6_5,shihuo_pb65b,release_year,review,识货社区：悬浮碳板飞影PB6.5（2026-12-16）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=6190467,2027-01-02,low,2026-12-16 笔记
+qiaodan.pb6_5,editorial,category,community,编辑口径：category=A（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.fygt,shihuo_gt1,identity,review,识货社区：全网首发 飞影GT GT到底怎么样（2026-04-02）,https://m.shihuo.cn/page/findCommunityDetail?id=5792774,2027-01-02,low,2026-04-02 开箱
+qiaodan.fygt,shihuo_gt1,release_year,review,识货社区：全网首发 飞影GT GT到底怎么样（2026-04-02）,https://m.shihuo.cn/page/findCommunityDetail?id=5792774,2027-01-02,low,2026-04-02 开箱
+qiaodan.fygt,42k_gt,identity,review,42k.tools：飞影 GT 详情（2026）,https://42k.tools/shoe_detail.php?id=656,2027-01-02,low,2026 年款
+qiaodan.fygt,42k_gt,release_year,review,42k.tools：飞影 GT 详情（2026）,https://42k.tools/shoe_detail.php?id=656,2027-01-02,low,2026 年款
+qiaodan.fygt,editorial,category,community,编辑口径：category=A（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.fygt2,sina_max,identity,review,新浪新闻/MaxRunning：飞影家族瘦身了（2026-12-22）,https://www.sina.cn/news/detail/5379010314895466.html,2027-01-02,low,2026-12-22 矩阵评论
+qiaodan.fygt2,sina_max,release_year,review,新浪新闻/MaxRunning：飞影家族瘦身了（2026-12-22）,https://www.sina.cn/news/detail/5379010314895466.html,2027-01-02,low,2026 年底发布
+qiaodan.fygt2,smzdm,identity,review,什么值得买：899元的飞影PB7把中底做到历代最软（2026-12-23）,https://post.smzdm.com/p/aomgzvnr/,2027-01-02,low,12月12日开卖 PB7/PLAID 3.5/GT 2.0
+qiaodan.fygt2,smzdm,release_year,review,什么值得买：899元的飞影PB7把中底做到历代最软（2026-12-23）,https://post.smzdm.com/p/aomgzvnr/,2027-01-02,low,12月12日开卖
+qiaodan.fygt2,editorial,category,community,编辑口径：category=A（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.plaid3_5,shihuo_pb35,identity,review,识货社区：碳板竞速鞋！飞影plaid3.5太适合赛场（2026-12-13）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=6183723,2027-01-02,low,2026-12-13 笔记
+qiaodan.plaid3_5,shihuo_pb35,release_year,review,识货社区：碳板竞速鞋！飞影plaid3.5太适合赛场（2026-12-13）,https://www.shihuo.cn/page/pcFindCommunityDetail?id=6183723,2027-01-02,low,2026-12-13 笔记
+qiaodan.plaid3_5,smzdm,identity,review,什么值得买：899元的飞影PB7（2026-12-23）,https://post.smzdm.com/p/aomgzvnr/,2027-01-02,low,12月12日开卖 PLAID 3.5
+qiaodan.plaid3_5,smzdm,release_year,review,什么值得买：899元的飞影PB7（2026-12-23）,https://post.smzdm.com/p/aomgzvnr/,2027-01-02,low,12月12日开卖
+qiaodan.plaid3_5,editorial,category,community,编辑口径：category=A（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.pb7,run98_2026,identity,review,网易/98跑：让PB之名回归比赛日（2026-12-19）,https://c.m.163.com/news/a/LEHPIJJ2052994R0.html,2027-01-02,low,飞影PB 7.0 首批实战/发布报道
+qiaodan.pb7,run98_2026,release_year,review,网易/98跑：让PB之名回归比赛日（2026-12-19）,https://c.m.163.com/news/a/LEHPIJJ2052994R0.html,2027-01-02,low,2026-12-19 发布会
+qiaodan.pb7,smzdm,identity,review,什么值得买：899元的飞影PB7把中底做到历代最软（2026-12-23）,https://post.smzdm.com/p/aomgzvnr/,2027-01-02,low,12月12日全网开售
+qiaodan.pb7,smzdm,release_year,review,什么值得买：899元的飞影PB7把中底做到历代最软（2026-12-23）,https://post.smzdm.com/p/aomgzvnr/,2027-01-02,low,12月12日开售
+qiaodan.pb7,editorial,category,community,编辑口径：category=A（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.qf4,bili4,identity,review,B站：全网首发 中乔强风4 vs 4Pro 全面解析（2026-01-30）,https://www.bilibili.com/video/BV1AN6vBMEaU/,2027-01-02,low,2026-01-30 首发测评
+qiaodan.qf4,bili4,release_year,review,B站：全网首发 中乔强风4 vs 4Pro 全面解析（2026-01-30）,https://www.bilibili.com/video/BV1AN6vBMEaU/,2027-01-02,low,2026-01-30 首发测评
+qiaodan.qf4,shihuo_qf4,identity,review,识货社区：飞速/强风/飞腾谁更强（2026-02-07）,https://m.shihuo.cn/page/findCommunityDetail?id=5713461,2027-01-02,low,2026-02-07 笔记
+qiaodan.qf4,shihuo_qf4,release_year,review,识货社区：飞速/强风/飞腾谁更强（2026-02-07）,https://m.shihuo.cn/page/findCommunityDetail?id=5713461,2027-01-02,low,2026-02-07 笔记
+qiaodan.qf4,editorial,category,community,编辑口径：category=C（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.qf4pro,bili4,identity,review,B站：全网首发 中乔强风4 vs 4Pro 全面解析（2026-01-30）,https://www.bilibili.com/video/BV1AN6vBMEaU/,2027-01-02,low,2026-01-30 首发测评
+qiaodan.qf4pro,bili4,release_year,review,B站：全网首发 中乔强风4 vs 4Pro 全面解析（2026-01-30）,https://www.bilibili.com/video/BV1AN6vBMEaU/,2027-01-02,low,2026-01-30 首发测评
+qiaodan.qf4pro,shihuo_qf4pro,identity,review,识货社区：口碑竞训神器迭代 强风4Pro（2026-02-06）,https://m.shihuo.cn/page/findCommunityDetail?id=5712218,2027-01-02,low,2026-02-06 笔记
+qiaodan.qf4pro,shihuo_qf4pro,release_year,review,识货社区：口碑竞训神器迭代 强风4Pro（2026-02-06）,https://m.shihuo.cn/page/findCommunityDetail?id=5712218,2027-01-02,low,2026-02-06 笔记
+qiaodan.qf4pro,editorial,category,community,编辑口径：category=B（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.qf4tr,42k_qf4tr,identity,review,42k.tools：强风 4TR 详情（2026）,https://www.42k.tools/shoe_detail.php?id=283,2027-01-02,low,2026 年款
+qiaodan.qf4tr,42k_qf4tr,release_year,review,42k.tools：强风 4TR 详情（2026）,https://www.42k.tools/shoe_detail.php?id=283,2027-01-02,low,2026 年款
+qiaodan.qf4tr,hoos_qf4tr,identity,review,虎窝淘：乔丹强风4TR 天猫官方旗舰店商品（2026 夏季款）,https://tao.hooos.com/goods_aRomqAXgIotMYVPV7XvSQQxsjty-qKZqqrSXdpvQk2GtB.html,2027-01-02,low,天猫官方旗舰店商品镜像
+qiaodan.qf4tr,hoos_qf4tr,release_year,review,虎窝淘：乔丹强风4TR 天猫官方旗舰店商品（2026 夏季款）,https://tao.hooos.com/goods_aRomqAXgIotMYVPV7XvSQQxsjty-qKZqqrSXdpvQk2GtB.html,2027-01-02,low,2026 夏季款
+qiaodan.qf4tr,editorial,category,community,编辑口径：category=C（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.ft3,shihuo_ft3,identity,review,识货社区：升级有亮点！中乔场地跑鞋 飞腾3代（2026-01-16）,https://m.shihuo.cn/page/findCommunityDetail?id=5682843,2027-01-02,low,2026-01-16 笔记
+qiaodan.ft3,shihuo_ft3,release_year,review,识货社区：升级有亮点！中乔场地跑鞋 飞腾3代（2026-01-16）,https://m.shihuo.cn/page/findCommunityDetail?id=5682843,2027-01-02,low,2026-01-16 笔记
+qiaodan.ft3,shihuo_qf4,identity,review,识货社区：飞速/强风/飞腾谁更强（2026-02-07）,https://m.shihuo.cn/page/findCommunityDetail?id=5713461,2027-01-02,low,2026-02-07 笔记
+qiaodan.ft3,shihuo_qf4,release_year,review,识货社区：飞速/强风/飞腾谁更强（2026-02-07）,https://m.shihuo.cn/page/findCommunityDetail?id=5713461,2027-01-02,low,2026-02-07 笔记
+qiaodan.ft3,editorial,category,community,编辑口径：category=D（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
+qiaodan.fs4,shihuo_fs4a,identity,review,识货社区：全网首开 乔丹飞速4 6大升级（2026-01）,https://m.shihuo.cn/page/findCommunityDetail?id=5670211,2027-01-02,low,2026-01 首发开箱
+qiaodan.fs4,shihuo_fs4a,release_year,review,识货社区：全网首开 乔丹飞速4 6大升级（2026-01）,https://m.shihuo.cn/page/findCommunityDetail?id=5670211,2027-01-02,low,2026-01 首发开箱
+qiaodan.fs4,shihuo_fs4b,identity,review,识货社区：竞训三好万金油又迭代 飞速4（2026）,https://m.shihuo.cn/page/findCommunityDetail?id=5673875,2027-01-02,low,2026 年款
+qiaodan.fs4,shihuo_fs4b,release_year,review,识货社区：竞训三好万金油又迭代 飞速4（2026）,https://m.shihuo.cn/page/findCommunityDetail?id=5673875,2027-01-02,low,2026 年款
+qiaodan.fs4,editorial,category,community,编辑口径：category=C（Batch C1 仅建身份与来源，参数/材质/六维待补）,,2027-01-02,low,编辑判断，不是官方数据
