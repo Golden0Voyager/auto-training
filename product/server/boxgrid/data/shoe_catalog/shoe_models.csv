@@ -3,7 +3,7 @@ qiaodan.plaid2,qiaodan,Qiaodan,飞影 Plaid 2.0,飞影 Plaid,2,standard,,men,roa
 qiaodan.pb4,qiaodan,Qiaodan,飞影 PB 4.0,飞影 PB,4,standard,2024,men,road,A,196,42,34,27,7,carbon,全掌铲形碳板,GOPRO SP,EVA + TPEE,混合发泡,全掌绞综网布,Q-ASU 耐磨橡胶,,240,330,235,340,42,,4,3,3,3,4,5,400,800,,知识库综合建议,LONG,,,静态厚度为官方纯中底口径；第三方动态体感单独记录,high,2026-12-31,1
 anta.c202v6,anta,Anta,C202 6代,C202,6,standard,2024,men,road,B,220,43,33,27,6,carbon,全掌滚动碳板（双弧度异构）,氮科技 NITROEDGE,TPU（珠粒发泡）,超临界发泡,A-WEB 工程网眼 + 弦科技 PU 纱线补强,CPU / A-GRIP PRO 液态止滑橡胶,84,270,330,240,360,42,,4,5,3,3,3,4,660,800,,知识库综合建议 660–800 km,LONG,E,,稳定优先的全能碳板竞训；初上脚偏硬，约 10 km 踩开。,high,2026-12-31,1
 do-win.paoba3,do-win,Do-Win,跑吧 3.0,跑吧,3,standard,,men,road,B,207,42,34,26,8,carbon,∑T 全掌铲形碳板,SUDER F²,EVA + PEBA,超临界发泡,Mono 纱网布,橡胶大底 + 多槽纹,,240,300,235,320,21,,3,3,3,3,4,5,700,800,,知识库综合建议 700–800 km,T,LONG|E|MP_LONG,,碳板刚性在长距离/慢速段易暴露，建议 21 km 内使用。,high,2026-12-31,1
-qiaodan.qf2pro,qiaodan,Qiaodan,强风2 PRO,强风,2,pro,,men,road,B,224,42.5,33,23.5,9.5,carbon,全掌异构碳板（内外侧足弓上翻）,巭TURBO HP,超临界发泡材料,超临界发泡,针织 + TPU 加固,CPU 耐磨橡胶,,270,330,210,420,21,,2,5,3,3,4,4,600,800,,知识库综合建议 600–800 km,T,LONG|E,,硬质稳定的低门槛碳板；高足弓慎用，落差 9.5 mm。,high,2026-12-31,1
+qiaodan.qf2pro,qiaodan,Qiaodan,强风2 PRO,强风,2,pro,2024,men,road,B,224,42.5,33,23.5,9.5,carbon,全掌异构碳板（内外侧足弓上翻）,巭TURBO HP,超临界发泡材料,超临界发泡,针织 + TPU 加固,CPU 耐磨橡胶,,270,330,210,420,21,,2,5,3,3,4,4,600,800,,知识库综合建议 600–800 km,T,LONG|E,,硬质稳定的低门槛碳板；高足弓慎用，落差 9.5 mm；官方发布名“强风PRO”（2024-02-29 竞速家族），零售/测评常用“强风2 PRO”。,high,2026-12-31,1
 xtep.yttc3,xtep,Xtep,一体成型 3代,一体成型,3,standard,,men,road,C,249,43,29,22,7,nylon,异构尼龙板（前掌三叉 / 后跟两叉）,XTEP ACE,超临界发泡材料,超临界发泡,贾卡网布,马拉松级 CPU 橡胶,,270,390,260,405,25,,3,3,2,3,2,4,900,1200,,官方建议 900–1200 km；大底实测不耐磨,E,RACE,,3 代均衡竞训；大底耐磨低于官方口径。,medium,2026-12-31,1
 li-ning.ct7,li-ning,Li-Ning,李宁赤兔 7,李宁赤兔,7,standard,,men,road,C,255,42,26,18,6,none,,LIGHT FOAM ULTRA,EVA,化学发泡,纱罗弹丝,TUFF RB 耐磨橡胶,,270,390,260,405,15,,4,4,1,2,5,2,600,800,,知识库综合建议 600–800 km,E|R,,,PROBAR LOC 足弓支撑；全覆盖 TUFF RB 大底。,high,2026-12-31,1
 qiaodan.qf3tr,qiaodan,Qiaodan,强风3 TR,强风,3,tr,,men,road,C,250,42,31,23,6,none,,巭PRO-HP,超临界发泡材料,超临界发泡,高透气贾卡网布,CPU 耐磨橡胶,,330,420,310,450,10,,4,2,1,2,3,3,600,900,,知识库综合建议 600–900 km,E|R,T|I|MP|MP_LONG|REP|LONG|RACE,,软弹舒适但稳定性弱；建议仅用于 ≤10 km E 课/短课。,high,2026-12-31,1
@@ -31,3 +31,10 @@ qiaodan.fy3,qiaodan,Qiaodan,飞影 3.0,飞影,3,standard,2023,men,road,C,,,,,,,,
 qiaodan.fx12,qiaodan,Qiaodan,风行12代,风行,12,standard,2023,men,road,E,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2023-02-22 国乔巭科技家族发布会；参数/六维待补。,medium,2027-01-01,1
 qiaodan.qf1se,qiaodan,Qiaodan,强风SE,强风,1,se,2023,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2023 夏季版；2026 42k 同名条目待核实，冲突不合并；材质/参数待补，暂 low/draft。,low,2027-01-01,1
 qiaodan.fxpro,qiaodan,Qiaodan,风行PRO,风行,1,pro,,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,媒体称 2023-12 上市，但 2024-02-29 官方竞速家族亦发布风行PRO；首发年份口径待确认，暂留空，材质/参数待补。,low,2027-01-01,1
+qiaodan.plaid1_5,qiaodan,Qiaodan,飞影 Plaid 1.5,飞影 Plaid,1.5,standard,2024,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；42k 标 2023 与家族发布冲突，按 2024 记；model_id 用 1_5 避免与未来 Plaid 15 冲突；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.qf2,qiaodan,Qiaodan,强风2.0,强风,2,standard,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；尼龙板竞训款，与强风2 PRO 区分；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.fypro,qiaodan,Qiaodan,飞影 PRO,飞影,1,pro,2024,men,road,B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；半马竞速定位，与 2025 飞影 PRO 2.0 区分；参数/材质待补。,low,2027-01-02,1
+qiaodan.fy4,qiaodan,Qiaodan,飞影 4.0,飞影,4,standard,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；无板竞训；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.fy4lite,qiaodan,Qiaodan,飞影 4 LITE,飞影,4,lite,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；variant=lite；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.fs2,qiaodan,Qiaodan,飞速 2.0,飞速,2,standard,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024 轻量竞训/体测线，2024-01 起有测评；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.ftpro,qiaodan,Qiaodan,飞腾 PRO,飞腾,1,pro,2024,men,road,D,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024 场地竞速/体测碳板线；官方旗舰店在售；参数/材质/六维待补。,low,2027-01-02,1
