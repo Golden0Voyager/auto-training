@@ -464,6 +464,20 @@ QIAODAN_2021_2023 = [
 ]
 
 
+def test_chinese_generation_suffix_does_not_match_shorter_generation(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    for name, model_id in (
+        ("风行10代", "qiaodan.fx10"),
+        ("风行11代", "qiaodan.fx11"),
+        ("风行12代", "qiaodan.fx12"),
+    ):
+        result = match_model(conn, brand="Qiaodan", name=name)
+        assert result["status"] == "matched", name
+        assert result["model"]["id"] == model_id, name
+
+
 def test_qiaodan_historical_models_match_by_identity(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
 
