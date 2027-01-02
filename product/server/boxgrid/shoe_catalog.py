@@ -305,7 +305,9 @@ def _key(value: Any) -> str:
     text = str(value if value is not None else "").lower().replace("km", "公里")
     text = re.sub(r"v(?=\d)", "", text)
     text = re.sub(r"(?<=\d)\.0(?!\d)", "", text)
-    return re.sub(r"[^0-9a-z\u4e00-\u9fa5]", "", text)
+    text = re.sub(r"(?<=\d)\.(?=\d)", "\x00", text)
+    text = re.sub(r"[^0-9a-z\u4e00-\u9fa5\x00]", "", text)
+    return text.replace("\x00", ".")
 
 
 def load_catalog(directory: Path) -> Catalog:
@@ -830,8 +832,8 @@ def _identity_keys(row: sqlite3.Row | dict[str, Any]) -> set[str]:
     return {value for value in keys if value}
 
 
-# `_key` strips punctuation, so 42.5 arrives here as 425.
-SIZE_SUFFIX = re.compile(r"^(?:3[5-9]|4[0-9]|50)5?$")
+# `_key` preserves decimal points between digits, so 42.5 stays 42.5 (and 40.5).
+SIZE_SUFFIX = re.compile(r"^(?:3[5-9]|4[0-9]|50)(?:\.?5)?$")
 CHINESE_GENERATION_SUFFIX = re.compile(r"(?:第)?[0-9一二三四五六七八九十]+代")
 VARIANT_TOKENS = ("pro", "se", "tr", "pb", "gt")
 
