@@ -31,7 +31,7 @@ qiaodan.fy3,qiaodan,Qiaodan,飞影 3.0,飞影,3,standard,2023,men,road,C,,,,,,,,
 qiaodan.fx12,qiaodan,Qiaodan,风行12代,风行,12,standard,2023,men,road,E,,,,,,,,巭PRO,,,,,,,,,,,,,,,,,,,,,,,,,2023-02-22 国乔巭科技家族发布会；参数/六维待补。,medium,2027-01-01,1
 qiaodan.qf1se,qiaodan,Qiaodan,强风SE,强风,1,se,2023,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2023 夏季版；2026 42k 同名条目待核实，冲突不合并；材质/参数待补，暂 low/draft。,low,2027-01-01,1
 qiaodan.fxpro,qiaodan,Qiaodan,风行PRO,风行,1,pro,,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,媒体称 2023-12 上市，但 2024-02-29 官方竞速家族亦发布风行PRO；首发年份口径待确认，暂留空，材质/参数待补。,low,2027-01-01,1
-qiaodan.plaid15,qiaodan,Qiaodan,飞影 Plaid 1.5,飞影 Plaid,1.5,standard,2024,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；42k 标 2023 与家族发布冲突，按 2024 记；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.plaid1_5,qiaodan,Qiaodan,飞影 Plaid 1.5,飞影 Plaid,1.5,standard,2024,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；42k 标 2023 与家族发布冲突，按 2024 记；model_id 用 1_5 避免与未来 Plaid 15 冲突；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.qf2,qiaodan,Qiaodan,强风2.0,强风,2,standard,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；尼龙板竞训款，与强风2 PRO 区分；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.fypro,qiaodan,Qiaodan,飞影 PRO,飞影,1,pro,2024,men,road,B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；半马竞速定位，与 2025 飞影 PRO 2.0 区分；参数/材质待补。,low,2027-01-02,1
 qiaodan.fy4,qiaodan,Qiaodan,飞影 4.0,飞影,4,standard,2024,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2024-02-29 竞速家族发布；无板竞训；参数/材质/六维待补。,low,2027-01-02,1
