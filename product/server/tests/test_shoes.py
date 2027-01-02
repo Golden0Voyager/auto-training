@@ -256,17 +256,35 @@ def test_real_low_confidence_model_is_rejected_without_auto_linking(conn):
     import_catalog(conn, DEFAULT_CATALOG_DIR)
     conn.execute(
         "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
-        ("shoe_qf3pro", "u_local", "强风3 PRO", "now", "now"),
+        ("shoe_fypro2", "u_local", "飞影 PRO 2.0", "now", "now"),
     )
     shoes.backfill_model_links(conn, "u_local")
     row = next(
-        item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_qf3pro"
+        item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_fypro2"
     )
     assert row["model_id"] is None
     assert row["model"] is None
-    assert row["rejected_match"]["model_id"] == "qiaodan.qf3pro"
+    assert row["rejected_match"]["model_id"] == "qiaodan.fypro2"
     assert row["rejected_match"]["recommendable"] is False
     assert "型号置信度低" in row["rejected_match"]["exclusion_reasons"]
+
+
+def test_medium_confidence_pb5_and_qf3_auto_backfill(conn):
+    from boxgrid import shoes
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    conn.execute(
+        "INSERT INTO user_shoes (id,user_id,nickname,created_at,updated_at) VALUES (?,?,?,?,?)",
+        ("shoe_pb5", "u_local", "飞影 PB 5.0", "now", "now"),
+    )
+    shoes.backfill_model_links(conn, "u_local")
+    row = next(
+        item for item in shoes.list_shoes(conn, "u_local") if item["id"] == "shoe_pb5"
+    )
+    assert row["model_id"] == "qiaodan.pb5"
+    assert row["rejected_match"] is None
+    assert row["model"]["recommendable"] is True
 
 
 def test_ambiguous_legacy_name_has_no_rejected_match(conn):
