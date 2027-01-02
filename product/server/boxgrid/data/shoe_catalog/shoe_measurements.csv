@@ -18,3 +18,7 @@ qiaodan.pb5,EU,42,198,34,27,7,third_party,0,smzdm,42 码实测 198.5g
 qiaodan.fypro2,EU,43,241,,,,third_party,0,hupu,43 码 241g
 qiaodan.ft2,EU,41,195,23,18,5,third_party,0,jdwiki,41 码约 195g；18/23 mm
 qiaodan.qf3tr,EU,42,234,,,,third_party,0,zhihu,42 码实测 230.9/237.8g，取均值
+qiaodan.fs4,EU,41,234,28.5,22.5,6,third_party,1,tmall_fs4_official,天猫乔丹官方旗舰店官方详情海报同源口径：41码234G、前22.5mm/后28.5mm、6mm坡差（22.5+6=28.5闭合）
+qiaodan.pb6_5,EU,40,180,36,30,6,third_party,1,tmall_pb65_official,天猫乔丹官方旗舰店官方详情海报同源口径：40码约180G（±1克）、前掌龙骨30mm/后掌龙骨36mm、坡差6mm（30+6=36闭合）
+qiaodan.fygt,EU,41,198,,,8,third_party,0,tmall_fygt_official,官方海报标 41 码 198g、8mm 坡差；无前后掌厚度，非参考行（不入推荐口径），保持 low
+qiaodan.fygt2,EU,41,156,,,7,third_party,0,tmall_fygt2_official,官方海报标 41 码约 156G、7mm 坡差；仅有龙骨相对增厚值，绝对厚度缺失，非参考行，保持 low
