@@ -279,6 +279,7 @@ docker compose exec app uv run boxgrid invite create --email friend@example.com
 - 六维评分是编辑判断，不是官方实验数据；`confidence` 与 `shoe_sources.csv` 必须如实标注。
 - 型号参考寿命（`life_km_min/max`、`effective_life_km`）属于共享档案；`gear_items.max_distance_km` 是 Garmin 原始个人提醒阈值。
 - `shoe_models.spec_json.maxDistanceKm` 是共享鞋款级建议单次上限（单次训练/比赛适合跑多远），不是寿命；`user_shoes.life_km` 是应用内个人寿命，`life_km_manual` 表示个人覆盖。`initial_km` / `provider_km` / `computed_km` 是个人里程，均不得回写共享 CSV。
+- `surface=trail` 的越野型号统一 `category=T`，单独列清单（不混入路跑推荐矩阵），如中乔山神系列。`trail` 型号同样遵守字段留空与字段级来源规则。
 
 ### 添加或修订型号
 
