@@ -595,6 +595,24 @@ def test_qiangfeng3_is_ambiguous_without_variant(conn):
     assert variants == {"standard", "pro", "tr"}
 
 
+def test_plaid_15_name_rejects_integer_15(conn):
+    from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
+
+    import_catalog(conn, DEFAULT_CATALOG_DIR)
+    for name in ("飞影 Plaid 15", "飞影 Plaid 15.0"):
+        result = match_model(conn, brand="Qiaodan", name=name)
+        assert result["status"] == "not_found", name
+        assert result["model"] is None, name
+    assert (
+        match_model(conn, brand="Qiaodan", name="飞影 Plaid 1.5")["model"]["id"]
+        == "qiaodan.plaid1_5"
+    )
+    assert (
+        match_model(conn, brand="Qiaodan", name="飞影Plaid1.5 42")["model"]["id"]
+        == "qiaodan.plaid1_5"
+    )
+
+
 def test_plaid_15_matches_plaid_15_not_plaid_20(conn):
     from boxgrid.shoe_catalog import DEFAULT_CATALOG_DIR, import_catalog, match_model
 
@@ -724,12 +742,12 @@ def test_qiaodan_2024_editorial_sources_are_community(conn):
 
     import_catalog(conn, DEFAULT_CATALOG_DIR)
     rows = conn.execute(
-        "SELECT source_type FROM shoe_sources WHERE source_id = 'editorial' "
+        "SELECT model_id, source_type FROM shoe_sources WHERE source_id = 'editorial' "
         "AND model_id IN ('qiaodan.plaid1_5', 'qiaodan.qf2', 'qiaodan.fypro', "
         "'qiaodan.fy4', 'qiaodan.fy4lite', 'qiaodan.fs2', 'qiaodan.ftpro')"
     ).fetchall()
-    assert rows
-    assert all(row[0] == "community" for row in rows)
+    assert {row[0] for row in rows} == {item[4] for item in QIAODAN_2024_CORE}
+    assert all(row[1] == "community" for row in rows)
 
 
 def test_colorway_and_size_suffix_do_not_create_new_models(conn):
