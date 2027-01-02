@@ -42,3 +42,14 @@ qiaodan.fyteam3,qiaodan,Qiaodan,飞影TEAM 3.0,飞影 TEAM,3,standard,2025,men,r
 qiaodan.fx14,qiaodan,Qiaodan,风行14,风行,14,standard,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-06 媒体发布报道；日常缓震线；参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.fxpro2,qiaodan,Qiaodan,风行 PRO 2.0,风行,2,pro,2025,men,road,E,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-06 媒体发布报道；风行 PRO 2.0，参数/材质/六维待补。,low,2027-01-02,1
 qiaodan.pb6,qiaodan,Qiaodan,飞影 PB 6.0,飞影 PB,6,standard,2025,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2025-12-06 发布、12-07 上市；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.plaid3,qiaodan,Qiaodan,飞影 Plaid 3.0,飞影 Plaid,3,standard,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-03 仁寿半马实战亮相；顶碳旗舰；参数/材质/六维待补。,low,2027-01-02,1
+qiaodan.pb6_5,qiaodan,Qiaodan,飞影 PB 6.5,飞影 PB,6.5,standard,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026 秋冬版；半代 generation=6.5，model_id 用 6_5；参数/材质待补。,low,2027-01-02,1
+qiaodan.fygt,qiaodan,Qiaodan,飞影 GT,飞影,1,gt,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026 轻量竞速 GT（variant=gt）；2026-03/04 开箱；参数/材质待补。,low,2027-01-02,1
+qiaodan.fygt2,qiaodan,Qiaodan,飞影 GT 2.0,飞影,2,gt,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-12-12 开售；轻量竞速级；参数/材质待补。,low,2027-01-02,1
+qiaodan.plaid3_5,qiaodan,Qiaodan,飞影 Plaid 3.5,飞影 Plaid,3.5,standard,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-12-12 开售；旗舰竞赛级；半代 model_id 用 3_5；参数待补。,low,2027-01-02,1
+qiaodan.pb7,qiaodan,Qiaodan,飞影 PB 7.0,飞影 PB,7,standard,2026,men,road,A,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-12-12 开售；旗舰竞速级；参数/材质待补。,low,2027-01-02,1
+qiaodan.qf4,qiaodan,Qiaodan,强风4,强风,4,standard,2026,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-01/02 首发测评；尼龙板竞训；参数/材质待补。,low,2027-01-02,1
+qiaodan.qf4pro,qiaodan,Qiaodan,强风4 PRO,强风,4,pro,2026,men,road,B,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-01/02 首发测评；碳板竞训；参数/材质待补。,low,2027-01-02,1
+qiaodan.qf4tr,qiaodan,Qiaodan,强风4 TR,强风,4,tr,2026,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026 夏季款；训练/体测竞训；参数/材质待补。,low,2027-01-02,1
+qiaodan.ft3,qiaodan,Qiaodan,飞腾3,飞腾,3,standard,2026,men,road,D,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-01 识货更新；场地竞训；参数/材质待补。,low,2027-01-02,1
+qiaodan.fs4,qiaodan,Qiaodan,飞速4,飞速,4,standard,2026,men,road,C,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,,2026-01 识货首发开箱；竞训万金油；参数/材质待补。,low,2027-01-02,1
