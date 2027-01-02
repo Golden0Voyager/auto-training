@@ -273,7 +273,7 @@ docker compose exec app uv run boxgrid invite create --email friend@example.com
 规则：
 
 - `model_id` 是稳定 slug（如 `qiaodan.pb4`），不随配色、价格、个人尺码或里程变化；品牌/系列/代际只能从字段读取，不要解析 ID。半代 `model_id` 用下划线分隔数字（`qiaodan.plaid1_5` = 1.5），整数代保留纯数字（未来 Plaid 15 用 `qiaodan.plaid15`）。
-- `generation` 只放代际（`4`、`6`，半代 `1.5`、`3.5`、`6.5`）。作为型号名一部分的 `PB`（如飞影 PB）、`Plaid`、`TEAM` 属于 `series`；只有作为版本后缀的 `PRO / TR / SE / GT / LITE` 才放 `variant`。同名同代不同版本必须各自建行，匹配会返回 `ambiguous`，不会静默取第一条。
+- `generation` 只放代际（`4`、`6`，半代 `1.5`、`3.5`、`6.5`）。作为型号名一部分的 `PB`（如飞影 PB）、`Plaid`（飞影 Plaid / 雷雳 Plaid）、`TEAM`、`领航600` 属于 `series`；只有作为版本后缀的 `PRO / TR / SE / GT / LITE / MAX / PLUS` 才放 `variant`。同名同代不同版本必须各自建行，匹配会返回 `ambiguous`，不会静默取第一条。
 - 数值字段只写数字，单位写在字段名里（`weight_g`、`stack_heel_mm`、`pace_sweet_fast_s` 为秒/公里）；未知值留空，不要用 `0` 代替。
 - 多值字段用 `|` 分隔；单元格内不许换行；文件保持 UTF-8 + LF。
 - 六维评分是编辑判断，不是官方实验数据；`confidence` 与 `shoe_sources.csv` 必须如实标注。
